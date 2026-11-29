@@ -66,7 +66,9 @@ from a clean forked session; the model never sees the dirty tail again.
 3. 磁盘逐条核对子会话（`verify-fork.mjs`）**全绿**：被回滚那条不在子会话、子会话 = 父会话 `[0,6]`
    逐条一致（seq/type/id）、多出 `session/end-seed` + `session/title`、父会话仍留原消息、标题不混淆。
 
-跑法见 `/sdcard/DeepSeekHarness/tools/iso-rewind.sh`，RPC 探针 `/sdcard/DeepSeekHarness/tmp/rpc.mjs`。
+跑法见开发机上的 `tools/iso/iso-rewind.sh`（**不随包**：它是隔离实例的运维脚本，
+装到别人手机上用不到，而且依赖本机内核树）。RPC 探针用随包的
+`$DSH_HOME/tools/rpc-call.mjs`。
 
 ## 诊断与测试用的隐藏参数
 
@@ -90,10 +92,10 @@ node test/client.test.mjs    # 假 DOM 验「长按 → 确认框 → fork → �
 
 ## 挂载
 
-- **挂到正在用的实例**：`sh /sdcard/DeepSeekHarness/tools/mount-rewind-live.sh mount`
+- **挂到正在用的实例**：`sh tools/iso/mount-rewind-live.sh mount`（开发机仓库内；**不随包**）
   （改 live profile 的 patch + 软链，自动备份；`unmount` 摘掉）。
   ⚠️ **挂完要重启引擎才生效**（patch 在启动时读），会中断当前会话 ⇒ 时机由用户定。
-- **隔离实例验证**：`sh /sdcard/DeepSeekHarness/tools/iso-rewind.sh up`（端口 3099，不动装机副本）。
+- **隔离实例验证**：`sh tools/iso/iso-rewind.sh up`（端口 3099，不动装机副本；**不随包**）。
 
 `cordis.patch.yml` 是 `insert` 形式：
 ⚠️ 新增条目必须写在 `insert:` 下面；直接写 `- id:` 是**改已有条目**，不存在的 id 会被静默忽略。

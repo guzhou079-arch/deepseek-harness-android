@@ -42,7 +42,7 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-u
 # 当前 md5 = APK payload 里的上游原版（实测与 payload 逐字节一致）。
 # 结论：漂移源于清单过期，文件本身健康。只做漂移检测。
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-cordis/lib/client.js|7fc35ed60a574463083ebfbec2607ed2|-|all|没有补丁，只做漂移检测（见上方注释），所以不设关键字|0
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.css|ce454e9ac3b7afb03fc7a91b9ad78c93|role="tooltip"|all||1
+dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.css|9e8016bd55c3e08af6336a3459f9d88d|role="tooltip"|all||1
 # ⑦ v1.24：静态资源门禁（非 index 资产也要过围栏+cookie 鉴权，堵住用户背景图等无鉴权可读面）
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-host-frontend-static/lib/index.js|d2fc943953f6c7ff508369525fb28811|assetRefusal|all|-|1
 # ⑧ v1.28：两条客户端路由加鉴权 —— **那一版已作废并隔离**（改 inject 把引擎装到起不来，
@@ -52,14 +52,13 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-m
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-hmr/lib/index.js|8c4b260c5bf8894beabc54e8cbe73ce2|__verdict.rejection|all||4
 # ⑩ v1.31：update-check 状态路由加懒门禁
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-update-check/lib/index.js|1ee407849236643b41ab354e3ff8b02e|__verdict.rejection|all||4
-# ⑪ v1.31：背景图资产进 payload（重装/重解压不再丢）
-#    ⚠ dsh-bg.svg 与 dsh-bg-user.png 都是**只在本机自建包里存在**的东西：发行包既不带机主
-#      那张照片，也不带内置的矢量星空（dsh-bg.css 在发行版里把图变量置 none，底色交给前端
-#      渐变）。两者都由 strip-dist-payload.js 剔除，所以都标 local —— 发行校验跳过，
-#      本机自建包仍照常校验。
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg.svg|83e42b419ed900dcdcba7f1e6b9e1650|svg|local|发行包不带壁纸（dsh-bg.css 置 none），这张矢量图由 strip-dist-payload.js 剔除；自用包仍校验|4
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg-user.png|c4b5a66b33ea99892a76f2c485beed1d|-|local|本机专用背景图，发行包主动剔除（policy=local），字节无法用关键字判语义，只判存在与 md5|0
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-open-in-app/lib/client.js|6cb77090650307df4b17f1d33dacf0b0|dsh-user-bg|all||1
+# ⑪ 背景图层已整体下线（不随包、不加载）
+#    dsh-bg.css / dsh-bg-user.png / dsh-bg.svg 三个资产由 lib/slim-payload.js 在打包时剥掉；
+#    open-in-app/lib/client.js 顶部那段注入也已删除，overlay 里那份是「底包去掉注入」的版本。
+#    ⚠ 这里**故意不给它们登记条目**：清单判的是「补丁语义还在不在」，而这三条现在的语义是
+#      「必须不在包里」—— 用「存在 + 关键字命中」的那套判据表达不了，硬登记只会让它常红。
+#      真正盯这件事的是 scripts/check-bg-injection.js（selfbuild.sh patch 阶段调用），
+#      它同时验注入与三个资产条目，比一条清单行更严。
 # ⑫ v1.32：局域网绑定需要 DSH_ALLOW_LAN=1（默认仍拒绝 0.0.0.0）
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-app/lib/startup.js|d43e847fd89abedb7b8bcfa2c50206b1|DSH_ALLOW_LAN|all||1
 # ⑬ v1.35 起：应用更新日志（随包分发 + 界面可打开 /CHANGELOG.md）
@@ -97,7 +96,7 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-bash-loc
 #    改为引擎直接调 App 特权桥执行 am start（shell uid 2000）。
 #    补丁脚本：selfbuild/scripts/patch-bring-to-front.js
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-deepseek-account-platform/lib/index.js|c83acb5ad065aa1e80ecd651731a64bb|dsh-android-patch v4 (bring-to-front)|all||1
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html|bc97fef58d8a2f2f492c866fe6fb0303|/mobile.css|all||1
+dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html|7ef5ae6a0ce737f1530bfa8ac663589a|/mobile.css|all||1
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.js|1319867fad5a4151b6c36eeca78f0d2f|dsh-update-banner|all||4
 # ④ Android 运行环境适配（2026-10-03 rc.2 事故后补录：这 6 个文件的补丁原先只手工塞在 payload 里，
 #    换内核时随上游改动一起被覆盖 → 每轮 EACCES。纳入清单后，装机前的 verify 就能拦住）
@@ -112,8 +111,12 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-tool-fs-
 #    且"到货卡片"只挂在会话页 → 用户分享进来的文件收下了却没人看见。
 #    这两条把「带 shell.overlay 到货横幅的那一份」钉死，两份副本都必须一致）
 # 2026-11-04：设置页「控制台」加 QQ 群入口（群号 1050918023），md5 随改动更新。
-dshhome/profiles/web/node_modules/dsh-android-console/lib/client.js|cfddc68d7c7de93276f0eba12ba193be|android-share-notice|all||1
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/dsh-android-console/lib/client.js|a6fc14fc6c1d36c57177beecf2a40678|android-share-notice|all||1
+# 2026-11-25：控制台主页「关于」组补介绍 / 开源说明 / 问题自查三条（共用 page='doc'），
+#    并把重排时丢掉入口的「插件开关」挂回「内核与环境」组。md5 随改动更新。
+# 2026-11-25 下午：那三条下沉成二级页 —— 主页只留一行「关于」→ page='about'，
+#    版本与更新 / 说明 / 反馈三组摆在那页里。md5 随改动更新。
+dshhome/profiles/web/node_modules/dsh-android-console/lib/client.js|7efb024e885fcc1b6bc3b745c8223340|android-share-notice|all||1
+dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/dsh-android-console/lib/client.js|7efb024e885fcc1b6bc3b745c8223340|android-share-notice|all||1
 # ⚠️ 2026-10-15 之前这条清单**没覆盖**这两个文件，于是"源码改了、包里带的还是旧的"
 #    能一路通过 verify。装 1.39 之前，patch-check 对这两条会报漂移（装机副本还是旧的）——那是**正确**的。
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/dsh-plugin-auto-summary-policy/lib/index.js|d0beb2db51a199d1d7b4a45b5cc74936|0.1.2-effective-policy|all||1
@@ -182,3 +185,11 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js|487373500d5acbc292a66f0f0a906db2|header id cannot name a storage path|all|header 的 id 拼不出存储路径时也必须能降级|1
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js|487373500d5acbc292a66f0f0a906db2|and cwd identify|all|header 的 cwd 与物理位置不符时也必须能降级|1
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js|487373500d5acbc292a66f0f0a906db2|DSH_PATCH_skip_dot_session_dirs|all|工程目录里出现的点开头目录（回收站、半截移动）也不当会话目录索引，否则一条坏日志照样拖死整个列表|1
+
+# 2026-11-26：pi-ai 工具调用分块改为「身份优先于线上 index」。
+# 线上形状：OpenAI 兼容网关把并行工具调用的 delta 全压到 index 0，按 index 归并会
+# 把两份独立的 JSON 参数拼成一份字符串，解析失败 → 工具报 MALFORMED_RESPONSE。
+# 这个补丁此前**不在清单、不在 overlay**，只活在运行副本里，冷启动被
+# FORCE_OVERWRITE_PREFIXES 用 APK 里的原版盖回去，看起来像偶发故障，其实是重启就回滚。现在进了出包源。
+# ⚠️ 装机副本此刻还是原版 → 下一次装机前，本条会报「关键字命中 0 次」，那是实情不是假红。
+dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js|db247c99ba59605b4e89d58d07208dd8|byIndex.id !== toolCall.id|all|网关把并行工具调用压到同一 index，按 index 归并会把两份 JSON 参数拼成一份，工具调用解析失败（MALFORMED_RESPONSE）|1

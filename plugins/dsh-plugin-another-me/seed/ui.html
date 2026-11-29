@@ -218,16 +218,16 @@ function renderCases(items) {
   for (const c of items) {
     const d = document.createElement('div');
     d.className = 'cs';
-    const t = document.createElement('div');
-    t.className = 'cs-t';
-    t.textContent = c.title || t("(无标题)");
+    const ti = document.createElement('div');
+    ti.className = 'cs-t';
+    ti.textContent = c.title || t("(无标题)");
     const m = document.createElement('div');
     m.className = 'cs-m';
     m.textContent = [c.decision && t("选：") + c.decision, c.result && t("果：") + c.result].filter(Boolean).join('　');
     const w = document.createElement('div');
     w.className = 'cs-w';
     w.textContent = [c.why && t("为什么：") + c.why, c.result && t("后来：") + c.result].filter(Boolean).join('\n');
-    d.append(t, m, w);
+    d.append(ti, m, w);
     d.onclick = () => d.classList.toggle('open');
     el.appendChild(d);
   }

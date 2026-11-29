@@ -47,23 +47,9 @@ export LD_LIBRARY_PATH="/data/user/0/com.deepseek.harness/files/payload/runtime/
 PAY_OLD=${DSH_PAY_OLD:-$WORK/payload-old.zip}
 PAY_NEW=$WORK/payload-new.zip
 
-# ── 背景图 CSS：**唯一源**是 ../bg-patch/dsh-bg.css ──────────────────────
-# ⚠️ 但出包实际用的是 build-overlay 里那份**副本**。两份不同步 = 改了源却没生效
-#    （2026-10-01 真踩到：源码改好了、v1.29 包里却还是旧遮罩值，白打一版）。
-#    这是"本地改动 vs 构建用副本"这一类坑的第三次，所以不再靠人记 ——
-#    脚本一启动就同步，之后没有"哪份才算数"的问题。
-BG_SRC="$R/bg-patch/dsh-bg.css"
-BG_DST="$SB/build-overlay/dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg.css"
-# ⚠️ make-dist-apk.sh 会**先**改 overlay 的 CSS（换 SVG + 换发行遮罩值）**再**调本脚本，
-#    所以那条路径下必须跳过自动同步，否则会把它刚改好的覆盖回去 —— 2026-10-01 真踩到，
-#    打出来的包背景图变成了个人壁纸（而壁纸文件已被移走 → 用户那边是坏的）。
-if [ -z "${DSH_SKIP_BG_SYNC:-}" ] && [ -f "$BG_SRC" ]; then
-  mkdir -p "$(dirname "$BG_DST")"
-  if ! cmp -s "$BG_SRC" "$BG_DST"; then
-    cp "$BG_SRC" "$BG_DST"
-    echo "  ↻ 背景 CSS 已从 bg-patch/ 同步到 build-overlay/（原本两份不一致）"
-  fi
-fi
+# 背景图层已下线：这里原来是「bg-patch/dsh-bg.css → build-overlay 副本」的自动同步。
+# 样式表、机主照片、内置矢量星空都不再随包（见 lib/slim-payload.js 的 slimDrop 规则），
+# 同步的对象已经不存在 —— 留着它只会在某天把旧文件又拷回构建输入里。
 UNSIGNED=$WORK/unsigned.apk
 mkdir -p "$WORK" "$OUT"
 
@@ -139,38 +125,34 @@ patch)
   #    判据只认「同一函数体内既声明了同名变量、又真的调用了那个函数」，不做全量作用域分析。
   "$NODE" "$SB/scripts/check-payload-frontend-syntax.js" --payload "$PAY_NEW" || exit 1
 
-  # ⚠️ 门禁：背景图注入必须真在**随包发出去的那份 payload** 里。
-  #    背景图靠 open-in-app/lib/client.js 里的一段本地注入才会被加载（/dsh-bg.css?rev=）；
-  #    而这段代码历史上只存在于骨架 APK 的那份文件里，overlay 里那份是"上游干净版"——
-  #    overlay 一覆盖注入就没了，装上去背景图完全不显示（v1.27 发布版就是这么坏的）。
-  #    所以判据是**结果**：payload 里那条条目里必须有注入。
-  #    overlay 若还留着这个文件，也必须有注入 —— 那种情况它会在 patch 阶段盖掉好版本，
-  #    正是事故的形状；两处都拦，缺一处都不算验过。
+  # ⚠️ 门禁：背景图层必须**不**在随包发出去的那份 payload 里。
+  #    背景图资产（dsh-bg.css / 壁纸图片）已不随包；只要 open-in-app/lib/client.js 顶部
+  #    那段注入还在，冷启动就会去请求一个不存在的样式表 —— 控制台一片 404，页面底部还
+  #    压着一层抢首帧的 ::before。产物「看着没坏」，代价是每次启动白跑一次。
+  #    判据验**结果**：包里那条条目不许再有 /dsh-bg.css?rev=，也不许有那三个资产条目。
+  #    历史形状两种都拦过：注入没了导致壁纸不显示（旧事故），以及资产撤了注入没撤（这种）。
   BG_ENTRY="dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-open-in-app/lib/client.js"
   BG_OVL="$SB/build-overlay/$BG_ENTRY"
-  # 三态：0 通过 / 1 注入丢了（真违规）/ 2 没问到（读不了、条目是空的 —— 不能当违规）。
-  # 早先写成 `&& BG_ZIP_OK=1`，rc=2 也被折进下面那句「整体丢失」，语义就丢了。
+  # 三态：0 通过 / 1 违规（注入回来了或资产还在）/ 2 没问到（读不了、条目是空的 —— 不能当通过）。
   BG_ZIP_RC=0
   "$NODE" "$SB/scripts/check-bg-injection.js" --zip "$PAY_NEW" --entry "$BG_ENTRY" || BG_ZIP_RC=$?
   if [ "$BG_ZIP_RC" = 2 ]; then
-    echo "✗ 无法判定：背景图注入这条判据没有问到（rc=2）—— 不是「注入丢了」，「注入还在」也没证据。"
+    echo "✗ 无法判定：背景图层这条判据没有问到（rc=2）—— 既不是「已清掉」，也不是「还留着」。"
     echo "  禁止出包。检查 payload 里那条 $BG_ENTRY 是否为空/解不开，或重跑 scripts/check-bg-injection.js 看具体原因。"
+    exit 1
+  fi
+  if [ "$BG_ZIP_RC" = 1 ]; then
+    echo "✗ 背景图层又回到包里了。修：把 open-in-app/lib/client.js 顶部那段注入删干净"
+    echo "  （overlay 那份已经删了，底包那份也得靠 overlay 覆盖掉），并确认 dsh-bg.css /"
+    echo "  dsh-bg-user.png / dsh-bg.svg 三个条目没被重新塞进 overlay。"
     exit 1
   fi
   if [ -f "$BG_OVL" ]; then
     "$NODE" "$SB/scripts/check-bg-injection.js" "$BG_OVL" || {
-      echo "✗ overlay 里那份 $BG_ENTRY 没有背景图注入。它会在 patch 阶段覆盖掉带注入的版本，"
-      echo "  装上去背景图不显示（v1.27 事故）。要么从 overlay 删掉这个文件（底包那份是对的），"
-      echo "  要么把它换成带注入的版本。"
+      echo "✗ overlay 里那份 $BG_ENTRY 还带着背景图注入。它会原样进包，"
+      echo "  装上去每次冷启动都去请求一个不存在的样式表。把这整段删掉。"
       exit 1
     }
-  fi
-  if [ "$BG_ZIP_RC" = 1 ]; then
-    echo "✗ 背景图注入整体丢失，不是覆盖问题："
-    echo "  底包里那条 $BG_ENTRY 是带注入的，现在包里也没有、overlay 里也没有，"
-    echo "  说明这条文件整个没进 payload（或进的是别处的干净版本）→ 装上去背景图不会加载。"
-    echo "  修：确认底包是 $("$NODE" "$SB/lib/base-apk.js" --path) 里那份（lib/base-apk.js 的 PINNED），且 overlay 没有同名文件把它盖掉。"
-    exit 1
   fi
 
   # 内核基线（2026-11-07）：包里的内核字节必须等于「底包 + overlay」推出来的字节。

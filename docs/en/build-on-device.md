@@ -10,12 +10,12 @@
 | | Where | Size |
 |---|---|---|
 | Main package (APK) | This repository's Releases | about **116 MB** |
-| **Build environment** | **Downloaded on demand inside the app** | about **193 MB** (342 MB extracted) |
+| **Build environment** | **Downloaded on demand inside the app** | about **193 MB** (about 340 MB extracted) |
 | Source code | This repository | tiny |
 
-Why it is not bundled: the vast majority of people just want to use the AI, and making everyone pay 342 MB plus a
+Why it is not bundled: the vast majority of people just want to use the AI, and making everyone pay 340 MB plus a
 longer first launch is a bad trade. People who want to build can get it with one tap — **the majority should not
-have to carry 342 MB for the minority**, and equally **the capability should not be cut just because most people
+have to carry 340 MB for the minority**, and equally **the capability should not be cut just because most people
 do not need it**.
 
 ## 2. Installing the build environment (one tap in the app)
@@ -34,7 +34,7 @@ What it does:
 4. Places it in the app's private directory and writes a ready marker
 
 ⚠️ **It must be extracted to internal storage**: `/sdcard` is FUSE and **cannot store symlinks**, while the Alpine
-rootfs contains **918 symlinks** (more than regular files) — put it there and you get a pile of broken links.
+rootfs contains **921 symlinks** (more than regular files) — put it there and you get a pile of broken links.
 
 ✅ The parts stay in `/sdcard/DeepSeekHarness/buildenv`, so **after reinstalling the app you only re-extract, you
 do not re-download**.

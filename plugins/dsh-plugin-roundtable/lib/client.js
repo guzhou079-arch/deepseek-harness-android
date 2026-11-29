@@ -416,14 +416,16 @@ window.__ModuleLoader__.load({
  "同一句话按顺序回答；后一位能看到前一位的原话。": "They answer one after another; each sees the previous answer."
 };
     let T = (key, params) => {
-      const template = en[key] === undefined ? key : en[key];
+      const template = key;
       if (!params) return template;
       return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
     };
 
     function apply(ctx) {
       T = ctx.locale.bind(NS);
-      ctx.effect(() => ctx.locale.register(NS, 'en', en), 'roundtable: en');
+      // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
+      // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
+      ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), 'roundtable: en');
       ctx.slots.inject('conversation.view', () => ctx.slots.register(
         {
           name: 'conversation.view',

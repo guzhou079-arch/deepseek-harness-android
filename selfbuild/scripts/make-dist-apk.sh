@@ -71,13 +71,8 @@ BK="$SB/work/dist-backup-$$"
 mkdir -p "$BK/dshhome-extra"
 restore_dist() {
   result=0
-  if [ -f "$BK/dsh-bg.css" ]; then cp "$BK/dsh-bg.css" "$DIST/dsh-bg.css" || result=1; fi
-  if [ -f "$BK/dsh-bg-user.png" ]; then
-    [ ! -e "$DIST/dsh-bg-user.png" ] && mv "$BK/dsh-bg-user.png" "$DIST/dsh-bg-user.png" || result=1
-  fi
-  if [ -f "$BK/dsh-bg.svg" ]; then
-    [ ! -e "$DIST/dsh-bg.svg" ] && mv "$BK/dsh-bg.svg" "$DIST/dsh-bg.svg" || result=1
-  fi
+  # 背景图层三件套（dsh-bg.css / dsh-bg-user.png / dsh-bg.svg）已整体下线，
+  # 备份/归还逻辑随之删除：它们不再是「发行时临时挪走」，而是「包里本来就没有」。
   for source in "$BK/dshhome-extra"/* "$BK/dshhome-extra"/.[!.]* "$BK/dshhome-extra"/..?*; do
     [ -e "$source" ] || continue
     name=$(basename "$source"); dest="$OVL/dshhome/$name"
@@ -95,20 +90,12 @@ cleanup() { status=$?; trap - EXIT HUP INT TERM; if [ -d "$BK" ]; then restore_d
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 export DSH_SKIP_BG_SYNC=1
-[ -f "$DIST/dsh-bg.css" ] || { echo '✗ Missing overlay background CSS'; exit 1; }
-cp "$DIST/dsh-bg.css" "$BK/dsh-bg.css"
-# DSH_KEEP_USER_BG=1：自用装机包保留机主壁纸（dsh-bg-user.png 随包 + CSS 指向它）。
-# 默认（发行）脱敏：壁纸图挪出 dist，CSS 的图变量置 none（不带任何壁纸，见下面那段）。
-# 自用分支的断言跟着 overlay 的设计值走：暗色顶遮罩是 0.38，不是发行调优那档 0.55。
-if [ "${DSH_KEEP_USER_BG:-0}" != "1" ] && [ -f "$DIST/dsh-bg-user.png" ]; then
-  [ "$(realpath "$DIST/dsh-bg-user.png")" = "$(realpath "$DIST")/dsh-bg-user.png" ] || exit 1
-  mv "$DIST/dsh-bg-user.png" "$BK/dsh-bg-user.png"
-fi
-# 内置那张矢量壁纸同理：发行版不带，自用包照旧随包。
-if [ "${DSH_KEEP_USER_BG:-0}" != "1" ] && [ -f "$DIST/dsh-bg.svg" ]; then
-  [ "$(realpath "$DIST/dsh-bg.svg")" = "$(realpath "$DIST")/dsh-bg.svg" ] || exit 1
-  mv "$DIST/dsh-bg.svg" "$BK/dsh-bg.svg"
-fi
+# 背景图层三件套必须**根本不在** overlay 里：样式表、机主照片、内置矢量星空。
+# 以前是「发行时挪出去、出包再挪回来」，现在源头就没有了 —— 在这里拦一道是为了
+# 让「谁把旧文件拷回 overlay」在打包开始 30 秒内暴露，而不是等到装上去看见壁纸。
+for _gone in dsh-bg.css dsh-bg-user.png dsh-bg.svg; do
+  [ ! -e "$DIST/$_gone" ] || { echo "✗ overlay 里还有背景图层资产：$DIST/$_gone"; exit 1; }
+done
 # 随包内置插件在 profiles 的落地（v1.38 起必须随包：冷启动 FORCE_OVERWRITE 要有源，
 # 否则"插件改了不生效"的老毛病在发行包里依旧存在）。只允许内置插件目录，
 # 防止把开发机上的用户插件 .pnpm / 个人状态打进发行包 —— 多一个条目就失败退出。
@@ -143,33 +130,13 @@ if [ -d "$OVL/dshhome" ]; then
     esac
   done
 fi
-# 壁纸口径：
-#   · 自用包（DSH_KEEP_USER_BG=1）保留机主那张图 —— 它随包走，CSS 指向它。
-#   · 发行包**不带任何壁纸图**：--dsh-user-bg-image 直接置 none，四层遮罩一并归零。
-#     为什么不再回落内置的 dsh-bg.svg：发行版要跟自用机看到的观感一致，而那台机器上
-#     聊天页的底色由前端那套 !important 渐变决定（dsh-bg.css 的 ::before 优先级更低，
-#     本来就没在画）；挂一张星空图只会让"发行版和本机长得不一样"，还会多一份要么被删、
-#     要么悬空引用的资产。变量置 none 后 ::before 只是一层全透明，等于不存在。
-#     那张 svg 也一并挪出去：留在包里就是一个没人引用、却能在包里直接翻出来的星空图，
-#     和"不带任何壁纸"自相矛盾。
-if [ "${DSH_KEEP_USER_BG:-0}" = "1" ]; then
-  sed -i 's#url("/dsh-bg.svg?v=1")#url("/dsh-bg-user.png?v=1")#' "$DIST/dsh-bg.css"
-else
-  sed -i 's#\(--dsh-user-bg-image:\) *url("[^"]*")#\1 none#' "$DIST/dsh-bg.css"
-  sed -i 's#\(--dsh-user-bg-scrim-top-light:\) *rgba([^)]*)#\1 rgba(0, 0, 0, 0)#' "$DIST/dsh-bg.css"
-  sed -i 's#\(--dsh-user-bg-scrim-bottom-light:\) *rgba([^)]*)#\1 rgba(0, 0, 0, 0)#' "$DIST/dsh-bg.css"
-  sed -i 's#\(--dsh-user-bg-scrim-top-dark:\) *rgba([^)]*)#\1 rgba(0, 0, 0, 0)#' "$DIST/dsh-bg.css"
-  sed -i 's#\(--dsh-user-bg-scrim-bottom-dark:\) *rgba([^)]*)#\1 rgba(0, 0, 0, 0)#' "$DIST/dsh-bg.css"
-fi
-if [ "${DSH_KEEP_USER_BG:-0}" = "1" ]; then
-  "$NODE" -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");if(!/--dsh-user-bg-image:\s*url\("\/dsh-bg-user\.png\?v=1"\)/.test(s)||!/--dsh-user-bg-scrim-top-dark:\s*rgba\(4, 8, 16, 0\.38\)/.test(s))process.exit(1)' "$DIST/dsh-bg.css"
-  [ -f "$DIST/dsh-bg-user.png" ] || { echo '✗ DSH_KEEP_USER_BG=1 但 dist 里没有 dsh-bg-user.png'; exit 1; }
-else
-  # 判据反过来：必须是 none，且四层遮罩全是 0 —— 只要有一条还是实色，壁纸层就还在。
-  "$NODE" -e 'const s=require("fs").readFileSync(process.argv[1],"utf8");if(!/--dsh-user-bg-image:\s*none/.test(s))process.exit(1);for(const k of ["top-light","bottom-light","top-dark","bottom-dark"])if(!new RegExp("--dsh-user-bg-scrim-"+k+":\\s*rgba\\(0, 0, 0, 0\\)").test(s))process.exit(1)' "$DIST/dsh-bg.css"
-  [ ! -e "$DIST/dsh-bg-user.png" ] || { echo '✗ 发行包里不该有 dsh-bg-user.png'; exit 1; }
-  [ ! -e "$DIST/dsh-bg.svg" ] || { echo '✗ 发行包里不该有 dsh-bg.svg'; exit 1; }
-fi
+# 壁纸口径：三个资产已下线，这里不再改写 CSS —— 连文件都不存在，sed 无从下手。
+# 发行包与自用包同一条口径：谁的包里都没有壁纸层。上面已经在 overlay 里拦过存在性，
+# 这一段兜的是「底包带进来」：payload-patch 只能覆盖不能删除，所以真正的删除落在
+# lib/slim-payload.js 的 slimDrop()；这里断言结果，防止那条规则被人改回去。
+for _gone in dsh-bg.css dsh-bg-user.png dsh-bg.svg; do
+  runlog "$NODE" -e 'process.exit(require("fs").existsSync(process.argv[1])?1:0)' "$DIST/$_gone"
+done
 cd "$SB"
 runlog sh "$SB/selfbuild.sh" payload
 runlog sh "$SB/selfbuild.sh" patch
@@ -183,19 +150,26 @@ runlog sh "$SB/scripts/apply-patches-to-payload.sh" "$SB/work/payload-new.zip"
 # 缓存，表现为「样式不对」（刚出过白屏，最容易被误判成还没修好）。这里只换 ?v= 后面
 # 那段（1 行 1 处），其它字节一个不动；幂等，未命中/命中多处会自报 exit 1。
 runlog "$NODE" "$SB/scripts/fix-frontend-cache-token.js" "$SB/work/payload-new.zip"
-STRIP_EXTRA=""
-[ "${DSH_KEEP_USER_BG:-0}" = "1" ] && STRIP_EXTRA="--keep-user-bg"
-runlog "$NODE" "$SB/scripts/strip-dist-payload.js" "$SB/work/payload-new.zip" $STRIP_EXTRA
-# pi-ai 的 openai-completions.js 必须是**上游 npm 原版字节**。
-# strip 从 2026-11-15 起不再删这个文件（删了 lazy 入口的 import 就指向空模块，任何
-# OpenAI 兼容自定义端点调用即崩），改由 overlay 放上游原版覆盖底包里那份本机补丁版。
-# 覆盖靠人记得改 overlay 不可靠，所以这里按 md5 锁死：不匹配就中止，不出签名包。
+runlog "$NODE" "$SB/scripts/strip-dist-payload.js" "$SB/work/payload-new.zip"
+# pi-ai 的 openai-completions.js 必须**恰好是 overlay 那一份**，按 md5 锁死。
+#
+# strip 从 2026-11-15 起不再删这个文件：删了 lazy 入口的 import 就指向空模块，
+# 任何 OpenAI 兼容自定义端点调用即崩，而且崩在模块解析上，看着像设备文件坏了。
+#
+# 这里原本锁的是上游 npm 原版字节，理由写在当年的改动里 ——「发行包不带本机补丁」。
+# 但那份原版有真缺陷：网关把并行工具调用压到同一 index 时，按 index 先归并会把两份
+# JSON 参数拼成一条，解析必然失败（MALFORMED_RESPONSE）。修复只改归并顺序，不改任何
+# 调用约定，也不含任何本机特有信息，对线上用户同样是缺陷修复，因此发行线也带它。
+#
+# 锁死的作用因此变成：证明进包的是 overlay 那一份，而不是底包里躺着的旧版。
+# 底包 311 / 347 里那一份都是 88cdd3ec，与这里要求的 db247c99 不同 —— 一旦 overlay
+# 覆盖没生效、或有人把 overlay 那份换回原版，这条立刻红，不会出一个带着旧缺陷的发行包。
 runlog "$PY" -c 'import sys,zipfile,hashlib
 n="dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js"
 d=zipfile.ZipFile(sys.argv[1]).read(n)
 a=hashlib.md5(d).hexdigest()
 print("pi-ai openai-completions: %d B  %s" % (len(d), a))
-sys.exit(0 if a=="88cdd3ec91759efdcdecc798d73526fe" else 1)' "$SB/work/payload-new.zip"
+sys.exit(0 if a=="db247c99ba59605b4e89d58d07208dd8" else 1)' "$SB/work/payload-new.zip"
 # 2026-11-06 发行隐私整改：脱敏必须作用在**最终 payload** 上。
 # 底包 base-current-175.apk 里躺的是未脱敏的旧插件文案，patch 阶段会把旧版盖回来；
 # 反过来设备运行树也会被冷启动 FORCE_OVERWRITE 重铺 —— 两头都不可信，只信这里。
@@ -257,7 +231,7 @@ runlog "$NODE" "$SB/scripts/set-apk-version.js" "$SB/work/unsigned.apk" "$SB/wor
 # 不该先被签出来再被拦（签了就有产物、就有 .idsig，人一疏忽就发出去了）。
 # 这一道是闸门（不写报告），签名之后那道仍然写哈希绑定报告 + evidence 收据，
 # 判据是同一个 scan()，不存在「早的这道松一点」。
-runlog "$PY" "$SB/scripts/scan-dist-privacy.py" --apk "$SB/work/unsigned-v.apk" --base-apk "$BASE" --overlay "$OVL" --wallpaper "$R/bg-patch/dsh-bg-user.png"
+runlog "$PY" "$SB/scripts/scan-dist-privacy.py" --apk "$SB/work/unsigned-v.apk" --base-apk "$BASE" --overlay "$OVL"
 OUT="$SB/out/DeepSeekHarness-v$V-code$C-$(date +%Y%m%d-%H%M%S)-$$-dist.apk"
 [ ! -e "$OUT" ] || exit 1
 # 2026-11-08：v3 签名在 Android 9(API 28) 上出现过「APK Signature Scheme v3:
@@ -279,19 +253,23 @@ fi
 # Scan before restoration: only distributable overlay entries contribute to content scope.
 REPORT="$OUT.privacy-report.json"
 # 2026-11-06：scan-dist-privacy.py 改为必须一起扫底包（静默跳过正是三个包带毒还显示 PASS 的原因）。
-runlog "$PY" "$SB/scripts/scan-dist-privacy.py" --apk "$OUT" --base-apk "$BASE" --overlay "$OVL" --wallpaper "$R/bg-patch/dsh-bg-user.png" --report "$REPORT"
+runlog "$PY" "$SB/scripts/scan-dist-privacy.py" --apk "$OUT" --base-apk "$BASE" --overlay "$OVL" --report "$REPORT"
 # 2026-11-07：evidence 内部也调 apkIdentity 复核包名/版本，和 artifact 一样必须显式带版本；
 # 漏了它就退回默认 1.38/70，拿旧版本号去比刚签的包，必然 mismatch（本轮卡在这里）。
 runlog env DSH_DIST_VERSION="$V" DSH_DIST_CODE="$C" "$NODE" "$RECEIPTS" evidence --kind privacy --apk "$OUT" --report "$REPORT" --out "$OUT.privacy.json"
 restore_dist
-# 门禁咬住刚签名的最终 OUT；版本声明也随调用传入，防止文件名、清单和发布意图分叉。
-# runlog 原样返回非零，set -e 会在 artifact 收据之前中止；发布端没有可上传的通过凭据。
-runlog env DSH_EXPECT_VERSION="$V" DSH_EXPECT_CODE="$C" sh "$SB/scripts/gate.sh" "$OUT"
 ARTIFACT="${DSH_ARTIFACT_RECEIPT:-$SB/out/release-v$V-code$C.json}"
 # 2026-11-06：这行原来没给版本，release-receipts.mjs 退回默认 1.38/70，与包里的 1.48/285 必然 mismatch。
+# 先落收据、再过闸 —— 顺序和 install 链一致，理由也一样：证据链闸要求 out/ 里每个
+# APK 都被某份收据点名认领，而它正是在这一步被检的。收据在后写就成了死锁：新包没人
+# 认领 → 闸红 → 链停 → 收据永远写不出来，下一次出包又踩同一条。收据只证明「这个包是
+# 这次打出来的」，不证明「它合格」；合格由紧接着的闸回答，闸红时整条链照样失败。
 runlog env DSH_DIST_VERSION="$V" DSH_DIST_CODE="$C" "$NODE" "$RECEIPTS" artifact --apk "$OUT" --compile "$COMPILE" --payload "$SB/work/payload-new.zip" --checks "$SB/checks.manifest" --signature "$SIGNATURE" --assets "$SB/work/packed-assets.json" --out "$ARTIFACT"
 echo "✓ Exact artifact: $OUT"
 echo "✓ Artifact receipt: $ARTIFACT"
+# 门禁咬住刚签名的最终 OUT；版本声明也随调用传入，防止文件名、清单和发布意图分叉。
+# 闸红 = 这个包不许发也不许装，但它已经在 out/ 且已有收据 —— 收据只证明来源，不证明合格。
+runlog env DSH_EXPECT_VERSION="$V" DSH_EXPECT_CODE="$C" sh "$SB/scripts/gate.sh" "$OUT"
 # 2026-11-07：出包成功就自动记账。297 是手工 repack 的、从没进过 out/，任何脚本都推不出它，
 # 所以「发过哪个号」只能靠台账；靠人记得就等于没有。这里晚于 artifact 收据 —— 只有真出完包
 # 才有资格说自己发过。台账写不进去就整条链路失败：下界废了比少发一个包更糟。

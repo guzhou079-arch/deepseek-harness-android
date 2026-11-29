@@ -4,8 +4,6 @@
 //   node verify-apk-payload.js <apk>                # 严格：结构 + 清单全都要对（验候选包）
 //   node verify-apk-payload.js <apk> --inventory    # 体检：只判结构；清单只列出"这个包带了什么"
 //                                                   #   ← 验**回滚包**用这个：旧包没有新补丁是正常的
-//   node verify-apk-payload.js <apk> --keep-user-bg # 验**自用包**：机主壁纸本来就随包走，
-//                                                   #   别拿"壁纸该剔除"去判它
 //
 // 检查两类：
 //   A. 结构（能不能开机）：REVISION、bin.js、六个自定义插件目录
@@ -14,7 +12,8 @@
 // 关于「本包无此文件」：
 //   过去这一句只是累加一个数字，退出码根本不看它。于是从包里抽掉一整条补丁，
 //   absent 会涨，结论仍是 ✅ 可用 —— 数了不算，等于没看见。
-//   但缺席有时是合法的：发行包必须剔除机主壁纸。所以不能一刀切要求全在。
+//   但缺席有时是合法的（比如某个已下线的资产还留在底包里，打包时会被剥掉）。
+//   所以不能一刀切要求全在。
 //   判据改成：允许缺席的路径由 scripts/manifest-dist-absent-baseline.json 逐条点名，
 //   严格模式下缺席集合必须落在名册里（漏一条 = 红），名册里的反倒还在（该剔没剔 = 红），
 //   名册还必须与清单里 policy=local 的集合逐条相等（改 policy 自动换豁免 = 红）。
@@ -25,11 +24,14 @@ const N = 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai';
 
 const apk = process.argv[2];
 const inventory = process.argv.includes('--inventory');
-// 自用包（DSH_DIST=0）里机主壁纸是**必须随包**的：那一版 strip 走的是 keepUserBg，
-// 名册里那两条就不该缺席。用一个开关切换判据方向，而不是让人去改名册本身 ——
-// 改名册等于把「发行包必须剔除」这个事实从台账里抹掉，下一版发行包就没人拦了。
-const keepUserBg = process.argv.includes('--keep-user-bg');
-if (!apk || !fs.existsSync(apk)) { console.error('用法: node verify-apk-payload.js <apk> [--inventory] [--keep-user-bg]'); process.exit(2); }
+// 曾经这里有个 --keep-user-bg：自用包里壁纸必须随包，判据方向整个反过来。
+// 背景图层下线后名册已经是空的，两个方向给出同一份结论 —— 开关留着只会让人以为
+// 它还在起作用。所以撤掉：传了就明确报「已下线」，而不是静默忽略。
+if (process.argv.includes('--keep-user-bg')) {
+  console.error('✗ --keep-user-bg 已下线：背景图层不再分发行/自用两种口径，缺席名册已是空册。');
+  process.exit(2);
+}
+if (!apk || !fs.existsSync(apk)) { console.error('用法: node verify-apk-payload.js <apk> [--inventory]'); process.exit(2); }
 
 // 连 zip 目录都读不出来 = 判不了（给的文件不是 APK），不是「这个包不可用」。
 // 缺 payload.zip 是另一回事（下面那行维持 2：结构判据没有对象）——两者都归 2，但说法不同。
@@ -157,9 +159,8 @@ if (!inventory) {
   // 结构件不参与缺席对账（A 段已判）
   const abs = [...absentPaths].filter((p) => !structPaths.has(p));
   const unregistered = abs.filter((p) => !ledgerSet.has(p));
-  const stillThere = keepUserBg ? [] : paths.filter((p) => presentPaths.has(p));
-  const missingForSelf = keepUserBg ? paths.filter((p) => !presentPaths.has(p)) : [];
-  console.log(`— 缺席对账（${keepUserBg ? '自用包：壁纸必须随包' : '发行包：壁纸必须剔除'}）—`);
+  const stillThere = paths.filter((p) => presentPaths.has(p));
+  console.log('— 缺席对账 —');
   console.log(`  ℹ 名册登记 ${paths.length} 条；本包有 ${abs.length} 条清单路径不在包里`);
   if (unregistered.length) {
     gateFail++;
@@ -171,12 +172,7 @@ if (!inventory) {
     console.error(`  ✗ ${stillThere.length} 条登记为「发行包必须剔除」却还在包里 —— 该剔的没剔：`);
     for (const p of stillThere) console.error(`      · ${p}`);
   }
-  if (missingForSelf.length) {
-    gateFail++;
-    console.error(`  ✗ ${missingForSelf.length} 条在自用包里本该随包，却不在：`);
-    for (const p of missingForSelf) console.error(`      · ${p}`);
-  }
-  if (!unregistered.length && !stillThere.length && !missingForSelf.length) {
+  if (!unregistered.length && !stillThere.length) {
     console.log(`  ✓ 缺席 ${abs.length} 条全部落在名册内，名册里的也都在该在的位置`);
   }
   ledgerNote = `，缺席对账 ${gateFail ? '不通过' : '通过'}`;

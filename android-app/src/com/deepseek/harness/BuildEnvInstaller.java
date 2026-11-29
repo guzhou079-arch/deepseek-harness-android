@@ -127,7 +127,7 @@ public final class BuildEnvInstaller {
             if (store.isDirectory() && store.list() != null && store.list().length > 0) {
                 extra = "\n（/sdcard 上已有下载好的分卷，重装后不用重新下载，解压即可）";
             }
-            return "未安装 —— 装上之后你可以在这台手机上自己编译、打包、签名、安装这个 App。" + extra;
+            return "未安装 —— 装上之后你在对话里说一句「出个包」，我就自己编译、打包、签名、装机。" + extra;
         }
         String ver = "";
         try {
@@ -135,7 +135,7 @@ public final class BuildEnvInstaller {
             ver = "v" + j.optInt("version", 1) + "（" + j.optInt("parts", 0) + " 卷，"
                     + (j.optLong("bytes", 0) / 1048576) + "MB）";
         } catch (Throwable ignored) {}
-        return "已就绪 " + ver + " —— 在项目目录里跑 selfbuild 脚本即可自己出包。";
+        return "已就绪 " + ver + " —— 你在对话里说一句「出个包」，我就自己编译、打包、签名、装机。";
     }
 
     /** 取消当前任务 */

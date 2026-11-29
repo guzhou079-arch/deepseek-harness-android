@@ -268,8 +268,11 @@ if [ $LAN = 1 ] && [ -n "$LANIP" ]; then
   esac
   L2=$("$CURL" -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$LANIP:$PORT/plugins/events" 2>/dev/null)
   [ "$L2" = "401" ] && echo "  ✅ 局域网 IP 打 /plugins/events 无 cookie → 401" || { echo "  ❌ 局域网 IP /plugins/events → $L2（期望 401）"; FAIL=1; }
-  L3=$("$CURL" -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$LANIP:$PORT/dsh-bg-user.png" 2>/dev/null)
-  [ "$L3" = "401" ] && echo "  ✅ 局域网 IP 打静态资产无 cookie → 401" || { echo "  ❌ 局域网 IP /dsh-bg-user.png → $L3（期望 401）"; FAIL=1; }
+  # 探针换了对象：原来打的是 /dsh-bg-user.png（机主壁纸），那个资产已下线，
+  # 再打它必然 404 —— 404 也能「证明」鉴权在起作用似的，实际什么都没证明。
+  # 改打 mobile.css：包里的静态资产，仍然要求先过鉴权。
+  L3=$("$CURL" -s -o /dev/null -w '%{http_code}' --max-time 5 "http://$LANIP:$PORT/mobile.css" 2>/dev/null)
+  [ "$L3" = "401" ] && echo "  ✅ 局域网 IP 打静态资产无 cookie → 401" || { echo "  ❌ 局域网 IP /mobile.css → $L3（期望 401）"; FAIL=1; }
   # App 自己的 WebView 走 127.0.0.1 —— 绑 :: 时必须仍然可达，否则界面会挂
   R4=$("$CURL" -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$PORT/" 2>/dev/null)
   case "$R4" in

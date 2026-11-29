@@ -22,6 +22,7 @@
     "dshhome/tools/browser.js",
     "dshhome/tools/crew-selftest.sh",
     "dshhome/tools/crew.js",
+    "dshhome/tools/console-log.js",
     "dshhome/tools/curl.sh",
     "dshhome/tools/doctor.mjs",
     "dshhome/tools/lan-mesh.js",

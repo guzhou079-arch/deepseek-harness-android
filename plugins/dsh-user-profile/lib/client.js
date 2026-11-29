@@ -77,7 +77,7 @@ const en = {
  "用户设定": "User settings"
 };
 let T = (key, params) => {
-  const template = en[key] === undefined ? key : en[key];
+  const template = key;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
 };
@@ -86,7 +86,9 @@ const inject = ['slots', 'layout', 'locale'];
 
     function apply(ctx) {
   T = ctx.locale.bind(NS);
-  ctx.effect(() => ctx.locale.register(NS, 'en', en), "dsh-user-profile: en");
+  // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
+  // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
+  ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), "dsh-user-profile: en");
       ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main',
         key: PANEL_ID,

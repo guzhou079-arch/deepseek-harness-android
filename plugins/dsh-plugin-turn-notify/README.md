@@ -9,7 +9,7 @@ DSH 自己没有"回答结束"的通知 —— 通知只在模型主动调 `andr
 
 本插件挂在 `agent/turn-stopping` 事件上，自己发通知。
 
-## 配置 `/sdcard/DeepSeekHarness/turn-notify.json`
+## 配置 `$DSH_HOME/turn-notify.json`
 
 ```json
 {
@@ -29,7 +29,7 @@ DSH 自己没有"回答结束"的通知 —— 通知只在模型主动调 `andr
 
 ## 日志
 
-`/sdcard/DeepSeekHarness/turn-notify.log`，每次事件一行：`fired` / `skip foreground` / `skip too-short` / `skip cooldown`。
+`$DSH_HOME/turn-notify.log`，每次事件一行：`fired` / `skip foreground` / `skip too-short` / `skip cooldown`。
 
 ## 两条实现红线
 

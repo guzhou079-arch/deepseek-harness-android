@@ -122,7 +122,7 @@ window.__ModuleLoader__.load({
  "[dsh-codex-power-slider] 挂载失败：": "[dsh-codex-power-slider] mount failed: "
 };
     let T = (key, params) => {
-      const template = en[key] === undefined ? key : en[key];
+      const template = key;
       if (!params) return template;
       return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
     };
@@ -2210,7 +2210,9 @@ body:not([data-ds-dark-theme]) .dshcps-ultra{
 
     function apply(ctx) {
       T = ctx.locale.bind(NAMESPACE);
-      ctx.effect(() => ctx.locale.register(NAMESPACE, 'en', en), 'codex-power-slider: en');
+      // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
+      // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
+      ctx.effect(() => ctx.locale.register(NAMESPACE, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), 'codex-power-slider: en');
       // 不装出站钩子：绝不改写用户发出的消息。
       const Bound = (props) => h(PowerSlider, Object.assign({}, props, { __ctx: ctx }))
       Bound.displayName = 'CodexPowerSlider'

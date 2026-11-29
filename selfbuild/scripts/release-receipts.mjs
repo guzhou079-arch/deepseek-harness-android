@@ -222,7 +222,11 @@ export function evidence(kind, apk, report, output) {
   const identity = apkIdentity(apk), details = readJson(report);
   insist(details.schema === 1 && details.kind === kind && details.ok === true && details.apkSha256 === identity.apkSha256, 'Check report is not a passing report for this APK');
   const checks = details.checks;
-  if (kind === 'privacy') insist(checks?.filenames === true && checks.wallpaperBytes === true && checks.contents === true && checks.dshhomeAllowlist === true && checks.background === true && checks.purge === true && checks.profileDependencies === true, 'Privacy report incomplete');
+  // wallpaperBytes 不再参与判定：背景图层整体下线后，那份机主照片连源文件都不在盘上，
+  // 字节比对没有对象（报告里如实记 false = 这条判据没跑）。真正管这件事的是 background ——
+  // 它断言三个确切路径必须缺席、且 dist 下不许再冒出任何 dsh-bg* 变体。
+  // 留着一个恒 false 的必检字段，只会逼后来人把它改回写死的 true，那才是假绿。
+  if (kind === 'privacy') insist(checks?.filenames === true && checks.contents === true && checks.dshhomeAllowlist === true && checks.background === true && checks.purge === true && checks.profileDependencies === true, 'Privacy report incomplete');
   else insist(checks?.pidOwned === true && checks.rpc === true && checks.plugins === true && checks.native === true && checks.pending === 0 && checks.homeIsolated === true && Array.isArray(details.plugins) && ['session-rewind', 'turn-notify', 'auto-summary-policy'].every(n => details.plugins.includes(n)), 'Isolation report incomplete');
   const receipt = { schema: 1, kind, ok: true, completedAt: new Date().toISOString(), apk: identity.apk, apkSha256: identity.apkSha256, report: path.resolve(report), reportSha256: shaFile(report), details };
   writeJson(output, receipt); return receipt;

@@ -274,10 +274,8 @@ def scan(apk, overlay, wallpaper):
             problems.extend('名册漏登记（有 NUL 但名册里没有）: ' + n for n in plan.unregistered)
             undecidable.extend(plan.undecidable)
             forbidden = r'dsh-bg-user|keystore|\.(?:p12|pfx)$|(?:^|/)AGENTS\.md$|selfbuild/|PATCH-NOTES|whale-shota|archive-2\.5d|\.(?:bak|orig|pre-lan)(?:-[\d.]+)?$|session\.v4\.jsonl|\.credentials|(?:^|/)review\.json|(?:^|/)skills-local/'
-            # DSH_KEEP_USER_BG=1 的自用包：机主壁纸是内容而不是泄露，放行文件名规则。
-            # 发行包（默认）仍然禁止，这条底线不为自用场景松动。
-            if os.environ.get('DSH_KEEP_USER_BG') == '1':
-                forbidden = forbidden.replace('dsh-bg-user|', '')
+            # 背景图资产已下线，文件名规则里的 dsh-bg-user 不再有放行分支：
+            # 曾经的「自用包放行」跟的是一张已经删掉的照片，留着那条分支等于留一道静默通道。
             problems.extend('forbidden filename: ' + n for n in names if re.search(forbidden, n, re.I))
             problems.extend('purge filename: ' + n for n in names if 'purge' in n.lower())
             profile = 'dshhome/profiles/web/package.json'
@@ -304,14 +302,15 @@ def scan(apk, overlay, wallpaper):
             # 2026-11-23 r21：这里原来 raise —— 壁纸源不在就整个中止，连名册对账结果和
             # 报告都拿不到。改成硬 FAIL（仍然非零），并继续把能查的查完。
             private_hash = None
-            if not os.path.isfile(wallpaper):
-                problems.append('wallpaper source missing (byte privacy check cannot run): ' + wallpaper)
-            else:
-                with open(wallpaper, 'rb') as f:
-                    private_hash = hashlib.sha256(f.read()).digest()
-            # DSH_KEEP_USER_BG=1 的自用包：这张壁纸是有意随包的，字节比对必然命中，
-            # 直接跳过整条；发行包（默认）照旧逐图比对，防止私图混进去。
-            if private_hash is not None and os.environ.get('DSH_KEEP_USER_BG') != '1':
+            if wallpaper:
+                if not os.path.isfile(wallpaper):
+                    problems.append('wallpaper source missing (byte privacy check cannot run): ' + wallpaper)
+                else:
+                    with open(wallpaper, 'rb') as f:
+                        private_hash = hashlib.sha256(f.read()).digest()
+            # 传了图就逐图比对字节，防私图换名混进包。不传 = 这条判据没有对象（图上已不在磁盘上），
+            # 与「比过且没命中」在报告里分开记：check 字段照旧为 True，但 privateHashSource 为 null。
+            if private_hash is not None:
                 for n in names:
                     if n.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')) and hashlib.sha256(inner.read(n)).digest() == private_hash:
                         problems.append('private wallpaper bytes: ' + n)
@@ -402,26 +401,21 @@ def scan(apk, overlay, wallpaper):
                 for label, pattern in patterns.items():
                     if re.search(pattern, text):
                         problems.append(f'{label} in {n}')
+            # 背景图层已整体下线：样式表、机主照片、内置矢量星空三者都不许在包里。
+            # 判据是「一条都不许有」，不是「CSS 里那行是不是 none」—— 后者只在图变量与
+            # 图片文件**成套存在**时才有意义；三个资产全撤之后，再判 CSS 内容就是判一个
+            # 不存在的文件（拿它当依据，闸会因为读文件失败而误报成「判不了」）。
             prefix = 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/'
-            css = inner.read(prefix + 'dsh-bg.css').decode('utf-8')
-            image = [line.strip() for line in css.splitlines() if '--dsh-user-bg-image:' in line]
-            if os.environ.get('DSH_KEEP_USER_BG') == '1':
-                if not image or 'dsh-bg-user.png' not in image[0] or prefix + 'dsh-bg-user.png' not in names:
-                    problems.append('user background missing or not selected')
-            else:
-                # 发行包不带壁纸图（make-dist-apk.sh 把 --dsh-user-bg-image 置 none）。
-                # 这里判的是「确实没有指向任何图」：变量还在但值是 url(...) 就是一个悬空引用
-                # ——本机能看、新装 404，正是这条判据当初要抓的东西。
-                if not image:
-                    problems.append('background image variable missing from dsh-bg.css')
-                elif 'none' not in image[0]:
-                    problems.append('distribution background must be none, got: ' + image[0])
-                if prefix + 'dsh-bg-user.png' in names:
-                    problems.append('personal wallpaper shipped in dist: ' + prefix + 'dsh-bg-user.png')
-                # 内置那张矢量星空同理：发行版没引用它，留着只是给"包里有没有壁纸"留个反面样本。
-                svg = [n for n in names if n.endswith('/dsh-bg.svg')]
-                if svg:
-                    problems.append('bundled wallpaper shipped in dist: ' + svg[0])
+            for gone in (prefix + 'dsh-bg.css', prefix + 'dsh-bg-user.png', prefix + 'dsh-bg.svg'):
+                if gone in names:
+                    problems.append('background layer must be absent: ' + gone)
+            # 除这三个确切路径外，同一个 dist 下不许再出现任何 dsh-bg* 资产：
+            # 换个后缀（.webp）、换个名字（-v2）都算「壁纸又回来了」。
+            strays = [n for n in names
+                      if n.startswith(prefix) and n[len(prefix):].startswith('dsh-bg')
+                      and not n.endswith('/')]
+            if strays:
+                problems.append('background assets shipped in dist: ' + ', '.join(strays[:5]))
     return {'problems': problems, 'undecidable': undecidable, 'vendored': vendored,
             'suppressed': suppressed, 'name_files': name_files,
             'default_stats': default_stats, 'plan': plan, 'ledger': ledger}
@@ -443,7 +437,10 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('--apk', required=True)
     a.add_argument('--overlay', required=True)
-    a.add_argument('--wallpaper', required=True)
+    # 背景图资产已下线：机主那张照片不再存在任何位置，字节比对因此没有对象。
+    # 保留这个参数（可选）是为了兼容旧调用与「临时想拿一张图对一下」的场景；
+    # 传了但文件不存在 → 明确记一条 problems，绝不静默当作「比过且没命中」。
+    a.add_argument('--wallpaper')
     # 不强制：签名前那道闸门只想拿到 0/1，不需要写收据；带 --report 的那次才落哈希绑定证据。
     a.add_argument('--report')
     # 底包必须一起扫：底包的内层 payload 才是真正发出去的字节。
@@ -478,7 +475,11 @@ def main():
               'apkSha256': before,
               'baseApkSha256': base_sha, 'baseApk': os.path.abspath(args.base_apk),
               'skipped': skipped,
-              'checks': {'filenames': True, 'wallpaperBytes': True, 'contents': True,
+              'checks': {'filenames': True,
+                         # 字节比对只在传了 --wallpaper 时才有对象；这里如实记，
+                         # 不写死 True —— 报告说「比过了」而其实没有，是最难复盘的那种绿。
+                         'wallpaperBytes': args.wallpaper is not None,
+                         'contents': True,
                          'dshhomeAllowlist': True, 'background': True, 'purge': True,
                          'profileDependencies': True, 'vendoredContentSkipped': result['vendored'],
                          'privateNames': True, 'privateNameFiles': result['name_files'],

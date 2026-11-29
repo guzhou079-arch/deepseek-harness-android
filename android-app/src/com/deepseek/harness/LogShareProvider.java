@@ -81,15 +81,63 @@ public class LogShareProvider extends ContentProvider {
         }
     }
 
-    /** 是否为允许对外只读暴露的路径：App 自己的目录 + 共享存储。 */
+    /**
+     * 禁区：引擎本体、会话记录、记忆库不外发（与 dsh-doc-actions 插件侧同一份列表）。
+     * 这里只做减法，不扩白名单根。
+     */
+    private static final String[] DENY_CHILDREN = {
+            "payload", "sessions", "memory", ".claude", "life.db"};
+
+    /** 记忆库真身在共享存储里；规范化前后两种写法都挡。 */
+    private static final String[] DENY_SHARED_MEMORY = {
+            "/sdcard/DeepSeekHarness/memory", "/storage/emulated/0/DeepSeekHarness/memory"};
+
+    /** $F 顶层的会话转写文件：不断新增，按文件名认；只认顶层，不逐层翻目录。 */
+    private static final java.util.regex.Pattern SESSION_FILE =
+            java.util.regex.Pattern.compile("^session-[0-9a-f-]{8,}\\.jsonl$",
+                    java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * 纯函数：canonical 路径是否落在禁区里（白名单之外的减法判断）。
+     * 抽成静态、不碰 Context，是为了能在没有 Android 运行时的环境里单独自测。
+     */
+    static boolean isForbidden(String canonical, String filesRoot) {
+        if (canonical == null || canonical.isEmpty()) return true;
+        if (filesRoot != null && !filesRoot.isEmpty()) {
+            for (int i = 0; i < DENY_CHILDREN.length; i++) {
+                String tree = filesRoot + "/" + DENY_CHILDREN[i];
+                if (canonical.equals(tree) || canonical.startsWith(tree + "/")) return true;
+            }
+            if (canonical.startsWith(filesRoot + "/")) {
+                String rest = canonical.substring(filesRoot.length() + 1);
+                if (rest.indexOf('/') < 0 && SESSION_FILE.matcher(rest).matches()) return true;
+            }
+        }
+        for (int i = 0; i < DENY_SHARED_MEMORY.length; i++) {
+            String tree = DENY_SHARED_MEMORY[i];
+            if (canonical.equals(tree) || canonical.startsWith(tree + "/")) return true;
+        }
+        return false;
+    }
+
+    /** 是否为允许对外只读暴露的路径：App 自己的目录 + 共享存储，先减禁区。 */
     private boolean allowedPath(File f) {
+        return allowedPath(getContext(), f);
+    }
+
+    static boolean allowedPath(Context ctx, File f) {
         try {
-            Context ctx = getContext();
-            if (ctx == null) return false;
+            if (ctx == null || f == null) return false;
             String p = f.getCanonicalPath();
+            String filesRoot = null;
+            try {
+                filesRoot = ctx.getFilesDir().getCanonicalPath();
+            } catch (Throwable ignored) {
+            }
+            if (isForbidden(p, filesRoot)) return false;
             String[] roots = new String[]{
                     "/storage/emulated/0",
-                    ctx.getFilesDir().getCanonicalPath(),
+                    filesRoot,
                     ctx.getCacheDir().getCanonicalPath()
             };
             for (int i = 0; i < roots.length; i++) {
@@ -109,6 +157,8 @@ public class LogShareProvider extends ContentProvider {
     public static Uri uriForAbs(Context ctx, String absolutePath) {
         try {
             if (absolutePath == null || absolutePath.isEmpty()) return null;
+            // 越界/禁区一律不签发：别等接收方读到一半才失败，也别把 URI 递出去再拦
+            if (!allowedPath(ctx, new File(absolutePath))) return null;
             String b64 = Base64.encodeToString(absolutePath.getBytes(), Base64.URL_SAFE | Base64.NO_WRAP);
             return Uri.parse("content://" + authorityOf(ctx) + "/abs/" + b64);
         } catch (Throwable t) {
@@ -149,7 +199,12 @@ public class LogShareProvider extends ContentProvider {
         java.util.List<String> segs = uri.getPathSegments();
         if (segs.size() == 2 && "abs".equals(segs.get(0))) {
             String abs = decodeAbs(segs.get(1));
-            if (abs != null) return mimeOfName(abs);
+            if (abs == null) return null;
+            File f = new File(abs);
+            if (!allowedPath(getContext(), f)) return null;
+            // 目录要给文件夹 MIME，接收方才不会把它当普通文件
+            if (f.isDirectory()) return "resource/folder";
+            return mimeOfName(abs);
         }
         return "text/plain";
     }

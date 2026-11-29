@@ -15,7 +15,6 @@
  * 用法：
  *   node strip-dist-payload.js <payload.zip> [--base <底包 payload.zip>]
  *   node strip-dist-payload.js <payload.zip> --check-only [--base <...>] # 只报告，不改
- *   node strip-dist-payload.js <payload.zip> --base <...> --keep-user-bg  # 自用包留壁纸
  * 退出码：0 = 干净（或已修好）；1 = --check-only 且发现不该有的
  */
 const fs = require('fs');
@@ -30,15 +29,18 @@ const { badRules, keepList } = require('./dist-strip-rules.js');
 
 const zip = process.argv[2];
 const checkOnly = process.argv.includes('--check-only');
-// DSH_KEEP_USER_BG=1 的自用包：机主壁纸要随包走，否则 CSS 引用了它必然 404
-// （dsh-bg.css 的 url 与这张图是一体的，只留一个等于留下一个坏引用）。
-const keepUserBg = process.argv.includes('--keep-user-bg');
-if (!zip) { console.error('用法：node strip-dist-payload.js <payload.zip> [--check-only] [--keep-user-bg]'); process.exit(1); }
+// 壁纸不再是「按包类型区分」的东西：发行包和自用包同一条口径，谁都不带。
+// --keep-user-bg 这个口子因此撤掉 —— 留着它只是留一条「把已删的图又放回包里」的路径。
+if (process.argv.includes('--keep-user-bg')) {
+  console.error('✗ --keep-user-bg 已下线：背景图层不再分发行/自用两种口径。');
+  process.exit(2);
+}
+if (!zip) { console.error('用法：node strip-dist-payload.js <payload.zip> [--check-only]'); process.exit(1); }
 
 // 发行包里绝不该出现的东西 —— 规则本体不在这份文件里：它与独立复核（assert-dist-privacy.js）
 // 共用 scripts/dist-strip-rules.js。两份手抄的结局是「删的是一套、验的是另一套」，
 // 更糟的是复核那份被清空之后闸还报绿 ——「没有规则」和「规则全过」输出上长一个样。
-const BAD = badRules({ keepUserBg });
+const BAD = badRules();
 // 2026-11-11：pi-ai 的工具调用「按 id 归并」（identity-over-index）是本机补丁，不进发行包。
 // 为什么曾经要拦：@earendil-works/pi-ai 是依赖树里的第三方包，不是我们维护的内核；
 // 发行版必须与上游 npm 版字节一致 —— 否则上游哪天真修了同一处，我们这份**整文件覆盖**

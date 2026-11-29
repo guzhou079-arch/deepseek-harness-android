@@ -39,14 +39,13 @@ const OVERRIDE = process.env.DSH_DIST_STRIP_RULES
   ? path.resolve(process.env.DSH_DIST_STRIP_RULES)
   : null;
 
-// 自用包（DSH_DIST=0 / DSH_KEEP_USER_BG=1）的机主壁纸要随包走：CSS 引用了它，只留一个
-// 等于留下一个坏引用。所以这一条跟着开关走，与 strip 的 --keep-user-bg、
-// scan-dist-privacy.py 的 DSH_KEEP_USER_BG 是同一个口径。
-const BAD_WALLPAPER = [/dsh-web-frontend\/dist\/dsh-bg-user\.(png|jpe?g|webp)$/i, '个人壁纸'];
-
-// 发行包连内置那张矢量壁纸也不要：dsh-bg.css 在发行版里把 --dsh-user-bg-image 置 none，
-// 留着这张 svg 就是一个没人引用、却能在包里被一眼看见的星空图。自用包当然要留着。
-const BAD_WALLPAPER_SVG = [/dsh-web-frontend\/dist\/dsh-bg\.svg$/i, '内置矢量壁纸'];
+// 背景图层已整体下线：样式表、机主照片、内置矢量星空都不再随包 —— **发行包与自用包一视同仁**。
+// 这三条从此常驻，不再跟 keepUserBg 开关走（开关本身也退休了，见下面的 badRules）。
+// 为什么判据还留在这里：骨架 payload 里这三条都在，打包侧由 lib/slim-payload.js 先剥一遍，
+// 这里算第二道 —— 防的是「slim 被 DSH_SLIM_PAYLOAD=0 关掉 / 换了底包 / 有人往 overlay 里又放了一份」。
+const BAD_USER_BG = [/dsh-web-frontend\/dist\/dsh-bg-user\.(png|jpe?g|webp)$/i, '已下线的机主壁纸'];
+const BAD_BG_SVG = [/dsh-web-frontend\/dist\/dsh-bg\.svg$/i, '已下线的内置矢量星空'];
+const BAD_BG_CSS = [/dsh-web-frontend\/dist\/dsh-bg\.css$/i, '已下线的背景图层样式表'];
 
 // 发行包里绝不该出现的东西：<正则, 为什么算问题>
 const BAD = [
@@ -104,7 +103,10 @@ function badRules({ keepUserBg = false } = {}) {
     if (typeof m.badRules === 'function') return m.badRules({ keepUserBg });
     return Array.isArray(m.BAD) ? m.BAD.slice() : [];
   }
-  return keepUserBg ? BAD.slice() : [BAD_WALLPAPER, BAD_WALLPAPER_SVG, ...BAD];
+  // keepUserBg 只为调用方签名不变而保留：壁纸已经不是「按包类型区分」的东西了，
+  // 谁都不该再把它带出去，所以两条分支现在给出同一份规则。
+  void keepUserBg;
+  return [BAD_USER_BG, BAD_BG_SVG, BAD_BG_CSS, ...BAD];
 }
 
 function keepList() {
@@ -115,5 +117,5 @@ function keepList() {
   return KEEP.slice();
 }
 
-module.exports = { badRules, keepList, BAD, BAD_WALLPAPER, BAD_WALLPAPER_SVG, KEEP };
+module.exports = { badRules, keepList, BAD, BAD_USER_BG, BAD_BG_SVG, BAD_BG_CSS, KEEP };
 module.exports.OVERRIDE = OVERRIDE;

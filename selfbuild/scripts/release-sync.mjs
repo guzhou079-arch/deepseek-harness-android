@@ -11,7 +11,6 @@ import { project, sb, shaFile, readJson, insist } from './release-receipts.mjs';
 export function localFor(repo) {
   if (repo.startsWith('android-app/')) return 'v118/' + repo;
   if (repo.startsWith('plugins/whale-shota/')) return 'whale-shota/' + repo.slice('plugins/whale-shota/'.length);
-  if (repo.startsWith('patches/bg-patch/')) return 'bg-patch/' + repo.slice(17);
   if (repo.startsWith('skills/')) return 'selfbuild/build-overlay/dshhome/' + repo;
   if (repo.startsWith('docs/') && !fs.existsSync(path.join(project, repo))) return repo.slice(5);
   return repo;

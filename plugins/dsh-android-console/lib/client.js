@@ -24,6 +24,32 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-android-console';
     /** 中文原文即 key：zh 不需要词典（缺词回落成 key 本身），只维护 en。 */
     const en = {
+ "引擎起不来、或者怀疑某个插件把配置写坏了，用它排除：先用最保守的配置把引擎拉起来，能起来就说明问题在配置层，不是内核坏了。": "Use this when the engine will not start or a plugin is suspected of breaking the config: bring the engine up on the most conservative config. If it starts, the problem is in the config layer, not the kernel.",
+ "现在": "Now",
+ "当前是正常启动": "Currently a normal start",
+ "引擎正跑在出厂配置上，你装的插件和改过的 patch 都没生效。": "The engine is running on the factory config; the plugins you installed and the patches you edited are not active.",
+ "引擎跑在你自己的配置上。怀疑配置坏了的时候，从这里进一次安全模式。": "The engine is running on your own config. When you suspect the config is broken, start safe mode from here.",
+ "它动了什么，没动什么": "What it touches, what it keeps",
+ "动的只有用户层配置": "Only the user-layer config is touched",
+ "用户层旁置只涉及 profile 里的 cordis.patch.yml 这一份：插件注册、自己加的技能、改过的 patch 都记在这里。旁置之后，引擎回到出厂配置。": "Setting the user layer aside touches one file: cordis.patch.yml in the profile. Plugin registrations, skills you added and patches you edited all live there. Once set aside, the engine falls back to the factory config.",
+ "会话、账号、设置原封不动": "Sessions, accounts and settings stay untouched",
+ "历史会话、模型凭据、设置项各自存在别的文件里，安全模式不碰。所以进去之后旧对话还在，只是插件和自定义通道暂时不出现。": "Chat history, model credentials and settings live in other files that safe mode never touches. Old conversations stay available; only plugins and custom channels are temporarily absent.",
+ "旁置不等于删除：原文件会改名留一份带时间后缀的副本。退出安全模式时还回去；万一找不回来，用「备份与迁移」里的备份还原。": "Setting it aside is not deleting it: the file is renamed to a timestamped copy. Exiting safe mode restores it. If it cannot be recovered, restore from Backup &amp; Migration.",
+ "搜关键字，比如 AGENT-TURN-ERROR": "Search, e.g. AGENT-TURN-ERROR",
+ "只看错误": "Errors only",
+ "滤框架日志": "Hide framework logs",
+ " 行": " lines",
+ "跟随": "Follow",
+ "读取中…": "Loading…",
+ "刷新": "Refresh",
+ "这个环境没有 fetch": "No fetch in this environment",
+ "没有匹配的日志": "No matching log lines",
+ "共 {total} 行 · 命中 {matched} · 显示 {shown}": "{total} lines total · {matched} matched · {shown} shown",
+ " · 折叠框架日志 {n} 行": " · {n} framework lines folded",
+ " · 另有 {n} 条模型轮询失败": " · {n} model-listing retries failed",
+ "内嵌查看不可用：": "Inline viewer unavailable: ",
+ "（引擎重启后才会挂上这个接口；下面三个按钮始终可用）": " (the endpoint appears after an engine restart; the three buttons below always work)",
+ "上面是内嵌查看器：能搜、能按级别筛、能盯着最新几行。下面三个按钮走系统：在独立查看器里打开全文、走系统分享、清空重来。清空不影响正在运行的引擎。": "The inline viewer above can search, filter by level and follow the newest lines. The three buttons below go through the system: open the full text in a separate viewer, share it, or clear it. Clearing does not affect the running engine.",
  "window.dshinput 缺失": "window.dshinput is missing",
  "window.__DSH_INPUT_TOKEN 未注入": "window.__DSH_INPUT_TOKEN was not injected",
  "宿主没给 inputActions": "The host did not provide inputActions",
@@ -246,7 +272,6 @@ window.__ModuleLoader__.load({
  "正在重启引擎…": "Restarting the engine…",
  "重启引擎生效": "Restart the engine to apply",
  "自建环境": "Self-build environment",
- "装上它之后，你可以在这台手机上自己编译、打包、签名、安装这个 App —— 也就是这个项目本来的核心能力。主包不含这部分（约 193MB），所以按需下载。GitHub 与 Gite": "Once installed you can compile, package, sign and install this App on this very phone — the core capability of this project. The main package does not include it (about 193MB), so it is downloaded on demand. GitHub and Gite",
  "正在安装，请保持网络与前台。": "Installing; keep the network on and the App in the foreground.",
  "取消安装": "Cancel install",
  "重新安装自建环境": "Reinstall self-build environment",
@@ -262,7 +287,6 @@ window.__ModuleLoader__.load({
  "正在查询…": "Checking…",
  "重新查询两个仓库": "Re-check both repositories",
  "查询两个仓库": "Check both repositories",
- "⚠️ 解压必须落在内部存储 —— /sdcard 是 FUSE，存不了 rootfs 里的符号链接（918 个）。分卷会留在 /sdcard/DeepSeekHarness/bui": "⚠️ Extraction must land on internal storage — /sdcard is FUSE and cannot hold the 918 symlinks in the rootfs. Volumes stay under /sdcard/DeepSeekHarness/bui",
  "（由 App 指定）": " (set by the App)",
  "引擎内核": "Engine kernel",
  "内核就是引擎跑的那棵 node 包（bin.js + node_modules）。内核包是 tar.gz + manifest.json，从 /sdcard 装进应用私有目录（内部": "The kernel is the node package the engine runs (bin.js + node_modules). A kernel package is tar.gz + manifest.json, installed from /sdcard into the app private directory (internal",
@@ -498,6 +522,23 @@ window.__ModuleLoader__.load({
  "选择文件": "Choose file",
  "从时光机快照还原": "Restore from time machine snapshot",
  "选择时光机生成的 .dshbackup，还原全站资产（记忆 / 会话 / 配置）": "Pick a .dshbackup from the time machine to restore everything (memory / sessions / config)",
+ "备份与恢复": "Backup and restore",
+ "导出 / 导入 dshhome，或从时光机快照还原全站资产": "Export / import dshhome, or restore everything from a time machine snapshot",
+ "导出的是 dshhome（会话 / 凭证 / 设置）。导入与快照还原会覆盖同名内容，动手前先导一份现在的。": "Exports dshhome (sessions / credentials / settings). Import and snapshot restore overwrite same-named content, so export a copy first.",
+ "会用压缩包里的 dshhome 覆盖现在这份（会话 / 凭证 / 设置）。继续？": "Overwrites the current dshhome (sessions / credentials / settings) with the one in the archive. Continue?",
+ "会覆盖记忆库、会话与配置。继续？": "Overwrites the memory store, sessions and config. Continue?",
+ "正在还原…": "Restoring…",
+ "运行": "Runtime",
+ "恢复": "Recovery",
+ "内核与环境": "Kernel and environment",
+ "关于": "About",
+ "引擎与维护": "Engine and maintenance",
+ "知识库": "Knowledge base",
+ "权限": "Permissions",
+ "语音": "Voice",
+ "局域网": "LAN",
+ "生活": "Life",
+ "账本": "Ledger",
  "设置": "Settings",
  "查看当前模型 · 按任务切换 · 调整思考深度": "See the current model · switch per task · adjust reasoning depth",
  "进入": "Open",
@@ -551,12 +592,91 @@ window.__ModuleLoader__.load({
  "，可点「加入草稿」": "; tap \"Add to draft\"",
  "App 没响应，等两秒再点一次。": "The App did not respond; wait two seconds and tap again.",
  "root / Shizuku 二选一即可（root 优先）。root 只能由你在 root 管理器（Magisk / KernelSU）里授予本应用；设备没 root 时这一项显示「本机无 root」。": "Either root or Shizuku is enough (root preferred). root can only be granted to this App by you in a root manager (Magisk / KernelSU); on a device without root this item shows \"no root on this device\".",
- "装上它之后，你可以在这台手机上自己编译、打包、签名、安装这个 App —— 也就是这个项目本来的核心能力。主包不含这部分（约 193MB），所以按需下载。GitHub 与 Gitee 都放了同样的分卷，任选其一。": "Once installed you can compile, package, sign and install this App on this very phone — the core capability of this project. The main package does not include it (about 193MB), so it is downloaded on demand. GitHub and Gitee host the same volumes; pick either.",
- "⚠️ 解压必须落在内部存储 —— /sdcard 是 FUSE，存不了 rootfs 里的符号链接（918 个）。分卷会留在 /sdcard/DeepSeekHarness/buildenv，重装 App 后不用重新下载，重新解压即可。": "⚠️ Extraction must land on internal storage — /sdcard is FUSE and cannot hold the 918 symlinks in the rootfs. The volumes stay under /sdcard/DeepSeekHarness/buildenv, so after reinstalling the App you do not need to download again, just re-extract.",
- "内核就是引擎跑的那棵 node 包（bin.js + node_modules）。内核包是 tar.gz + manifest.json，从 /sdcard 装进应用私有目录（内部 ext4），不占主屏可见空间。内置内核永远随 APK 一起：切换失败、内核坏掉、启动超时，都会自动回落，不会有起不来的风险。": "The kernel is the node package the engine runs (bin.js + node_modules). A kernel package is tar.gz + manifest.json, installed from /sdcard into the app private directory (internal ext4) and takes no visible space. The built-in kernel always ships with the APK: a failed switch, a broken kernel or a start timeout all fall back automatically, so the engine cannot be left unable to start."
+ "内核就是引擎跑的那棵 node 包（bin.js + node_modules）。内核包是 tar.gz + manifest.json，从 /sdcard 装进应用私有目录（内部 ext4），不占主屏可见空间。内置内核永远随 APK 一起：切换失败、内核坏掉、启动超时，都会自动回落，不会有起不来的风险。": "The kernel is the node package the engine runs (bin.js + node_modules). A kernel package is tar.gz + manifest.json, installed from /sdcard into the app private directory (internal ext4) and takes no visible space. The built-in kernel always ships with the APK: a failed switch, a broken kernel or a start timeout all fall back automatically, so the engine cannot be left unable to start.",
+ "介绍": "About this App",
+ "开源说明": "Open source",
+ "问题自查": "Troubleshoot it yourself",
+ "插件开关": "Plugins",
+ "关掉的插件不加载，改完重启引擎生效": "Disabled plugins are not loaded; restart the engine after changing",
+ "这个 App 是什么、里面有什么、占多少空间": "What this App is, what is inside, how much space it takes",
+ "MIT 为主，虚拟屏那部分来自 Operit": "Mostly MIT; the virtual display part comes from Operit",
+ "起不来、装不上、权限没反应，先看这里": "Will not start, will not install, permissions not working — look here first",
+ "正在用浏览器打开…": "Opening in the browser…",
+ "把电脑上的 DeepSeek Harness 整个搬进安卓：引擎、会话、插件、技能、记忆都在本机跑，不依赖电脑，也不是网页套壳。": "The desktop DeepSeek Harness, moved onto Android: engine, sessions, plugins, skills and memory all run on this phone. No computer needed, and it is not a website wrapped in an app.",
+ "里面有什么": "What is inside",
+ "一个内置的 Node 运行时加引擎内核，一个装技能的 dshhome 层，四个自研插件（控制台、虚拟屏、通知、文件），还有三十多个随包技能。数据都在应用私有目录，不占主屏可见空间。": "A bundled Node runtime plus the engine kernel, a dshhome layer that holds the skills, four first-party plugins (console, virtual display, notifications, files), and 30-plus bundled skills. All data lives in the app private directory and takes no visible space on the home screen.",
+ "和电脑版 DSH 的关系": "How it relates to desktop DSH",
+ "内核是同一套 @deepseek-ai/dsh，能力对齐；差别在壳 —— 手机上多了无障碍、通知、NFC、悬浮球、虚拟屏这些「系统级手脚」，也多了对应的权限要你给。": "The kernel is the same @deepseek-ai/dsh, so capabilities line up. The difference is the shell: on a phone you get accessibility, notifications, NFC, the floating ball and the virtual display — and the permissions that come with them.",
+ "体积与占用": "Size and footprint",
+ "安装包约 117 MB；安装后应用数据约 0.6 GB（运行时 + 引擎 + 会话）；构建环境另外按需下载，约 193 MB、解压后约 340 MB。不需要 root，只有虚拟屏这类特权能力才要 root 或 Shizuku。": "The APK is about 117 MB; app data after install is about 0.6 GB (runtime, engine and sessions). The build environment is a separate on-demand download, about 193 MB, roughly 340 MB once extracted. No root is required — only privileged features such as the virtual display need root or Shizuku.",
+ "数据在哪": "Where the data lives",
+ "全部在应用私有目录里，卸载即清空 —— 所以升级请覆盖安装，不要卸载重装。要挪机器或怕出事，用「恢复 → 备份与恢复」导出成单个文件。": "Everything sits in the app private directory and is wiped on uninstall — so upgrade by installing over the top, never by uninstalling first. To move phones or stay safe, export it as a single file from Restore → Backup and restore.",
+ "本仓库整体是 MIT：你可以自由使用、修改、再发布，保留版权声明与许可原文即可。": "The repository as a whole is MIT: use it, change it, republish it freely — just keep the copyright notice and the license text.",
+ "本仓库主体": "The repository itself",
+ "App 外壳、四个自研插件、随包技能、补丁面、构建脚本与文档 —— MIT License，Copyright (c) 2026 zhou-gu24。": "The App shell, the four first-party plugins, the bundled skills, the patch surface, the build scripts and the docs — MIT License, Copyright (c) 2026 zhou-gu24.",
+ "虚拟屏（vscreen）": "Virtual display (vscreen)",
+ "这一块移植自 Operit 的 shower 模块，按 LGPL-3.0 分发。改它的文件要沿用 LGPL-3.0 并保留原始声明；仓库其余部分不受影响，不必跟着开源。本仓库本身就是它的完整对应源码，随时可以取下来自己编译。": "This part is ported from Operit's shower module and ships under LGPL-3.0. If you modify those files they must stay LGPL-3.0 with the original notices intact; the rest of the repository is unaffected and does not have to follow. This repository is itself the complete corresponding source — take it and build it whenever you like.",
+ "上游与依赖": "Upstream and dependencies",
+ "安卓壳骨架来自 woaiys3 的 deepseek-harness-android-app（MIT）；引擎内核是 @deepseek-ai/dsh，版权归 DeepSeek，本项目不对它主张任何权利；Shizuku 走 Apache-2.0；APK 内的 Node 运行时与 npm 依赖各归原许可。": "The Android shell skeleton comes from woaiys3's deepseek-harness-android-app (MIT). The engine kernel is @deepseek-ai/dsh, copyright DeepSeek, and this project claims no rights over it. Shizuku is Apache-2.0. The bundled Node runtime and npm dependencies keep their own licenses.",
+ "随包技能": "Bundled skills",
+ "部分技能的交互与原型思路借鉴自 DSH 与开源社区的创作者，针对安卓端重写过，不是原样搬运。": "Some skills took their interaction design and early prototypes from DSH and open-source community authors, then were rewritten for Android rather than copied as-is.",
+ "看 LICENSE": "Read the LICENSE",
+ "看第三方声明": "Read third-party notices",
+ "下面按「最常见、最容易自己解决」排序。真解决不了，把版本号、机型、Android 版本、复现步骤和日志带上，去群里或 Issue 说。": "Ordered by how common and how self-fixable each problem is. If it really will not budge, bring the version, phone model, Android version, steps to reproduce and the log to the group or an Issue.",
+ "引擎起不来 / 一直转圈": "The engine will not start / spins forever",
+ "首次启动在解压运行时（几百 MB），视机型 1–3 分钟，先给它时间。反复失败看「恢复 → 安全模式」：它会旁置坏掉的配置、不动你的数据，通常能救回来。曾经装过插件把配置写坏的，基本都在这一步好。": "The first launch is extracting the runtime (several hundred MB) and takes 1–3 minutes depending on the phone, so give it time. If it keeps failing, try Restore → Safe mode: it sets the broken config aside without touching your data and usually recovers. Configs broken by a plugin are almost always fixed here.",
+ "装不上 / 覆盖安装失败": "Will not install / install-over fails",
+ "报 UPDATE_INCOMPATIBLE 说明手机上已有签名不同的同名包（官方原版、别人的包、或你自己出的包），不是故障。⛔ 先别卸载：先「恢复 → 备份与恢复」导出全部数据，再决定。报 VERSION_DOWNGRADE 是要装的版本更低，换新版本或先备份再卸载。解析包错误一般是下载不完整，重下并核对 SHA-256。": "UPDATE_INCOMPATIBLE means a same-name app with a different signature is already installed (the official build, someone else's build, or your own) — it is not a fault. ⛔ Do not uninstall yet: export everything from Restore → Backup and restore first, then decide. VERSION_DOWNGRADE means the package is older than what you have; use a newer build, or back up and uninstall. A parse error usually means an incomplete download — download again and check the SHA-256.",
+ "root / Shizuku 显示未授权": "root / Shizuku shows unauthorized",
+ "root 只能由你在 root 管理器（Magisk / KernelSU）里授予本应用；没 root 的设备这一项会写「本机无 root」。Shizuku 要在 Shizuku 应用里授权本应用，并且每次重启后重新启动 Shizuku 服务。两个都没有也能聊天，只是特权类功能不可用。": "root can only be granted to this App by you in a root manager (Magisk / KernelSU); on a device without root this item says \"no root on this device\". Shizuku must grant this App in the Shizuku app, and the Shizuku service has to be started again after every reboot. You can chat without either — only privileged features are unavailable.",
+ "想自己出包": "Build your own package",
+ "先装「自建环境」（主包不含，约 193MB 下载 / 解压后约 340MB）。装完你在对话里说一句「出个包」就行，编译、打包、签名、装机我全在这台手机上做完，不用你敲命令。": "Install the build environment first (not shipped in the main package; about 193MB to download, roughly 340MB extracted). Once it is ready, just say \"build a package\" in the chat and I will compile, package, sign and install it on this phone — no commands for you to type.",
+ "看常见问题": "Read the FAQ",
+ "看自建环境与出包": "Read the self-build guide",
+ "版本与更新": "Version and updates",
+ "说明": "About this app",
+ "反馈": "Feedback",
+ "版本、开源说明、常见问题与反馈": "Version, licenses, troubleshooting and feedback",
+ "备份与迁移": "Backup and migration",
+ "一键打包全部（含记忆库与会话），或从备份整体还原": "Back up everything (memory and sessions included), or restore from one backup",
+ "一次打包全部：记忆库、所有会话、模型通道、账号凭据、技能与工具，存到 Download/DSH_Backups。还原前会自动先存一份当前状态。": "One pass packs everything: memory store, every session, model channels, account credentials, skills and tools, saved to Download/DSH_Backups. A snapshot of the current state is taken automatically before any restore.",
+ "备份与还原": "Backup and restore",
+ "一键备份全部": "Back up everything",
+ "记忆库 + 历史会话 + 全部配置，打成一个 .dshbackup": "Memory store, session history and all configuration packed into one .dshbackup",
+ "一键还原": "Restore everything",
+ "选 .dshbackup，整体覆盖记忆库、会话与配置": "Pick a .dshbackup to overwrite the memory store, sessions and configuration",
+ "会用备份里的记忆库、所有会话与配置覆盖现在这份。还原前会先自动存一份当前状态。继续？": "This overwrites the current memory store, sessions and configuration with the ones in the backup. The current state is snapshotted first. Continue?",
+ "导入旧备份": "Import legacy backup",
+ "选择旧版导出的 zip 压缩包，还原 dshhome": "Pick a zip exported by the older version and restore dshhome from it",
+ "只有旧版导出的 zip 才走这里。旧格式不含记忆库，要连记忆一起备份，用上面的「一键备份全部」。": "Only zips exported by older versions go here. The legacy format carries no memory store; to include memory, use Back up everything above.",
+ "用出厂配置启动引擎：会话、凭证、设置都还在，只把 profile 的用户层旁置。怀疑是自己改坏了的时候，先在这儿进一次，能起来就说明问题在配置里。": "Starts the engine with factory config: sessions, credentials and settings are kept; only the profile user layer is set aside. If you suspect your own edits broke something, try this first.",
+ "这套工具是给我用的，你不用自己敲命令。装上之后，你在对话里说一句「出个包」或者「重新打一版」，我就自己编译、打包、签名、装机 —— 全程在这台手机上，不碰电脑。": "These tools are for me to use; you do not have to type any commands. Once installed, just say \"build a package\" or \"rebuild it\" in the chat and I will compile, package, sign and install it myself — entirely on this phone, no computer involved.",
+ "装上的是什么": "What gets installed",
+ "下载 193MB，解压 340MB": "193MB to download, 340MB once extracted",
+ "三个分卷，整包 201,977,543 字节；解压出来 1999 个条目、339MB。不装也能用 App，只是不能在这台手机上出包。": "Three volumes, 201,977,543 bytes in total; extracting yields 1999 entries and 339MB. The App works without it; you just cannot build packages on this phone.",
+ "这台机器上现在约 1.7GB": "About 1.7GB on this phone right now",
+ "比解压出来的多出约 1.4GB，都是解压之后才用 apk add 补装的：chromium 240MB、tesseract 语言包 65MB、中日韩字体 92MB、gcc 和 python 各几十兆。出包本身只要 JDK 和那套工具链，补装的是别的活要用的。": "That is roughly 1.4GB more than the extracted size, installed afterwards with apk add: chromium 240MB, tesseract language data 65MB, CJK fonts 92MB, gcc and python tens of megabytes each. Building a package itself needs only the JDK and the toolchain; the extras serve other work.",
+ "一个 Alpine 加一套安卓工具链": "One Alpine rootfs plus an Android toolchain",
+ "Alpine 里带 OpenJDK 17 负责编译；工具链是 android.jar 和 d8 负责打包、apksigner 负责签名。都是出包那几步要用的东西。": "The Alpine rootfs carries OpenJDK 17 for compiling; the toolchain supplies android.jar and d8 for packaging and apksigner for signing. All of it is what the build steps need.",
+ "⚠️ 解压必须落在内部存储：Alpine 里有九百多个符号链接，/sdcard 是 FUSE，存不了符号链接，放上去全变坏链接。下载好的分卷放在手机存储的 DeepSeekHarness/buildenv，卸载 App 也不会丢；解压出来的在 App 私有目录，卸载才清 —— 所以重装之后不用重新下载，重新解压一次就行。": "⚠️ Extraction must land on internal storage: the Alpine rootfs holds over nine hundred symlinks, and /sdcard is FUSE, which cannot store symlinks — put it there and every link breaks. The downloaded volumes live in DeepSeekHarness/buildenv on shared storage and survive uninstalling the App; the extracted files live in the app private directory and are cleared only on uninstall — so after reinstalling you never download again, just extract once more.",
+ "出包时会碰到的三件事": "Three things you will run into when building",
+ "装机那一下，这个对话会断": "Installing cuts this conversation",
+ "覆盖安装会杀掉正在运行的 App，引擎跟着重启。所以在对话里让我出包时，最后一步我会先跟你说一声，不会闷头装。": "An overwrite install kills the running App, and the engine restarts with it. So when you ask me to build, I will tell you before that last step instead of installing silently.",
+ "自己用的包和发给别人的包不是同一把钥匙": "Your own build and a build you hand out use different keys",
+ "你今天装的这份用装机钥匙，自建出来的包签同一把就能原地覆盖；发给别人的发行包必须用发行钥匙，签错了他只能卸载重装，数据全没。": "The copy you installed today is signed with the install key; a self-built package signed with that same key overwrites it in place. A package you hand to someone else must use the distribution key — sign it wrong and they can only uninstall and reinstall, losing all their data.",
+ "版本号得显式写": "The version number must be set explicitly",
+ "不写就沿用骨架的旧版本号，比已装的那份低时系统会直接拒装，看起来像包坏了。": "Leave it out and the skeleton's old version number carries over; when it is lower than the installed one the system refuses the install outright, which looks like a broken package.",
+ "自己出一次包": "Building a package yourself",
+ "一条命令就够": "One command does it",
+ "在源码目录里跑这行：编译 App 侧 Java、套 overlay、打包、写版本、签名、自检，全是它。两个环境变量自己填，版本号编码要比手机上已装的大。": "Run this in the source directory: it compiles the App-side Java, applies the overlay, packs, writes the version, signs and self-checks. Fill in the two environment variables yourself; the version code must be higher than what is installed.",
+ "拆开跑也行": "Or run the steps separately",
+ "想看清每一步就拆成下面几行。注意这里没带启动页那两个 asset：改过启动页的话，还是用上面那条命令。": "Split it into the lines below when you want to see each step. Note these carry neither splash-screen asset: if you changed the splash screen, use the one-liner above instead.",
+ "复制出包命令": "Copy build commands",
+ "出包命令已复制": "Build commands copied",
+ "复制没成功，手动选中上面那几行吧": "Copy failed; select the lines above by hand",
 };
     let T = (key, params) => {
-      const template = en[key] === undefined ? key : en[key];
+      const template = key;
       if (!params) return template;
       return template.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
     };
@@ -579,11 +699,15 @@ window.__ModuleLoader__.load({
       '.ctl-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:4px}',
       '.ctl-brand{font-family:var(--dsw-font-family-brand,var(--dsw-font-family));font-size:11px;letter-spacing:.14em;color:var(--dsw-alias-label-tertiary);font-weight:600}',
       '.ctl-ver{font-size:11px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere;text-align:right}',
-      '.ctl-group{font-size:12px;line-height:18px;font-weight:600;color:var(--dsw-alias-label-tertiary);padding:18px 0 4px}',
-      '.ctl-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 0;border-bottom:.5px solid var(--dsw-alias-border-l2)}',
-      '.ctl-row.ctl-click{cursor:pointer;margin:0 -6px;padding:10px 6px;border-radius:var(--dsw-radius-md)}',
+      '.ctl-group{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-tertiary);padding:24px 4px 8px}',
+      '.ctl-root>.ctl-group:first-child{padding-top:6px}',
+      // 一行一张卡，不是一个页面一张卡：十几行共享一张底，一定会糊成一整块色板。
+      // 每张卡自己承担底色、边线和影子，三样齐了才浮得起来 —— 底色、顶沿 1px 高光、落在外面的影。
+      '.ctl-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:14px 16px;margin-bottom:14px;border-radius:20px;background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2,rgba(255,255,255,.06)));border:1px solid rgba(255,255,255,.09);box-shadow:0 16px 40px rgba(0,0,0,.36),0 2px 6px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.13)}',
+      '.ctl-row:last-child{margin-bottom:0}',
+      'body:not([data-ds-dark-theme]) .ctl-row{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);box-shadow:0 16px 40px rgba(16,20,40,.10),0 1px 2px rgba(16,20,40,.06),inset 0 1px 0 #fff}',
+      '.ctl-row.ctl-click{cursor:pointer}',
       '.ctl-row.ctl-click:hover{background:var(--dsw-alias-interactive-bg-hover)}',
-      '.ctl-row.ctl-last{border-bottom:none}',
       '.ctl-main{min-width:0;flex:1}',
       '.ctl-title{font-size:14px;font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary);word-break:break-word}',
       '.ctl-desc{font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary);margin-top:2px;word-break:break-word}',
@@ -594,14 +718,34 @@ window.__ModuleLoader__.load({
       '.ctl-state{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
       '.ctl-state.ctl-ok{color:var(--dsw-alias-state-business-primary)}',
       '.ctl-state.ctl-bad{color:var(--dsw-alias-state-error-primary)}',
-      '.ctl-sep{height:.5px;background:var(--dsw-alias-border-l2);margin:8px 0}',
+      '.ctl-sep{height:.5px;background:var(--dsw-alias-border-l2);margin:10px 16px}',
       '.ctl-back{display:flex;align-items:center;gap:6px;height:32px;margin:0 0 4px -6px;padding:0 8px 0 4px;border:none;border-radius:var(--dsw-radius-md);background:0 0;cursor:pointer;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:15px;font-weight:600}',
       '.ctl-back:hover{background:var(--dsw-alias-interactive-bg-hover)}',
-      '.ctl-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);padding:10px 0 2px;overflow-wrap:anywhere}',
-      '.ctl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0 0}',
-      '.ctl-empty{padding:18px 0;display:flex;flex-direction:column;gap:6px}',
+      '.ctl-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);padding:12px 14px;margin:6px 0;border-left:2px solid var(--dsw-alias-border-l2);border-radius:0 10px 10px 0;background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.02));overflow-wrap:anywhere}',
+      // 命令块要保住换行：直接塞进 div 里，换行会被折叠成空格，复制出去还是坏的。
+      '.ctl-cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:17px;color:var(--dsw-alias-label-secondary);padding:12px 14px;margin:6px 0;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(0,0,0,.22);white-space:pre-wrap;overflow-wrap:anywhere}',
+      'body:not([data-ds-dark-theme]) .ctl-cmd{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.07)}',
+      '.ctl-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 4px 0}',
+      // 日志区：深一点的底把正文托起来，行用等宽、按级别上色，重复行靠右侧次数标出来。
+      '.ctl-logview{margin:4px 0 14px}',
+      '.ctl-logbar{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}',
+      '.ctl-logsearch{margin:0}',
+      '.ctl-logmeta{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);margin:0 0 8px;padding:0 2px;overflow-wrap:anywhere}',
+      '.ctl-logbody{max-height:min(58vh,540px);overflow:auto;overscroll-behavior:contain;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.22);padding:6px 0}',
+      'body:not([data-ds-dark-theme]) .ctl-logbody{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.06)}',
+      '.ctl-logline{display:flex;gap:10px;align-items:flex-start;padding:1px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px}',
+      '.ctl-logln{flex:none;min-width:38px;text-align:right;color:var(--dsw-alias-label-tertiary);opacity:.5;user-select:none}',
+      '.ctl-logtxt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all;color:var(--dsw-alias-label-secondary)}',
+      '.ctl-logcnt{flex:none;color:var(--dsw-alias-label-tertiary);font-weight:700;opacity:.7}',
+      '.ctl-log-error .ctl-logtxt{color:var(--dsw-alias-state-error-primary)}',
+      '.ctl-log-warn .ctl-logtxt{color:#e8a33d}',
+      '.ctl-logempty{padding:18px 14px;font-size:12px;color:var(--dsw-alias-label-tertiary)}',
+      '.ctl-empty{padding:16px;display:flex;flex-direction:column;gap:6px;border-radius:20px;background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2,rgba(255,255,255,.06)));border:1px solid rgba(255,255,255,.09);box-shadow:0 16px 40px rgba(0,0,0,.36),0 2px 6px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.13)}',
+      'body:not([data-ds-dark-theme]) .ctl-empty{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);box-shadow:0 16px 40px rgba(16,20,40,.10),0 1px 2px rgba(16,20,40,.06),inset 0 1px 0 #fff}',
+      '.ctl-empty>.ctl-title{color:var(--dsw-alias-state-error-primary)}',
       '.ctl-life-grid{display:flex;flex-direction:column;gap:12px;margin:12px 0}',
-      '.ctl-life-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,0.04));border:.5px solid var(--dsw-alias-border-l2)}',
+      '.ctl-life-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:20px;background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2,rgba(255,255,255,.06)));border:1px solid rgba(255,255,255,.09);box-shadow:0 16px 40px rgba(0,0,0,.36),0 2px 6px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.13)}',
+      'body:not([data-ds-dark-theme]) .ctl-life-card{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);box-shadow:0 16px 40px rgba(16,20,40,.10),0 1px 2px rgba(16,20,40,.06),inset 0 1px 0 #fff}',
       '.ctl-life-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
       '.ctl-life-card-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
       '.ctl-code-pill{font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.05em;color:var(--dsw-alias-state-business-primary,#4D6BFE);background:rgba(77,107,254,0.12);padding:2px 8px;border-radius:6px}',
@@ -611,7 +755,8 @@ window.__ModuleLoader__.load({
       '.ctl-item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:.5px solid var(--dsw-alias-border-l2)}',
       '.ctl-item-row:last-child{border-bottom:none}',
       '.ctl-voice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}',
-      '.ctl-voice-card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-2,rgba(255,255,255,0.04));border:1px solid var(--dsw-alias-border-l2);cursor:pointer;transition:all .15s ease}',
+      '.ctl-voice-card{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--dsw-alias-settings-card-fill,var(--dsw-alias-bg-layer-2,rgba(255,255,255,.06)));border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10);cursor:pointer;transition:background .15s ease,border-color .15s ease}',
+      'body:not([data-ds-dark-theme]) .ctl-voice-card{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.06);box-shadow:0 12px 30px rgba(16,20,40,.08),inset 0 1px 0 #fff}',
       '.ctl-voice-card:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.ctl-voice-card.active{border-color:var(--dsw-alias-state-business-primary,#4D6BFE);background:rgba(77,107,254,0.12)}',
       '.ctl-voice-card-name{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
@@ -1041,6 +1186,71 @@ window.__ModuleLoader__.load({
       return jsx('div', { className: 'ctl-note', children: props.children });
     }
 
+    /** 原样显示多行命令。不能用 Note：那边是叙述文字，换行会被折叠。 */
+    function Cmd(props) {
+      return jsx('div', { className: 'ctl-cmd', children: props.children });
+    }
+
+    /**
+     * 复制文本。三层降级：
+     *   ① navigator.clipboard —— WebView 里 http://127.0.0.1 算安全上下文，正常就能用；
+     *   ② 隐藏 textarea + execCommand —— 老内核 / 权限被拒时兜底；
+     *   ③ 局域网桥 /lan-mesh/api/clipboard —— 前三层全废时至少把文本落到缓存文件里。
+     * 不走原生桥：那需要改 Java 重打包，为一个按钮不值当。
+     */
+    function copyText(text) {
+      const value = String(text == null ? '' : text);
+      const legacy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = value;
+          ta.setAttribute('readonly', 'readonly');
+          ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return !!ok;
+        } catch (_) { return false; }
+      };
+      const bridge = () => fetch('/lan-mesh/api/clipboard', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: value }),
+      }).then((r) => r.json().then((d) => !!(d && d.ok))).catch(() => false);
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(value)
+            .then(() => true)
+            .catch(() => (legacy() ? true : bridge()));
+        }
+      } catch (_) { /* 落到下面 */ }
+      return Promise.resolve(legacy() ? true : bridge());
+    }
+
+    /**
+     * 出包命令：只写相对路径（从源码目录出发）。
+     * 不写绝对路径是硬要求 —— 随包里出现别处才有的路径字面量，装到别人手机上就是错的。
+     * 版本名和编码都留成占位符：照抄当前值的人一旦忘了改，装的时候要么提示
+     * 「已是最新」要么被系统当降级拒掉，看起来像包做坏了。
+     */
+    const BUILD_ONE_LINER = [
+      'sh selfbuild/scripts/javac-app.sh',
+      'DSH_INSTALL_VERSION=<读 selfbuild/VERSION 第一行> DSH_INSTALL_CODE=<比手机上已装的大> \\',
+      '  sh selfbuild/scripts/make-install-apk.sh',
+    ].join('\n');
+
+    const BUILD_STEPS = [
+      'sh selfbuild/scripts/javac-app.sh                            # Java → classes.dex',
+      'sh selfbuild/selfbuild.sh payload && sh selfbuild/selfbuild.sh patch',
+      'sh selfbuild/selfbuild.sh pack --dex selfbuild/work/appbuild/out/classes.dex',
+      'sh selfbuild/selfbuild.sh mark                               # 写内核标记，触发全量解压',
+      'sh selfbuild/selfbuild.sh version <版本名> <编码>              # 版本名照抄 VERSION 第一行，编码要比已装的大',
+      'sh selfbuild/selfbuild.sh sign',
+      'sh selfbuild/selfbuild.sh verify',
+    ].join('\n');
+
     /**
      * 二次确认：**必须用弹层**（Modal 会 portal 到 body，永不随页面滚动跑出视野）。
      *
@@ -1319,7 +1529,7 @@ window.__ModuleLoader__.load({
       const pick = value => { setChosen(value); setEffort(''); setPending(null); };
       const confirm = value => setPending({ sessionId: state.sessionId, target: value });
       return jsxs('div', { className: 'ctl-root', children: [
-        jsx(Back, { title: T("模型分工"), onBack }),
+        onBack ? jsx(Back, { title: T("模型分工"), onBack }) : null,
         jsx(Note, { children: T("按任务手动选模型。当前页面只操作正在打开的会话，切换时也会更新引擎默认模型。") }),
         jsxs('div', { className: 'ctl-life-card', style: { margin: '12px 0' }, children: [
           jsx('div', { className: 'ctl-brand', children: T("当前使用") }),
@@ -1460,7 +1670,7 @@ window.__ModuleLoader__.load({
       ] });
 
       return jsxs('div', { className: 'ctl-root', children: [
-        jsx(Back, { title: T("全部账目"), onBack }),
+        onBack ? jsx(Back, { title: T("全部账目"), onBack }) : null,
         jsx(Note, { children: loading && rows.length === 0 ? T("正在读取全部账目…") : err && rows.length === 0 ? T("暂时无法读取账目，请重试。") : T("自动记账 + 手工补录的全部流水，按天倒序。共 ") + meta.total + T(" 笔：支出 ¥") + Number(meta.expense).toFixed(2) + T("，收入 ¥") + Number(meta.income).toFixed(2) + '。' }),
         jsx('div', { className: 'ctl-sep' }),
         err ? jsx('div', { className: 'ctl-warn', children: T("读取失败：") + err }) : null,
@@ -1487,12 +1697,119 @@ window.__ModuleLoader__.load({
       ] });
     }
 
+    // ---------------------------------------------------------------- 日志查看器
+    // 引擎日志里九成是框架流水（工具注册广播、MCP 会话、模型列表轮询），真报错埋在里面。
+    // 所以这一块的重点不是「显示更多」，是「先减量再加亮」：服务端滤掉流水，前端把连续
+    // 重复的行折成一条。多行 JSON 的报错每行都长得一样，不折叠就是满屏一模一样的行。
+    function LogPanel() {
+      const [lines, setLines] = react.useState([]);
+      const [meta, setMeta] = react.useState(null);
+      const [err, setErr] = react.useState('');
+      const [busy, setBusy] = react.useState(false);
+      const [q, setQ] = react.useState('');
+      const [errorsOnly, setErrorsOnly] = react.useState(false);
+      const [hideNoise, setHideNoise] = react.useState(true);
+      const [count, setCount] = react.useState(300);
+      const [follow, setFollow] = react.useState(true);
+
+      const load = react.useCallback(() => {
+        if (typeof fetch !== 'function') {
+          setErr(T("这个环境没有 fetch"));
+          return;
+        }
+        setBusy(true);
+        const qs = '?n=' + count
+          + '&noise=' + (hideNoise ? '1' : '0')
+          + '&errors=' + (errorsOnly ? '1' : '0')
+          + '&q=' + encodeURIComponent(q);
+        fetch('/console-log/api/tail' + qs, { cache: 'no-store' })
+          .then((r) => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then((d) => {
+            setMeta(d);
+            setLines(Array.isArray(d.lines) ? d.lines : []);
+            setErr('');
+          })
+          .catch((e) => setErr(String((e && e.message) || e)))
+          .then(() => setBusy(false));
+      }, [count, hideNoise, errorsOnly, q]);
+
+      react.useEffect(() => { load(); }, [load]);
+      react.useEffect(() => {
+        if (!follow) return undefined;
+        const timer = setInterval(load, 4000);
+        return () => clearInterval(timer);
+      }, [follow, load]);
+
+      // 连续重复的行合成一条并标次数。判重看「去掉数字后的前缀」——
+      // 时间戳、会话 id 这些都不同，但那是同一条日志。
+      const rows = [];
+      for (let i = 0; i < lines.length; i += 1) {
+        const cur = lines[i];
+        const key = String(cur.t).replace(/\d+/g, '#').slice(0, 140);
+        const last = rows[rows.length - 1];
+        if (last && last.key === key) {
+          last.count += 1;
+          last.i = cur.i;
+          continue;
+        }
+        rows.push({ key, i: cur.i, t: cur.t, l: cur.l, count: 1 });
+      }
+
+      const stat = meta
+        ? T("共 {total} 行 · 命中 {matched} · 显示 {shown}", { total: meta.total, matched: meta.matched, shown: meta.shown })
+          + (meta.hiddenNoise ? T(" · 折叠框架日志 {n} 行", { n: meta.hiddenNoise }) : '')
+          + (meta.pollFailures ? T(" · 另有 {n} 条模型轮询失败", { n: meta.pollFailures }) : '')
+        : '';
+
+      return jsxs('div', { className: 'ctl-logview', children: [
+        jsxs('div', { className: 'ctl-logbar', children: [
+          jsx('input', {
+            className: 'ctl-voice-input ctl-logsearch',
+            value: q,
+            placeholder: T("搜关键字，比如 AGENT-TURN-ERROR"),
+            onChange: (e) => setQ(e.target.value),
+          }),
+          jsxs('div', { className: 'ctl-btn-group', children: [
+            jsx(Button, { variant: errorsOnly ? 'primary' : 'outline', size: 'sm', onClick: () => setErrorsOnly((v) => !v), children: T("只看错误") }),
+            jsx(Button, { variant: hideNoise ? 'primary' : 'outline', size: 'sm', onClick: () => setHideNoise((v) => !v), children: T("滤框架日志") }),
+            jsx(Button, { variant: 'outline', size: 'sm', onClick: () => setCount((c) => (c >= 3000 ? 300 : c === 300 ? 1000 : 3000)), children: count + T(" 行") }),
+            jsx(Button, { variant: follow ? 'primary' : 'outline', size: 'sm', onClick: () => setFollow((v) => !v), children: T("跟随") }),
+            jsx(Button, { variant: 'outline', size: 'sm', onClick: load, children: busy ? T("读取中…") : T("刷新") }),
+          ] }),
+        ]}),
+        stat ? jsx('div', { className: 'ctl-logmeta', children: stat }) : null,
+        err
+          ? jsx('div', { className: 'ctl-desc ctl-warn', children: T("内嵌查看不可用：") + err + T("（引擎重启后才会挂上这个接口；下面三个按钮始终可用）") })
+          : null,
+        jsx('div', { className: 'ctl-logbody', children: rows.length === 0
+          ? jsx('div', { className: 'ctl-logempty', children: busy ? T("读取中…") : T("没有匹配的日志") })
+          : rows.map((r) => jsxs('div', { key: r.key + ':' + r.i, className: 'ctl-logline ctl-log-' + r.l, children: [
+              jsx('span', { className: 'ctl-logln', children: String(r.i) }),
+              jsx('span', { className: 'ctl-logtxt', children: r.t }),
+              r.count > 1 ? jsx('span', { className: 'ctl-logcnt', children: '×' + r.count }) : null,
+            ] })) }),
+      ] });
+    }
+
     function ConsoleSection(ownerProps) {
       ensureCss();
       const close = ownerProps && typeof ownerProps.close === 'function' ? ownerProps.close : () => {};
-      const [page, setPage] = react.useState('main');
+      // 同一个组件被拆成多个一级分区用：靠 initialPage 决定进来落在哪一页。
+      const [page, setPage] = react.useState((ownerProps && ownerProps.initialPage) || 'main');
+      // 拆出去的页没有「上一页」可回：此时不该画页内返回键，否则一点又落回控制台主页（等于又造一层中转）。
+      const standalone = !!(ownerProps && ownerProps.standalone);
       const [pending, setPending] = react.useState(null);
       const [flash, setFlash] = react.useState('');
+      // 介绍 / 开源 / 自查共用一页，靠这个选内容。三份都是「读一遍就走」的长文本，
+      // 各开一个 page 只会让下面的页分支继续膨胀，而它们共用的返回与骨架完全一样。
+      const [docKind, setDocKind] = react.useState('intro');
+      const openDoc = react.useCallback((kind) => { setDocKind(kind); setPage('doc'); }, []);
+      // 放在渲染期而不是模块顶层：T 要等 apply(ctx) 里 bind 之后才是真翻译，
+      // 模块顶层取到的还是恒等函数，英文界面下标题会漏中文。
+      const DOC_TITLE = { intro: T("介绍"), license: T("开源说明"), help: T("问题自查") };
       const rawState = useConsoleState();
       const lifeData = useLifeState(rawState && rawState.life);
       const voiceHubHook = useVoiceHubState(rawState && rawState.voice);
@@ -1530,9 +1847,9 @@ window.__ModuleLoader__.load({
         setPending({ title: title, text: text, run: () => run(id, arg, done) });
       }, [run]);
 
-      if (page === 'models') return jsx(ModelRoutingPage, { services: ownerProps.modelServices, onBack: () => setPage('main') });
+      if (page === 'models') return jsx(ModelRoutingPage, { services: ownerProps.modelServices, onBack: standalone ? null : () => setPage('main') });
 
-      if (page === 'ledger') return jsx(LedgerPage, { onBack: () => setPage('life') });
+      if (page === 'ledger') return jsx(LedgerPage, { onBack: standalone ? null : () => setPage('life') });
 
       if (!state) {
         return jsx('div', { className: 'ctl-empty', children: [
@@ -1555,7 +1872,7 @@ window.__ModuleLoader__.load({
       if (page === 'perm') {
         const rows = (state.perm && state.perm.rows) || [];
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("授予权限"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("授予权限"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("root / Shizuku 二选一即可（root 优先）。root 只能由你在 root 管理器（Magisk / KernelSU）里授予本应用；设备没 root 时这一项显示「本机无 root」。") }),
           jsx('div', { className: 'ctl-sep' }),
           rows.map((r) => jsx(Row, {
@@ -1593,7 +1910,7 @@ window.__ModuleLoader__.load({
       if (page === 'plug') {
         const rows = (state.plugins && state.plugins.rows) || [];
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("插件"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("插件"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("关掉的插件不加载：工具不进 AI 的工具表，也少占上下文。改动在重启引擎后生效。") }),
           jsx('div', { className: 'ctl-sep' }),
           rows.map((r) => jsx(Row, {
@@ -1617,13 +1934,15 @@ window.__ModuleLoader__.load({
       }
 
       // ---------------- 自建环境页
+      // 这页的读者是「刚装完 App 的人」，不是准备自己敲命令的人：工具链是给 AI 用的，
+      // 所以先回答「装完能让我干什么」，再回答「装的是什么」「装坏了/用起来有什么磕碰」。
       if (page === 'buildenv') {
         const be = state.buildEnv || {};
         const sources = be.sources || [];
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("自建环境"), onBack: () => setPage('main') }),
-          jsx(Note, { children: T("装上它之后，你可以在这台手机上自己编译、打包、签名、安装这个 App —— 也就是这个项目本来的核心能力。主包不含这部分（约 193MB），所以按需下载。GitHub 与 Gitee 都放了同样的分卷，任选其一。") }),
-          jsx('div', { className: 'ctl-sep' }),
+          standalone ? null : jsx(Back, { title: T("自建环境"), onBack: () => setPage('main') }),
+          jsx(Note, { children: T("这套工具是给我用的，你不用自己敲命令。装上之后，你在对话里说一句「出个包」或者「重新打一版」，我就自己编译、打包、签名、装机 —— 全程在这台手机上，不碰电脑。") }),
+          jsx('div', { className: 'ctl-group', children: T("现在") }),
           jsx(Row, { title: be.summary || '', desc: be.statusText || '', descWarn: false }),
           be.installing && be.stage ? jsx(Row, { title: be.stage, desc: T("正在安装，请保持网络与前台。") }) : null,
           jsx('div', { className: 'ctl-bar', children: be.installing
@@ -1644,7 +1963,52 @@ window.__ModuleLoader__.load({
                 }),
               ] }) }),
           be.err ? jsx(Note, { children: be.err }) : null,
-          jsx(Note, { children: T("⚠️ 解压必须落在内部存储 —— /sdcard 是 FUSE，存不了 rootfs 里的符号链接（918 个）。分卷会留在 /sdcard/DeepSeekHarness/buildenv，重装 App 后不用重新下载，重新解压即可。") }),
+          jsx('div', { className: 'ctl-group', children: T("装上的是什么") }),
+          jsx(Row, {
+            title: T("下载 193MB，解压 340MB"),
+            desc: T("三个分卷，整包 201,977,543 字节；解压出来 1999 个条目、339MB。不装也能用 App，只是不能在这台手机上出包。"),
+          }),
+          jsx(Row, {
+            title: T("这台机器上现在约 1.7GB"),
+            desc: T("比解压出来的多出约 1.4GB，都是解压之后才用 apk add 补装的：chromium 240MB、tesseract 语言包 65MB、中日韩字体 92MB、gcc 和 python 各几十兆。出包本身只要 JDK 和那套工具链，补装的是别的活要用的。"),
+          }),
+          jsx(Row, {
+            title: T("一个 Alpine 加一套安卓工具链"),
+            desc: T("Alpine 里带 OpenJDK 17 负责编译；工具链是 android.jar 和 d8 负责打包、apksigner 负责签名。都是出包那几步要用的东西。"),
+            last: true,
+          }),
+          jsx(Note, { children: T("⚠️ 解压必须落在内部存储：Alpine 里有九百多个符号链接，/sdcard 是 FUSE，存不了符号链接，放上去全变坏链接。下载好的分卷放在手机存储的 DeepSeekHarness/buildenv，卸载 App 也不会丢；解压出来的在 App 私有目录，卸载才清 —— 所以重装之后不用重新下载，重新解压一次就行。") }),
+          jsx('div', { className: 'ctl-group', children: T("出包时会碰到的三件事") }),
+          jsx(Row, {
+            title: T("装机那一下，这个对话会断"),
+            desc: T("覆盖安装会杀掉正在运行的 App，引擎跟着重启。所以在对话里让我出包时，最后一步我会先跟你说一声，不会闷头装。"),
+          }),
+          jsx(Row, {
+            title: T("自己用的包和发给别人的包不是同一把钥匙"),
+            desc: T("你今天装的这份用装机钥匙，自建出来的包签同一把就能原地覆盖；发给别人的发行包必须用发行钥匙，签错了他只能卸载重装，数据全没。"),
+          }),
+          jsx(Row, {
+            title: T("版本号得显式写"),
+            desc: T("不写就沿用骨架的旧版本号，比已装的那份低时系统会直接拒装，看起来像包坏了。"),
+            last: true,
+          }),
+          jsx('div', { className: 'ctl-group', children: T("自己出一次包") }),
+          jsx(Row, {
+            title: T("一条命令就够"),
+            desc: T("在源码目录里跑这行：编译 App 侧 Java、套 overlay、打包、写版本、签名、自检，全是它。两个环境变量自己填，版本号编码要比手机上已装的大。"),
+          }),
+          jsx(Cmd, { children: BUILD_ONE_LINER }),
+          jsx(Row, {
+            title: T("拆开跑也行"),
+            desc: T("想看清每一步就拆成下面几行。注意这里没带启动页那两个 asset：改过启动页的话，还是用上面那条命令。"),
+          }),
+          jsx(Cmd, { children: BUILD_STEPS }),
+          jsx('div', { className: 'ctl-bar', children: jsx(Button, {
+            variant: 'outline',
+            size: 'sm',
+            onClick: () => { copyText(BUILD_ONE_LINER + '\n\n' + BUILD_STEPS).then((ok) => say(ok ? T("出包命令已复制") : T("复制没成功，手动选中上面那几行吧"))); },
+            children: T("复制出包命令"),
+          }) }),
           confirmBar,
           flashBar,
         ] });
@@ -1664,7 +2028,7 @@ window.__ModuleLoader__.load({
         };
         const fresh = store.filter((b) => !b.installed);
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("引擎内核"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("引擎内核"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("内核就是引擎跑的那棵 node 包（bin.js + node_modules）。内核包是 tar.gz + manifest.json，从 /sdcard 装进应用私有目录（内部 ext4），不占主屏可见空间。内置内核永远随 APK 一起：切换失败、内核坏掉、启动超时，都会自动回落，不会有起不来的风险。") }),
           jsx('div', { className: 'ctl-sep' }),
           jsx(Row, {
@@ -1727,7 +2091,7 @@ window.__ModuleLoader__.load({
         const currentEngine = vCfg.tts_engine || 'deepseek';
 
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("语音交互与 TTS 调音台"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("语音交互与 TTS 调音台"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("全能语音中枢：支持端侧低功耗语音唤醒、多模型超自然 TTS 音色调优、一句话连贯问答与小鲸鱼悬浮球对讲。") }),
           jsx('div', { className: 'ctl-sep' }),
 
@@ -1968,7 +2332,7 @@ window.__ModuleLoader__.load({
         const isRunning = !!lf.daemonRunning;
 
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("智能生活助理"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("智能生活助理"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("全自动无感感知：短信/通知验证码自动提取写入剪贴板、微信/支付宝/银行动账自动记账、快递取件码聚合与定时任务调度。") }),
           jsx('div', { className: 'ctl-sep' }),
 
@@ -2158,7 +2522,7 @@ window.__ModuleLoader__.load({
         const isSearching = !!ragHook.rag.isSearching;
 
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("本地知识库与全域检索"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("本地知识库与全域检索"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("零 Token 开销端侧语义检索：全域扫描手机 Download / Documents 目录文档，支持随时快速剪藏笔记并实时构建倒排索引。") }),
           jsx('div', { className: 'ctl-sep' }),
 
@@ -2259,7 +2623,7 @@ window.__ModuleLoader__.load({
         const files = lan.files || [];
 
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("局域网协同与隔空投送"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("局域网协同与隔空投送"), onBack: () => setPage('main') }),
           jsx(Note, { children: T("跨设备互联：电脑浏览器直连手机 DSH 控制台，支持跨设备剪贴板双向同步与大文件拖拽隔空投送。") }),
           jsx('div', { className: 'ctl-sep' }),
 
@@ -2349,12 +2713,51 @@ window.__ModuleLoader__.load({
       }
 
       // ---------------- 日志页
+      // ---------------- 安全模式页
+      // 原先只是主页上一行加个按钮；拆成独立分区后要有地方说清它到底做了什么，
+      // 否则「旁置用户层」这种词只在确认框里闪一次，下次还是不敢点。
+      if (page === 'rescue') {
+        const rescue = state.rescue || {};
+        return jsxs('div', { className: 'ctl-root', children: [
+          standalone ? null : jsx(Back, { title: T("安全模式"), onBack: () => setPage('main') }),
+          jsx(Note, { children: T("引擎起不来、或者怀疑某个插件把配置写坏了，用它排除：先用最保守的配置把引擎拉起来，能起来就说明问题在配置层，不是内核坏了。") }),
+          jsx('div', { className: 'ctl-group', children: T("现在") }),
+          jsx(Row, {
+            title: rescue.safeMode ? T("安全模式：已开启") : T("当前是正常启动"),
+            desc: rescue.desc || (rescue.safeMode
+              ? T("引擎正跑在出厂配置上，你装的插件和改过的 patch 都没生效。")
+              : T("引擎跑在你自己的配置上。怀疑配置坏了的时候，从这里进一次安全模式。")),
+            descWarn: !!rescue.warn,
+            right: jsx(Button, {
+              variant: rescue.safeMode ? 'primary' : 'outline',
+              size: 'sm',
+              onClick: () => ask(rescue.safeMode ? T("退出安全模式") : T("安全模式启动"), rescue.safeMode ? T("会把旁置的用户层还回去，并重启引擎。") : T("会旁置 profile 的用户层，用出厂配置启动引擎（会话 / 凭证 / 设置都还在）。"), 'rescue.toggle', '', rescue.safeMode ? T("正在退出安全模式…") : T("正在进入安全模式…")),
+              children: rescue.safeMode ? T("退出安全模式") : T("安全模式启动"),
+            }),
+          }),
+          jsx('div', { className: 'ctl-group', children: T("它动了什么，没动什么") }),
+          jsx(Row, {
+            title: T("动的只有用户层配置"),
+            desc: T("用户层旁置只涉及 profile 里的 cordis.patch.yml 这一份：插件注册、自己加的技能、改过的 patch 都记在这里。旁置之后，引擎回到出厂配置。"),
+          }),
+          jsx(Row, {
+            title: T("会话、账号、设置原封不动"),
+            desc: T("历史会话、模型凭据、设置项各自存在别的文件里，安全模式不碰。所以进去之后旧对话还在，只是插件和自定义通道暂时不出现。"),
+            last: true,
+          }),
+          jsx(Note, { children: T("旁置不等于删除：原文件会改名留一份带时间后缀的副本。退出安全模式时还回去；万一找不回来，用「备份与迁移」里的备份还原。") }),
+          confirmBar,
+          flashBar,
+        ] });
+      }
+
       if (page === 'log') {
         const log = state.log || {};
         return jsxs('div', { className: 'ctl-root', children: [
-          jsx(Back, { title: T("日志"), onBack: () => setPage('main') }),
+          standalone ? null : jsx(Back, { title: T("日志"), onBack: () => setPage('main') }),
           jsx(Row, { title: log.summary || '', desc: log.path || '' }),
-          jsx(Note, { children: T("「查看」直接看末尾 200 行；「分享」调用系统分享（QQ / 微信 / 邮件…都能选），正文里带完整日志路径与末尾 400 行。日志会随使用不断追加，太长不好读时可「清空日志」。") }),
+          jsx(LogPanel, {}),
+          jsx(Note, { children: T("上面是内嵌查看器：能搜、能按级别筛、能盯着最新几行。下面三个按钮走系统：在独立查看器里打开全文、走系统分享、清空重来。清空不影响正在运行的引擎。") }),
           jsx('div', { className: 'ctl-bar', children: [
             jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('log.view', ''), children: T("查看日志") }),
             jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('log.share', ''), children: T("分享") }),
@@ -2370,21 +2773,210 @@ window.__ModuleLoader__.load({
         ] });
       }
 
+      // ---------------- 备份与迁移页
+      // 备份、时光机、导入导出合并成一件事：上面两个按钮覆盖全部资产（记忆库 + 会话 + 配置 +
+      // 凭据 + 技能），旧 zip 格式收在下面一组里保底——它读不了记忆库，但老备份不能因此变成死文件。
+      // 导出是只读动作，直接跑；导入与还原会覆盖同名内容，先过一道确认框。
+      if (page === 'backup') {
+        return jsxs('div', { className: 'ctl-root', children: [
+          standalone ? null : jsx(Back, { title: T("备份与迁移"), onBack: () => setPage('main') }),
+          jsx(Note, { children: T("一次打包全部：记忆库、所有会话、模型通道、账号凭据、技能与工具，存到 Download/DSH_Backups。还原前会自动先存一份当前状态。") }),
+          jsx('div', { className: 'ctl-group', children: T("备份与还原") }),
+          jsx(Row, {
+            title: T("一键备份全部"),
+            desc: T("记忆库 + 历史会话 + 全部配置，打成一个 .dshbackup"),
+            right: jsx(Button, { variant: 'default', size: 'sm', onClick: () => run('snapshot', ''), children: T("立即备份") }),
+          }),
+          jsx(Row, {
+            title: T("一键还原"),
+            desc: T("选 .dshbackup，整体覆盖记忆库、会话与配置"),
+            last: true,
+            right: jsx(Button, {
+              variant: 'outline',
+              size: 'sm',
+              onClick: () => ask(T("从时光机快照还原"), T("会用备份里的记忆库、所有会话与配置覆盖现在这份。还原前会先自动存一份当前状态。继续？"), 'backup.snapshotImport', '', T("正在还原…")),
+              children: T("选择文件"),
+            }),
+          }),
+          jsx('div', { className: 'ctl-group', children: T("导入旧备份") }),
+          jsx(Row, {
+            title: T("从备份导入还原"),
+            desc: T("选择旧版导出的 zip 压缩包，还原 dshhome"),
+            last: true,
+            right: jsx(Button, {
+              variant: 'outline',
+              size: 'sm',
+              onClick: () => ask(T("从备份导入还原"), T("会用压缩包里的 dshhome 覆盖现在这份（会话 / 凭证 / 设置）。继续？"), 'backup.import', '', T("正在还原…")),
+              children: T("选择文件"),
+            }),
+          }),
+          jsx(Note, { children: T("只有旧版导出的 zip 才走这里。旧格式不含记忆库，要连记忆一起备份，用上面的「一键备份全部」。") }),
+          confirmBar,
+          flashBar,
+        ] });
+      }
+
+      // ---------------- 介绍 / 开源说明 / 问题自查
+      // 三份内容共用这一页：返回键、骨架、样式完全一样，只有正文和底部的跳转不同。
+      // 正文写在这里而不是外链，是因为「装不上」时多半没网也没浏览器；
+      // 外链只留一份可选的完整版，点开才需要联网。
+      // 「关于」是二级页：版本 / 说明 / 反馈三组都收在这里，主页只留一行入口。
+      // 六条平铺在主页上等于把二级页拍平，主页也会被撑长。
+      if (page === 'about') {
+        const aboutBack = standalone ? null : jsx(Back, { title: T("关于"), onBack: () => setPage('main') });
+        const openQqGroup = () => {
+          const s = shell();
+          if (s) {
+            s.ctlAct('open.url', 'mqqapi://card/show_pslcard?src_type=internal&version=1&uin=1050918023&card_type=group&source=qrcode');
+            say(T("正在打开 QQ 群…"));
+          } else {
+            say(T("群号 1050918023，复制到 QQ 里搜索即可"));
+          }
+        };
+        return jsxs('div', { className: 'ctl-root', children: [
+          aboutBack,
+          jsxs('div', { className: 'ctl-head', children: [
+            jsx('span', { className: 'ctl-brand', children: 'DEEPSEEK HARNESS' }),
+            jsx('span', { className: 'ctl-ver', children: state.version || '' }),
+          ] }),
+
+          jsx('div', { className: 'ctl-group', children: T("版本与更新") }),
+          jsx(Row, {
+            title: T("检查更新"),
+            desc: T("当前版本 ") + (state.version || ''),
+            right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('update.check', ''), children: T("检查") }),
+          }),
+
+          jsx('div', { className: 'ctl-group', children: T("说明") }),
+          jsx(Row, {
+            title: T("介绍"),
+            desc: T("这个 App 是什么、里面有什么、占多少空间"),
+            right: jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
+            onClick: () => openDoc('intro'),
+          }),
+          jsx(Row, {
+            title: T("开源说明"),
+            desc: T("MIT 为主，虚拟屏那部分来自 Operit"),
+            right: jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
+            onClick: () => openDoc('license'),
+          }),
+          jsx(Row, {
+            title: T("问题自查"),
+            desc: T("起不来、装不上、权限没反应，先看这里"),
+            right: jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
+            onClick: () => openDoc('help'),
+          }),
+
+          jsx('div', { className: 'ctl-group', children: T("反馈") }),
+          jsx(Row, {
+            title: T("QQ 交流群"),
+            desc: T("群号 1050918023 · 装不上、想问两句都可以来"),
+            right: jsx(Button, {
+              variant: 'outline',
+              size: 'sm',
+              onClick: (ev) => { ev.stopPropagation(); openQqGroup(); },
+              children: T("加入"),
+            }),
+            onClick: () => openQqGroup(),
+          }),
+          jsx(Row, {
+            title: T("开源主页与 Star 支持"),
+            desc: T("欢迎前往 GitHub 给作者点一颗 ⭐ 支持！"),
+            right: jsx(Button, {
+              variant: 'outline',
+              size: 'sm',
+              onClick: () => {
+                openUrl('https://github.com/guzhou079-arch/deepseek-harness-android');
+                say(T("正在打开 GitHub 开源主页…"));
+              },
+              children: T("去 Star ⭐"),
+            }),
+            last: true,
+          }),
+          confirmBar,
+          flashBar,
+        ] });
+      }
+
+      if (page === 'doc') {
+        const docBack = standalone ? null : jsx(Back, { title: DOC_TITLE[docKind] || T("介绍"), onBack: () => setPage('about') });
+        const LINK = (label, url) => jsx(Button, {
+          variant: 'outline',
+          size: 'sm',
+          onClick: () => { openUrl(url); say(T("正在用浏览器打开…")); },
+          children: label,
+        });
+        let body;
+        if (docKind === 'license') {
+          body = [
+            jsx(Note, { children: T("本仓库整体是 MIT：你可以自由使用、修改、再发布，保留版权声明与许可原文即可。") }),
+            jsx('div', { className: 'ctl-sep' }),
+            jsx('div', { className: 'ctl-group', children: T("本仓库主体") }),
+            jsx(Note, { children: T("App 外壳、四个自研插件、随包技能、补丁面、构建脚本与文档 —— MIT License，Copyright (c) 2026 zhou-gu24。") }),
+            jsx('div', { className: 'ctl-group', children: T("虚拟屏（vscreen）") }),
+            jsx(Note, { children: T("这一块移植自 Operit 的 shower 模块，按 LGPL-3.0 分发。改它的文件要沿用 LGPL-3.0 并保留原始声明；仓库其余部分不受影响，不必跟着开源。本仓库本身就是它的完整对应源码，随时可以取下来自己编译。") }),
+            jsx('div', { className: 'ctl-group', children: T("上游与依赖") }),
+            jsx(Note, { children: T("安卓壳骨架来自 woaiys3 的 deepseek-harness-android-app（MIT）；引擎内核是 @deepseek-ai/dsh，版权归 DeepSeek，本项目不对它主张任何权利；Shizuku 走 Apache-2.0；APK 内的 Node 运行时与 npm 依赖各归原许可。") }),
+            jsx('div', { className: 'ctl-group', children: T("随包技能") }),
+            jsx(Note, { children: T("部分技能的交互与原型思路借鉴自 DSH 与开源社区的创作者，针对安卓端重写过，不是原样搬运。") }),
+            jsx('div', { className: 'ctl-bar', children: [
+              LINK(T("看 LICENSE"), 'https://github.com/guzhou079-arch/deepseek-harness-android/blob/main/LICENSE'),
+              LINK(T("看第三方声明"), 'https://github.com/guzhou079-arch/deepseek-harness-android/blob/main/THIRD_PARTY_NOTICES.md'),
+            ] }),
+          ];
+        } else if (docKind === 'help') {
+          body = [
+            jsx(Note, { children: T("下面按「最常见、最容易自己解决」排序。真解决不了，把版本号、机型、Android 版本、复现步骤和日志带上，去群里或 Issue 说。") }),
+            jsx('div', { className: 'ctl-sep' }),
+            jsx('div', { className: 'ctl-group', children: T("引擎起不来 / 一直转圈") }),
+            jsx(Note, { children: T("首次启动在解压运行时（几百 MB），视机型 1–3 分钟，先给它时间。反复失败看「恢复 → 安全模式」：它会旁置坏掉的配置、不动你的数据，通常能救回来。曾经装过插件把配置写坏的，基本都在这一步好。") }),
+            jsx('div', { className: 'ctl-group', children: T("装不上 / 覆盖安装失败") }),
+            jsx(Note, { children: T("报 UPDATE_INCOMPATIBLE 说明手机上已有签名不同的同名包（官方原版、别人的包、或你自己出的包），不是故障。⛔ 先别卸载：先「恢复 → 备份与恢复」导出全部数据，再决定。报 VERSION_DOWNGRADE 是要装的版本更低，换新版本或先备份再卸载。解析包错误一般是下载不完整，重下并核对 SHA-256。") }),
+            jsx('div', { className: 'ctl-group', children: T("root / Shizuku 显示未授权") }),
+            jsx(Note, { children: T("root 只能由你在 root 管理器（Magisk / KernelSU）里授予本应用；没 root 的设备这一项会写「本机无 root」。Shizuku 要在 Shizuku 应用里授权本应用，并且每次重启后重新启动 Shizuku 服务。两个都没有也能聊天，只是特权类功能不可用。") }),
+            jsx('div', { className: 'ctl-group', children: T("想自己出包") }),
+            jsx(Note, { children: T("先装「自建环境」（主包不含，约 193MB 下载 / 解压后约 340MB）。装完你在对话里说一句「出个包」就行，编译、打包、签名、装机我全在这台手机上做完，不用你敲命令。") }),
+            jsx('div', { className: 'ctl-bar', children: [
+              LINK(T("看常见问题"), 'https://github.com/guzhou079-arch/deepseek-harness-android/blob/main/docs/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98.md'),
+              LINK(T("看自建环境与出包"), 'https://github.com/guzhou079-arch/deepseek-harness-android/blob/main/docs/%E8%87%AA%E5%BB%BA%E7%8E%AF%E5%A2%83%E4%B8%8E%E5%87%BA%E5%8C%85.md'),
+            ] }),
+          ];
+        } else {
+          body = [
+            jsx(Note, { children: T("把电脑上的 DeepSeek Harness 整个搬进安卓：引擎、会话、插件、技能、记忆都在本机跑，不依赖电脑，也不是网页套壳。") }),
+            jsx('div', { className: 'ctl-sep' }),
+            jsx('div', { className: 'ctl-group', children: T("里面有什么") }),
+            jsx(Note, { children: T("一个内置的 Node 运行时加引擎内核，一个装技能的 dshhome 层，四个自研插件（控制台、虚拟屏、通知、文件），还有三十多个随包技能。数据都在应用私有目录，不占主屏可见空间。") }),
+            jsx('div', { className: 'ctl-group', children: T("和电脑版 DSH 的关系") }),
+            jsx(Note, { children: T("内核是同一套 @deepseek-ai/dsh，能力对齐；差别在壳 —— 手机上多了无障碍、通知、NFC、悬浮球、虚拟屏这些「系统级手脚」，也多了对应的权限要你给。") }),
+            jsx('div', { className: 'ctl-group', children: T("体积与占用") }),
+            jsx(Note, { children: T("安装包约 117 MB；安装后应用数据约 0.6 GB（运行时 + 引擎 + 会话）；构建环境另外按需下载，约 193 MB、解压后约 340 MB。不需要 root，只有虚拟屏这类特权能力才要 root 或 Shizuku。") }),
+            jsx('div', { className: 'ctl-group', children: T("数据在哪") }),
+            jsx(Note, { children: T("全部在应用私有目录里，卸载即清空 —— 所以升级请覆盖安装，不要卸载重装。要挪机器或怕出事，用「恢复 → 备份与恢复」导出成单个文件。") }),
+          ];
+        }
+        return jsxs('div', { className: 'ctl-root', children: [
+          docBack,
+          ...body,
+          confirmBar,
+          flashBar,
+        ] });
+      }
+
       // ---------------- 主页
+      // 主页只剩解压与引擎两块：它俩是"现在能不能用"的唯一答案，点一下就在眼皮底下。
+      // 其余全是独立分区 —— 日志、安全模式、内核、自建环境、插件开关、关于、备份，以及
+      // 权限 / 语音 / 局域网 / 生活 / 账本 / 知识库 / 模型分工。同一个入口留两处，
+      // 改完还得两边对一遍，是 bug 的温床。
       const ex = state.extract || {};
       const en = state.engine || {};
-      const rescue = state.rescue || {};
-      const theme = state.theme || {};
-      const reasoning = state.reasoning || {};
-      const log = state.log || {};
-
       return jsxs('div', { className: 'ctl-root', children: [
         jsxs('div', { className: 'ctl-head', children: [
           jsx('span', { className: 'ctl-brand', children: 'DEEPSEEK HARNESS' }),
           jsx('span', { className: 'ctl-ver', children: state.version || '' }),
         ] }),
 
-        jsx('div', { className: 'ctl-group', children: T("运行环境") }),
+        jsx('div', { className: 'ctl-group', children: T("运行") }),
         jsx(Row, {
           title: ex.state || '',
           desc: ex.meta || '',
@@ -2412,200 +3004,6 @@ window.__ModuleLoader__.load({
               ] }),
         }),
 
-        jsx(Row, {
-          title: T("通知历史"),
-          desc: T("查看最近 100 条 AI 通知的完整内容"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('notification.history', ''), children: T("查看") }),
-        }),
-        jsx('div', { className: 'ctl-group', children: T("救援") }),
-        jsx(Row, {
-          title: rescue.safeMode ? T("安全模式：已开启") : T("安全模式"),
-          desc: rescue.desc || '',
-          descWarn: !!rescue.warn,
-          right: jsx(Button, {
-            variant: rescue.safeMode ? 'primary' : 'outline',
-            size: 'sm',
-            onClick: () => ask(rescue.safeMode ? T("退出安全模式") : T("安全模式启动"), rescue.safeMode ? T("会把旁置的用户层还回去，并重启引擎。") : T("会旁置 profile 的用户层，用出厂配置启动引擎（会话 / 凭证 / 设置都还在）。"), 'rescue.toggle', '', rescue.safeMode ? T("正在退出安全模式…") : T("正在进入安全模式…")),
-            children: rescue.safeMode ? T("退出安全模式") : T("安全模式启动"),
-          }),
-        }),
-        jsx(Row, {
-          title: T("导出全部数据"),
-          desc: T("把 dshhome（会话/凭证/设置）打包至 DSH_Backups"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('backup.export', ''), children: T("导出") }),
-        }),
-        jsx(Row, {
-          title: T("从备份导入还原"),
-          desc: T("选择之前导出的 zip 压缩包，还原 dshhome"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('backup.import', ''), children: T("选择文件") }),
-        }),
-        jsx(Row, {
-          title: T("从时光机快照还原"),
-          desc: T("选择时光机生成的 .dshbackup，还原全站资产（记忆 / 会话 / 配置）"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('backup.snapshotImport', ''), children: T("选择文件") }),
-        }),
-
-        jsx('div', { className: 'ctl-group', children: T("设置") }),
-        jsx(Row, {
-          title: T("模型分工"),
-          desc: T("查看当前模型 · 按任务切换 · 调整思考深度"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => setPage('models'), children: T("进入") }),
-          onClick: () => setPage('models'),
-        }),
-        jsx(Row, {
-          title: T("智能生活助理"),
-          desc: (state.life && state.life.summary) || T("验证码 · 待取快递 · 自动记账 · 定时任务"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state' + (state.life && state.life.daemonRunning ? ' ctl-ok' : ''), children: state.life && state.life.daemonRunning ? T("守护中") : T("未启动") }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('life'),
-        }),
-        jsx(Row, {
-          title: T("本地知识库与全域检索"),
-          desc: T("秒级全文搜索 · 随手剪藏 · 0 Token 端侧 RAG"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (ragHook.rag.kbs && ragHook.rag.kbs.length ? ragHook.rag.kbs.length + T(" 个库") : T("已就绪")) }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('rag'),
-        }),
-        jsx(Row, {
-          title: T("局域网协同与隔空投送"),
-          desc: T("跨设备剪贴板双向同步 · 电脑文件秒传投送"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (lanHook.lan.ips && lanHook.lan.ips.length ? lanHook.lan.ips.length + T(" 个IP") : T("已就绪")) }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('lan'),
-        }),
-        jsx(Row, {
-          title: T("语音交互与 TTS 调音台"),
-          desc: (state.voice && state.voice.summary) || T("语音唤醒 · 多模型 TTS 音色 · 实时对讲调音"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: state.voice && state.voice.hotwordEnabled ? T("已开启") : T("已配置") }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('voice'),
-        }),
-        jsx(Row, {
-          title: T("授予权限"),
-          desc: T("存储 · 通知 · 悬浮窗 · 电池 · root · Shizuku · 无障碍"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (state.perm && state.perm.summary) || '' }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('perm'),
-        }),
-        jsx(Row, {
-          title: T("插件"),
-          desc: T("关掉用不到的，省上下文"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (state.plugins && state.plugins.summary) || '' }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('plug'),
-        }),
-        jsx(Row, {
-          title: T("自建环境"),
-          desc: T("在手机上自己编译 / 打包 / 签名（可选，约 193MB）"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (state.buildEnv && state.buildEnv.summary) || '' }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-
-          onClick: () => setPage('buildenv'),
-        }),
-        jsx(Row, {
-          title: T("引擎内核"),
-          desc: T("换运行时内核版本（实验）；内置内核永远兜底"),
-          right: jsxs(Fragment, { children: [
-            jsx('span', { className: 'ctl-state', children: (state.kernel && state.kernel.activeText) || T("内置内核") }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('kernel'),
-        }),
-        jsx(Row, {
-          title: T("日志"),
-          desc: log.summary || '',
-          right: jsxs(Fragment, { children: [
-            jsx(Button, { variant: 'ghost', size: 'sm', onClick: (ev) => { ev.stopPropagation(); run('log.view', ''); }, children: T("查看") }),
-            jsx(Button, { variant: 'ghost', size: 'sm', onClick: (ev) => { ev.stopPropagation(); run('log.share', ''); }, children: T("分享") }),
-            jsx(primitives.IconChevronRightOutlineRegular, { size: 14 }),
-          ] }),
-          onClick: () => setPage('log'),
-        }),
-        jsx(Row, {
-          title: T("时光机全站备份"),
-          desc: T("一键打包记忆库、历史会话与配置"),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('snapshot', ''), children: T("立即备份") }),
-        }),
-        jsx(Row, {
-          title: T("界面主题"),
-          desc: theme.label || '',
-          right: jsx(primitives.SegmentedControl, {
-            id: 'dshctl-theme',
-            value: String(theme.mode == null ? 0 : theme.mode),
-            label: T("界面主题"),
-            options: [
-              { value: '0', label: T("跟随系统") },
-              { value: '1', label: T("浅色") },
-              { value: '2', label: T("深色") },
-            ],
-            onChange: (v) => run('theme.set', v),
-          }),
-        }),
-        jsx(Row, {
-          title: T("检查更新"),
-          desc: T("当前版本 ") + (state.version || ''),
-          right: jsx(Button, { variant: 'outline', size: 'sm', onClick: () => run('update.check', ''), children: T("检查") }),
-        }),
-        jsx(Row, {
-          title: T("QQ 交流群"),
-          desc: T("群号 1050918023 · 装不上、想问两句都可以来"),
-          right: jsx(Button, {
-            variant: 'outline',
-            size: 'sm',
-            onClick: (ev) => {
-              ev.stopPropagation();
-              const uri = 'mqqapi://card/show_pslcard?src_type=internal&version=1&uin=1050918023&card_type=group&source=qrcode';
-              const s = shell();
-              if (s) {
-                s.ctlAct('open.url', uri);
-                say(T("正在打开 QQ 群…"));
-              } else {
-                say(T("群号 1050918023，复制到 QQ 里搜索即可"));
-              }
-            },
-            children: T("加入"),
-          }),
-          onClick: () => {
-            const uri = 'mqqapi://card/show_pslcard?src_type=internal&version=1&uin=1050918023&card_type=group&source=qrcode';
-            const s = shell();
-            if (s) {
-              s.ctlAct('open.url', uri);
-              say(T("正在打开 QQ 群…"));
-            } else {
-              say(T("群号 1050918023，复制到 QQ 里搜索即可"));
-            }
-          },
-        }),
-        jsx(Row, {
-          title: T("开源主页与 Star 支持"),
-          desc: T("欢迎前往 GitHub 给作者点一颗 ⭐ 支持！"),
-          right: jsx(Button, {
-            variant: 'outline',
-            size: 'sm',
-            onClick: () => {
-              openUrl('https://github.com/guzhou079-arch/deepseek-harness-android');
-              say(T("正在打开 GitHub 开源主页…"));
-            },
-            children: T("去 Star ⭐"),
-          }),
-          last: true,
-        }),
-
-        jsx(Note, { children: T("换内核版本 / 覆盖安装后需要重新解压；平时只用到「启动引擎」。") }),
         confirmBar,
         flashBar,
       ] });
@@ -3498,7 +3896,9 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
 
     function apply(ctx) {
       T = ctx.locale.bind(NS);
-      ctx.effect(() => ctx.locale.register(NS, 'en', en), 'android-console: en');
+      // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
+      // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
+      ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), 'android-console: en');
       ensurePetCss();
       // 2026-10-19 修两个坑（实测导致整块 dock 完全不渲染）：
       // ① 列表槽位注册必须给 id，给 key 会抛 'list slot "..." requires options.id'；
@@ -3521,13 +3921,9 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
           }, ShareAutoMount); });
         });
       } catch (e) { /* 槽不存在就退回 dock 原有的自动挂载 */ }
-      ctx.slots.inject('settings.section', () => ctx.slots.register({
-        name: 'settings.section',
-        id: 'android-console',
-        order: 30,
-        label: () => T("控制台"),
-        inject: () => ({}),
-      }, function ConsoleSectionGuarded(props) {
+      // 控制台那层壳：把 modelServices（服务「用时再取」）拼进 props 再交给 ConsoleSection。
+      // 拆出去的分区也复用这同一个壳 —— 模型分工页要 7 档角色路由，别在两处各拼一遍。
+      function ConsoleSectionGuarded(props) {
         // 2026-10-25：服务必须“用时再取”。直接读 ctx.modelDirectories 在服务未注册时会抛异常，
         // 被 catch 成 null → 整页显示“模型服务尚未就绪”、所有档位“目录中不可用”。
         try { if (!PROVIDER_CTX && typeof ctx !== 'undefined') PROVIDER_CTX = ctx; } catch (_e8) {}
@@ -3623,12 +4019,20 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
         return Boundary === null
           ? jsx(ConsoleSection, props)
           : jsx(Boundary, { children: jsx(ConsoleSection, props) });
-      }));
+      }
+
+      ctx.slots.inject('settings.section', () => ctx.slots.register({
+        name: 'settings.section',
+        id: 'android-console',
+        order: 130,
+        label: () => T("引擎与维护"),
+        inject: () => ({}),
+      }, ConsoleSectionGuarded));
       // v1.39.5：文档预览组件按需安装（LibreOffice WASM 不随安装包分发）
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'android-office-kit',
-        order: 25,
+        order: 50,
         label: () => T("文档预览"),
         inject: () => ({}),
       }, function OfficeKitSectionGuarded() {
@@ -3647,7 +4051,7 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'android-whale-pet-settings',
-        order: 35,
+        order: 90,
         label: () => T("桌宠"),
         inject: () => ({}),
       }, function WhalePetSectionGuarded() {
@@ -3655,6 +4059,61 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
           ? jsx(WhalePetSection, {})
           : jsx(PetBoundary, { children: jsx(WhalePetSection, {}) });
       }));
+      // 拆控制台：模型分工 / 权限 / 语音 / 局域网 / 知识库 / 生活 / 账本 各自成一级分区，
+      // 复用同一个 ConsoleSection，只换初始页；standalone 让页内不再画「返回控制台」——
+      // 一级分区下面再垫一层主页，就成了新的中转层。
+      // 日志 / 自建环境 / 内核 仍留在控制台主页当子页：它们要么只有控制台拿得到数据（日志），
+      // 要么天然是一组（内核与环境），单独成行只会把「引擎与维护」拆得更碎。
+      var CONSOLE_SPLIT = [
+        ['android-models', function () { return T("模型分工"); }, 30, 'models'],
+        ['android-rag', function () { return T("知识库"); }, 40, 'rag'],
+        ['android-perm', function () { return T("权限"); }, 60, 'perm'],
+        ['android-voice', function () { return T("语音"); }, 70, 'voice'],
+        ['android-lan', function () { return T("局域网"); }, 80, 'lan'],
+        ['android-life', function () { return T("生活"); }, 100, 'life'],
+        ['android-ledger', function () { return T("账本"); }, 110, 'ledger'],
+      ];
+      CONSOLE_SPLIT.forEach(function (def) {
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: def[0],
+          order: def[2],
+          label: def[1],
+          inject: () => ({ standalone: true }),
+        }, function (props) {
+          var merged = Object.assign({}, props, { initialPage: def[3] });
+          // 模型分工页读 modelServices.modelDirectories 判「目录中可用」，只有壳里搭得到；其余页不需要。
+          if (def[3] === 'models') return jsx(ConsoleSectionGuarded, merged);
+          return Boundary === null
+            ? jsx(ConsoleSection, merged)
+            : jsx(Boundary, { children: jsx(ConsoleSection, merged) });
+        }));
+      });
+      // 「关于」「备份与迁移」各自成一级分区：它们跟引擎跑不跑没关系，是被摆进控制台主页的
+      // 六行与四行。摆成一页之后控制台只管「引擎怎么跑」，这两件事在设置里能直接找到。
+      var CONSOLE_SOLO = [
+        ['android-backup', function () { return T("备份与迁移"); }, 115, 'backup'],
+        ['android-about', function () { return T("关于"); }, 120, 'about'],
+        ['android-log', function () { return T("日志"); }, 121, 'log'],
+        ['android-rescue', function () { return T("安全模式"); }, 122, 'rescue'],
+        ['android-kernel', function () { return T("引擎内核"); }, 135, 'kernel'],
+        ['android-buildenv', function () { return T("自建环境"); }, 136, 'buildenv'],
+        ['android-plugin-switch', function () { return T("插件开关"); }, 137, 'plug'],
+      ];
+      CONSOLE_SOLO.forEach(function (def) {
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: def[0],
+          order: def[2],
+          label: def[1],
+          inject: () => ({ standalone: true }),
+        }, function (props) {
+          var merged = Object.assign({}, props, { initialPage: def[3] });
+          return Boundary === null
+            ? jsx(ConsoleSection, merged)
+            : jsx(Boundary, { children: jsx(ConsoleSection, merged) });
+        }));
+      });
       // 2026-10-20：网页里的大肥鱼**不再挂载** —— 桌宠统一成安卓悬浮窗那只。
       // WhalePet/WhalePetSection 的旧代码与导出仍保留（隔离测试还引用 petClamp/petLine），
       // 只是不再注册 shell.overlay，页面上不会再多出一只鱼。
@@ -3668,6 +4127,8 @@ const PET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 322 335
     exports.shareNoticeText = shareNoticeText;
     exports.ModelRouteController = ModelRouteController;
     exports.ModelRoutingPage = ModelRoutingPage;
+    // 离线冒烟要按 initialPage 直接渲染某一页（备份与恢复这类只有主页行没有独立注册的页）
+    exports.ConsoleSection = ConsoleSection;
     // 导出「全部账目」页与日期格式化：离线用假 react 渲染一遍做冒烟测试（见 test-ledger-render.cjs）。
     exports.LedgerPage = LedgerPage;
     exports.fmtDay = fmtDay;

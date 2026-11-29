@@ -162,8 +162,8 @@ public class MainActivity extends Activity {
         // v1.16：交付文件「打开」的 android 分支补丁（引擎侧）
         "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-native-command/",
         // v1.24：静态资源门禁补丁 —— 上游 "Non-index assets stay public" 会让 dist 里任何文件
-        // 被无鉴权读取（含用户个人背景图 /dsh-bg-user.png）。此包不在白名单时，
-        // 同内核升级走 fast sync 不会覆盖它，补丁会被旧文件挡住。
+        // 被无鉴权读取。此包不在白名单时，同内核升级走 fast sync 不会覆盖它，
+        // 补丁会被旧文件挡住，静态资源又变成谁都能拿。
         "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-host-frontend-static/",
         // v1.30：/plugins/<id>/client.js 与 /plugins/events 的门禁（此前完全无鉴权）。
         // ⚠ 历史教训：v1.28 用「改 inject」的方式做同一件事 → 两个 required 插件激活失败、
@@ -175,12 +175,10 @@ public class MainActivity extends Activity {
         "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-hmr/",
         // v1.31：update-check 的只读状态路由也走懒门禁（此前无 cookie 就能拿版本号）
         "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-update-check/lib/index.js",
-        // v1.31：背景图资产搬进 payload —— 此前每次重装/内核重解压都会被冲掉、要手动重跑 apply-bg.sh。
-        // 三个资源 + 注入代码所在的 client.js（该文件原本不在白名单，所以注入会随重解压丢失）。
-        "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg.css",
-        "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg.svg",
-        "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/dsh-bg-user.png",
-        "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-open-in-app/lib/client.js",
+        // ⚠ open-in-app/lib/client.js **故意不在此列**：它当年的作用是把 inject 好的背景图层
+        //   随 APK 强刷（背景图资产只在本机自建包里存在，重解压一次就被冲掉）。
+        //   背景图层已整体下线，注入也删了；它一进白名单，就等于每次冷启动都把一份带注入的
+        //   旧文件写回设备 —— 症状是「删掉了又自己长回来」。改它要用 payload 覆盖，不是这里。
         // v1.32：局域网访问 —— 把上游对 `--host 0.0.0.0` 的拒绝改成"仅 DSH_ALLOW_LAN=1 才放行"。
         // 默认仍拒绝（保持上游安全语义）；只有用户在 /lan 显式开启后 App 才注入该环境变量。
         "dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-app/lib/startup.js",
@@ -361,6 +359,11 @@ public class MainActivity extends Activity {
     private File builtinDshrootDir = null;
     private boolean watchdogStarted = false;
     private long lastRespawnAt = 0L;
+    // 看门狗：进程活着但服务不通 → 判定卡死并重建。原分支只接「进程死了」，
+    // 「活着却不答话」没有任何代码接住，界面就一直停在启动中数秒。
+    private volatile long engineSpawnAt = 0L;    // 最近一次起 node 的时刻，卡死判定的计时基线
+    private volatile long lastServerOkAt = 0L;   // 最近一次探通时刻（0 = 本轮还没通过）
+    private long stuckKillAt = 0L;               // 上次因卡死重建的时刻，防风车
     private volatile boolean engineStartAborted = false;   // v1.13：「停止」打断在飞的启动等待（否则状态栏一直计时到 90s 超时）
     private volatile boolean engineStoppedByUser = false;  // v1.13：用户主动停止 → 看门狗不得再自动拉起引擎
     // v1.13：引擎存活探测结果缓存。控制台的每秒刷新在主线程跑，一旦直接做 HTTP 探测就会抛
@@ -5316,13 +5319,16 @@ public class MainActivity extends Activity {
      * WebView 侧也只有 ctlState / ctlAct 两个窄接口，且 ctlAct 的动作表里只有
      * open.url（只收 http/https）。所以安卓的文件动作原本无路可走，只能由壳补。
      *
-     * 实现取巧处：不新建 FileProvider、不动 Manifest —— 直接用系统自带的
-     * com.android.externalstorage.documents 这个 DocumentsProvider 构造 content:// URI，
-     * 配 FLAG_GRANT_READ_URI_PERMISSION 交给目标应用，读权限是临时授予的。
+     * 文件动作改走 App 自己的 LogShareProvider（content://<包名>.logshare/abs/<base64url 路径>）。
+     * 原先借系统 com.android.externalstorage.documents 的 document URI 不可行：那个 provider
+     * 由 android.permission.MANAGE_DOCUMENTS（signature|role）守着，普通 App 既求不到这个权限，
+     * 也没资格替它签发读授权 —— UriGrantsManagerService 在 startActivity 之前就把授权请求拒掉。
+     * 自家 provider 的 uid 就是我们，FLAG_GRANT_READ_URI_PERMISSION 能正常发出；
+     * 暴露范围由 allowedPath（白名单根减禁区）兜住。
      *
      * 参数：{"path":"/sdcard/Download/x.apk", "action":"view|reveal|share"}（也接受 query 串）
      *   view   = 用系统默认应用打开（apk → 安装器，视频 → 播放器）
-     *   reveal = 打开文件所在的文件夹（DocumentsUI）
+     *   reveal = 打开文件所在文件夹；目标 App 不认目录 URI 时退回直接打开文件本身
      *   share  = 抛系统分享面板
      */
     private String handleOpenRequest(String raw) {
@@ -5342,24 +5348,29 @@ public class MainActivity extends Activity {
         String root = Environment.getExternalStorageDirectory().getAbsolutePath();
         String rel = full.equals(root) ? "" : full.substring(root.length() + 1);
         String mime = mimeOf(rel);
-        String authority = "com.android.externalstorage.documents";
+        Uri doc = LogShareProvider.uriForAbs(this, full);
+        if (doc == null) return "{\"ok\":false,\"error\":\"路径不在允许范围内: " + jesc(full) + "\"}";
         Intent intent = null;
         String fallback = "";
         try {
             if ("reveal".equals(action)) {
-                int cut = rel.lastIndexOf('/');
-                String dirRel = cut > 0 ? rel.substring(0, cut) : "";
-                Uri dir = DocumentsContract.buildDocumentUri(authority, "primary:" + dirRel);
-                intent = new Intent(Intent.ACTION_VIEW);
-                intent.setDataAndType(dir, "vnd.android.document/directory");
-                fallback = "view";   // 有些 ROM 的文件管理器不认目录 URI，退回直接打开文件
+                // 目录也走自家 provider：系统 DocumentsProvider 那条路由被 MANAGE_DOCUMENTS 挡住。
+                // 认领不到目录 URI 的文件管理器会落到下面的 fallback，退回直接打开文件本身。
+                File parent = file.getAbsoluteFile().getParentFile();
+                Uri dir = parent == null ? null : LogShareProvider.uriForAbs(this, parent.getAbsolutePath());
+                if (dir != null) {
+                    intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(dir, "resource/folder");
+                    fallback = "view";
+                } else {
+                    intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(doc, mime);
+                }
             } else if ("share".equals(action)) {
-                Uri doc = DocumentsContract.buildDocumentUri(authority, "primary:" + rel);
                 intent = new Intent(Intent.ACTION_SEND);
                 intent.setType(mime);
                 intent.putExtra(Intent.EXTRA_STREAM, doc);
             } else {
-                Uri doc = DocumentsContract.buildDocumentUri(authority, "primary:" + rel);
                 intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(doc, mime);
             }
@@ -5372,7 +5383,6 @@ public class MainActivity extends Activity {
             // reveal 失败时退回直接打开文件本身，至少比什么都不发生强。
             if (!fallback.isEmpty()) {
                 try {
-                    Uri doc = DocumentsContract.buildDocumentUri(authority, "primary:" + rel);
                     Intent again = new Intent(Intent.ACTION_VIEW);
                     again.setDataAndType(doc, mime);
                     again.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -5380,7 +5390,11 @@ public class MainActivity extends Activity {
                     return "{\"ok\":true,\"action\":\"view\",\"fallback\":true,\"path\":\"" + jesc(full) + "\"}";
                 } catch (Throwable ignored) {}
             }
-            return "{\"ok\":false,\"error\":\"" + jesc(String.valueOf(t.getMessage())) + "\"}";
+            // 不再把系统那句英文原样抛给用户；真实原因留在 logcat
+            String why = (t instanceof android.content.ActivityNotFoundException)
+                    ? "系统里没有能打开它的应用"
+                    : "系统打不开（路径可能已失效或不可读）";
+            return "{\"ok\":false,\"error\":\"" + jesc(why) + "\"}";
         }
     }
 
@@ -6987,6 +7001,8 @@ public class MainActivity extends Activity {
         // 新一轮引擎（冷启动/看门狗重拉/内核回退重起）→ 允许启动流程再自动进一次主界面。
         // 热启动那条路不会走到这里，所以 autoHomeLoaded 不会被无谓清掉（避免热启动双载）。
         autoHomeLoaded = false;
+        // 卡死判定的计时基线：每次起 node 都重置，否则看门狗会拿上一轮的时刻提前动手。
+        engineSpawnAt = System.currentTimeMillis();
         // v1.50：起引擎前先清场 —— 杀掉上一次遗留、还占着引擎端口的 node 进程。
         //
         // 为什么要放在这里（而不是只放 launchEngine）：
@@ -7242,7 +7258,11 @@ public class MainActivity extends Activity {
     }
 
     private boolean healthOk() {
-        return isDshEngine(enginePort);
+        boolean ok = isDshEngine(enginePort);
+        // 探通用时记账：卡死判定要区分「从没起来」和「起来过又掉线」，两者宽限期不同 ——
+        // 后者是硬故障，前者可能只是还在冷启动。
+        if (ok) lastServerOkAt = System.currentTimeMillis();
+        return ok;
     }
 
     /** 读 HTTP 正文（容忍错误流；仅供探测用，上限 max 字节）。 */
@@ -7482,11 +7502,13 @@ public class MainActivity extends Activity {
                 while (!Thread.currentThread().isInterrupted()) {
                     try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
                     try {
-                        if (nodeProcess == null) continue;
+                        // 起过引擎但句柄丢了（spawn 抛异常/被系统收走）也要接住，
+                        // 否则 nodeProcess 一直为 null 就永久 continue，再没人重拉。
+                        if (nodeProcess == null && engineSpawnAt == 0L) continue;
                         if (engineStoppedByUser) continue;   // v1.13：用户点了「停止」→ 不自动拉起
                         ensureNotifyServer();                // v1.14：通知通道独立自愈（与 node 存活无关）
                         boolean serverUp = healthOk();
-                        boolean nodeAlive = nodeProcess.isAlive();
+                        boolean nodeAlive = nodeProcess != null && nodeProcess.isAlive();
                         if (!serverUp && !nodeAlive) {
                             long now = System.currentTimeMillis();
                             if (now - lastRespawnAt < 20000) continue; // 避免风车重启
@@ -7497,6 +7519,25 @@ public class MainActivity extends Activity {
                             // WebView 直接撞 ERR_CONNECTION_REFUSED，且没人再导航，页面就一直白屏
                             // （用户只能滑掉 App 重进）。改成等引擎真的答话再导航，最多等 40s。
                             reloadWhenEngineReady();
+                        } else if (!serverUp && nodeAlive) {
+                            // 进程活着、端口不答话：半死状态。没人接的话 WebView 永远停在启动中，
+                            // 用户只能杀 App —— 而这状态杀 App 常常也救不回来（残留进程还占着端口）。
+                            // 宽限期按「有没有起来过」区分：起来过又掉线是硬故障，给 60s；
+                            // 从没起来可能还在冷启动（首启建 profiles 真机超过 90s），给 240s。
+                            long now = System.currentTimeMillis();
+                            boolean everUp = lastServerOkAt > 0L;
+                            long base = Math.max(engineSpawnAt, lastServerOkAt);
+                            long grace = everUp ? 60000L : 240000L;
+                            if (now - base > grace && now - stuckKillAt > 120000L) {
+                                stuckKillAt = now;
+                                Log.w(TAG, "engine pid alive but port " + enginePort
+                                        + " unresponsive for " + ((now - base) / 1000)
+                                        + "s (everUp=" + everUp + "), killing and respawning");
+                                killEngineNow();      // 清场：旧进程不杀掉，新进程会撞 EADDRINUSE
+                                lastServerOkAt = 0L;  // 新实例重新计
+                                spawnNode(new File(getFilesDir(), "payload"));
+                                reloadWhenEngineReady();
+                            }
                         }
                     } catch (Throwable t) {
                         Log.w(TAG, "watchdog error", t);
@@ -10463,7 +10504,7 @@ public class MainActivity extends Activity {
     private void renderConsoleBuildEnv() {
         LinearLayout col = consoleBody;
         col.addView(conBackRow("自建环境"));
-        col.addView(cText("装上它之后，你可以在这台手机上自己编译、打包、签名、安装这个 App —— 也就是这个项目本来的核心能力。",
+        col.addView(cText("这套工具是给我用的，你不用自己敲命令。装上之后，你在对话里说一句「出个包」，我就自己编译、打包、签名、装机。",
                 12f, cText(), false), cTop(dp(12)));
         col.addView(cText("主包不含这部分（约 193MB），所以按需下载。GitHub 与 Gitee 都放了同样的分卷，任选其一。",
                 11f, cSub(), false), cTop(dp(8)));
@@ -10509,8 +10550,8 @@ public class MainActivity extends Activity {
             col.addView(re, cTop(dp(12)));
         }
 
-        col.addView(cText("⚠️ 解压必须落在内部存储 —— /sdcard 是 FUSE，存不了 rootfs 里的符号链接（918 个）。\n"
-                + "分卷会留在 /sdcard/DeepSeekHarness/buildenv，重装 App 后不用重新下载，重新解压即可。",
+        col.addView(cText("⚠️ 解压必须落在内部存储：Alpine 里有九百多个符号链接，/sdcard 是 FUSE，存不了符号链接。\n"
+                + "下载好的分卷放在 /sdcard/DeepSeekHarness/buildenv，卸载 App 也不会丢；解压出来的在 App 私有目录 —— 重装之后不用重新下载，重新解压一次就行。",
                 11f, cSub(), false), cTop(dp(12)));
     }
 

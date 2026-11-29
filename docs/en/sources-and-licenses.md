@@ -35,7 +35,7 @@ set-apk-version.js            → change the version in the binary manifest
 
 Roughly 5,000 lines of self-build scripting (26 tool scripts + 6 packaging libraries).
 
-**How to get the build environment**: it is not in the repository and not in the APK (342 MB is too much) — it is
+**How to get the build environment**: it is not in the repository and not in the APK (340 MB is too much) — it is
 **downloaded on demand inside the app**. Go to "Console → Build environment", download about 193 MB, and after the
 automatic verification and extraction you can build. The parts stay on `/sdcard`, so **reinstalling the app only
 requires re-extraction, not re-downloading**.
