@@ -1,0 +1,8 @@
+# 私人称呼词表：只放本地，绝不入库
+# 门禁 check-repo-hygiene.sh 与 scan-dist-privacy.py 都从仓库外找词表：
+#   $DSH_PRIVACY_NAMES_FILE → 本目录 privacy-names.local.json → ~/.dsh/privacy-names.json
+privacy-names.local.json
+
+# Python 字节码
+__pycache__/
+*.pyc

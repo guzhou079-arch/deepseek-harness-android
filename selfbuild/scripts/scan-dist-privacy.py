@@ -11,6 +11,7 @@
 #   只放行这一个文件里的这一处；同文件出现别的私人称呼、或目录里别的文件出现，
 #   照旧失败 —— 防止以后往 data/ 里塞东西也顺着目录放行漏过去。
 # ---------------------------------------------------------------------------
+import json  # 词表从仓库外的 JSON 读：它不能再写在本文件里
 import os  # 顶部先导入：privacy_skip 的加载路径和目录都要用（文件原来的 import 块在中间）
 import re  # 顶部先导入：下面的模块级常量要编译正则（文件原来的 import 块在中间，不能依赖它）
 import sys
@@ -18,34 +19,112 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import privacy_skip  # noqa: E402  （跳过名册：三闸共用的唯一判据）
 
-PRIVATE_NAMES = ('阿舟', '孤舟', '孤天光', '天光')
-NAME_EXCEPTIONS = {
-    'dshhome/skills/dsh-zhanbu/data/zhuge.json': frozenset({'孤舟'}),
-}
+# ---------------------------------------------------------------------------
+# 私人称呼词表：**不进仓库，不从本文件读**。
+#
+# 这个文件自己就是被公开的那一份。词表写在这里 = 把要防的东西贴到门口 ——
+# 谁来看这个仓库都能读到全部称呼，比泄漏到 APK 里还直接。
+#
+# 来源优先级（取到第一个能用的）：
+#   1. 环境变量 DSH_PRIVACY_NAMES_FILE 指向的 JSON
+#   2. 本脚本同目录的 privacy-names.local.json（.gitignore 已忽略）
+#   3. ~/.dsh/privacy-names.json
+#
+# JSON 结构：{"private": ["..."], "bounded": ["..."],
+#            "exceptions": {"payload 内路径": ["词"]}}
+#   private   —— 裸词通杀：正文里出现即判红
+#   bounded   —— 只在词表形态/配置默认值里判：避免"词根+配色"这类正常文案误伤
+#   exceptions —— 逐文件放行（例如文言签文里的同名汉字不是人称）
+#
+# 读不到 / 结构不对 / private 为空 → 记下原因，main() 判 exit 2（无法判定）。
+# 绝不把"读不到"当成"词表为空 = 干净"：那就是静默放行。
+# ---------------------------------------------------------------------------
+_NAME_POLICY_ERROR = None
+
+
+def _default_name_policy_paths():
+    here = os.path.dirname(os.path.abspath(__file__))
+    return [os.path.join(here, 'privacy-names.local.json'),
+            os.path.join(os.path.expanduser('~'), '.dsh', 'privacy-names.json')]
+
+
+def _load_name_policy():
+    """返回 (private, bounded, exceptions)；任何异常都退成空并记 _NAME_POLICY_ERROR。
+
+    空不是"干净"，是"没词表" —— 由 main() 转成 exit 2。
+    """
+    global _NAME_POLICY_ERROR
+    candidates = ([os.environ['DSH_PRIVACY_NAMES_FILE']]
+                  if os.environ.get('DSH_PRIVACY_NAMES_FILE')
+                  else _default_name_policy_paths())
+    path = None
+    data = None
+    for cand in candidates:
+        if os.path.isfile(cand):
+            path = cand
+            break
+    if path is None:
+        _NAME_POLICY_ERROR = ('私人称呼词表缺失，判不了。找过：%s。'
+                              '用 DSH_PRIVACY_NAMES_FILE 指定，或放一份到其中一处。'
+                              % ' / '.join(candidates))
+        return (), (), {}
+    try:
+        with open(path, 'r', encoding='utf-8') as fh:
+            data = json.load(fh)
+    except Exception as exc:
+        _NAME_POLICY_ERROR = '私人称呼词表读不了：%s（%s）' % (path, exc)
+        return (), (), {}
+
+    def words(key):
+        value = data.get(key) or []
+        if not isinstance(value, list) or not all(isinstance(x, str) and x for x in value):
+            raise ValueError('%s 必须是非空字符串组成的数组' % key)
+        return tuple(value)
+
+    try:
+        private = words('private')
+        bounded = words('bounded')
+        raw_exceptions = data.get('exceptions') or {}
+        if not isinstance(raw_exceptions, dict):
+            raise ValueError('exceptions 必须是对象')
+        exceptions = {k: frozenset(v) for k, v in raw_exceptions.items()}
+    except Exception as exc:
+        _NAME_POLICY_ERROR = '私人称呼词表结构不对：%s（%s）' % (path, exc)
+        return (), (), {}
+    if not private:
+        _NAME_POLICY_ERROR = '私人称呼词表里 private 是空的：%s' % path
+        return (), (), {}
+    return private, bounded, exceptions
+
+
+PRIVATE_NAMES, BOUNDED_NAMES, NAME_EXCEPTIONS = _load_name_policy()
 # 2026-11-23 r21：这里原来是 NAME_SCAN_MAX_BYTES = 8 MB，超过就 `continue` —— 静默跳过。
 # 现在上限来自名册（maxScanBytes），而且「超上限」不再等于「不用判」：
 # 名册里点名的照常跳过并出声，没登记的退 2（判不了），绝不静默当通过。
 
 # ---------------------------------------------------------------------------
-# 2026-11-07 P1-7：两条漏检缝
+# 两条漏检缝（2026-11-07 P1-7）
 #
-# (a) 带边界的私人名「流光 / 拾光」。
-#     光把「流光」两个字加进词表会把「流光配色」「流光溢彩」这类正常文案一起判红，
-#     一出包就卡死。所以只认**词表里当一个元素**的形态：前后都是分隔符（引号、逗号、
-#     方括号、空白、行首尾）。`'流光,小鲸鱼,DeepSeek'` 命中；`流光配色` 不命中。
+# (a) 带边界的私人名。
+#     有的称呼同时也是常用词（"X 色""X 溢彩"这类词组的词根），裸词通杀会把正常文案
+#     一起判红，一出包就卡死。所以这组只认**词表里当一个元素**的形态：前后都是分隔符
+#     （引号、逗号、方括号、空白、行首尾）。`'词A,词B,DeepSeek'` 命中；`词A配色` 不命中。
 #
 # (b) 默认值里的私人名。
-#     唤醒词默认值 `流光,小鲸鱼,DeepSeek` 就是从这个缝里漏出去的：它既不是文件名、
-#     也不是手机号邮箱，而是一段**配置默认值**。所以对 wake_words / 昵称 / name 这类
-#     键的取值单独过一遍词表，取值里出现任何私人称呼一律判红。
+#     唤醒词默认值曾从这个缝里漏出去：它既不是文件名、也不是手机号邮箱，而是一段
+#     **配置默认值**。所以对 wake_words / 昵称 / name 这类键的取值单独过一遍词表，
+#     取值里出现任何私人称呼一律判红。
 #
-#     这两个词只在这一层判：文件名/私图/purge/dshhome 种子等判定完全不动。
+#     这组词只在这一层判：文件名/私图/purge/dshhome 种子等判定完全不动。
 # ---------------------------------------------------------------------------
 _NAME_BOUNDARY_BEFORE = r'(?:^|[\s\[(,，{="\'`、:：])'
 _NAME_BOUNDARY_AFTER = r'(?=[\s\])},，="\'`、;；]|$)'
-BOUNDED_NAMES = ('流光', '拾光')
-BOUNDED_NAME_RX = re.compile(
-    _NAME_BOUNDARY_BEFORE + '(' + '|'.join(BOUNDED_NAMES) + ')' + _NAME_BOUNDARY_AFTER)
+# 词表来自仓库外的 JSON，所以正则在这里按实际词条编译；bounded 为空时编译成永不匹配，
+# 免得空交替式 `()` 匹配所有位置。
+BOUNDED_NAME_RX = (
+    re.compile(_NAME_BOUNDARY_BEFORE + '(' + '|'.join(re.escape(t) for t in BOUNDED_NAMES)
+               + ')' + _NAME_BOUNDARY_AFTER)
+    if BOUNDED_NAMES else re.compile(r'(?!)'))
 
 # 配置默认值里可能出现称呼的键。name 单独处理：只有当取值**整个就是**一个私人称呼时才判红，
 # 否则 `name: "dsh-ppt"` 这种正常包名会被一起打死。
@@ -101,7 +180,7 @@ def scan_private_defaults(inner, ledger, plan, problems, suppressed):
     """扫「词表形态的称呼」和「配置默认值里的称呼」。
 
     与 scan_names 的分工：scan_names 管裸词通杀（私人称呼出现就红），
-    这里管两个容易误判的词（流光/拾光）和**默认值**这种载体 —— 前者要边界，
+    这里管「同时是常用词根」的那组（needs 边界）和**默认值**这种载体 —— 前者要边界，
     后者要认出「这是一段配置的默认值」而不是普通正文。
     """
     files = 0
@@ -348,7 +427,7 @@ def scan(apk, overlay, wallpaper):
             suppressed = []
             # 人称死规则：扫这一层 payload 的**全部**正文，不只我们自己的文件清单。
             name_files, _binary = scan_names(inner, 'payload', ledger, plan, problems, suppressed)
-            # P1-7：词表形态的「流光/拾光」+ 配置默认值里的称呼（唤醒词就是这条缝漏的）
+            # P1-7：词表形态的称呼（bounded 组）+ 配置默认值里的称呼（唤醒词就是这条缝漏的）
             default_stats = scan_private_defaults(inner, ledger, plan, problems, suppressed)
             if default_stats['listFormHits'] or default_stats['configDefaultHits']:
                 print('FAIL: 称呼规则命中 %d 处词表形态 / %d 处配置默认值（涉及 %d 个文件）'
@@ -434,6 +513,10 @@ def write_report(report, target):
 
 
 def main():
+    if _NAME_POLICY_ERROR:
+        # 词表读不到 = 这一轮什么都没证明。和"名册坏了"同档：exit 2，绝不退 0。
+        print('FAIL: 判不了（这一轮什么都没证明）: %s' % _NAME_POLICY_ERROR)
+        return 2
     a = argparse.ArgumentParser()
     a.add_argument('--apk', required=True)
     a.add_argument('--overlay', required=True)

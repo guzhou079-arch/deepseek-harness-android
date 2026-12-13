@@ -5842,9 +5842,9 @@ public class MainActivity extends Activity {
      * 发一条 AI 通知。
      *
      * @param showCard true = 点击通知弹「通知卡片」显示完整正文（长文本通知用这个）；
-     *                 false = 点击只把 App 拉到前台，直接看会话（AI 完成提醒走这个 ——
-     *                         用户原话「我从横幅进来不就是为了看主页面你的内容吗」，
-     *                         既然正文就在会话里，再弹一张只有文字+关闭按钮的卡片纯属多一步）。
+     *                 false = 点击只把 App 拉到前台，直接看会话（AI 完成提醒走这个：
+     *                         点通知的人要看的是正文，正文本来就在会话里，
+     *                         再弹一张只有文字+关闭按钮的卡片纯属多一步）。
      */
     private void postNotification(String title, String text, boolean showCard) {
         if (text == null || text.trim().isEmpty()) return;
@@ -9510,8 +9510,7 @@ public class MainActivity extends Activity {
 
     /**
      * 「重启」原来只 destroy 内存里的 nodeProcess 句柄 ——
-     * Activity 被重建 / 进程被杀后重开时那个句柄是 null，于是点了重启等于什么都没发生
-     * （用户反馈原话：“点重启其实没有用，你并没有被重启”）。
+     * Activity 被重建 / 进程被杀后重开时那个句柄是 null，于是点了重启等于什么都没发生。
      * 现在改成按 PID 真杀（见 killEngineNow），并等端口真正释放后再拉起新引擎。
      */
     private void conRestartEngine() {

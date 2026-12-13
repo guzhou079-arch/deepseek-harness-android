@@ -628,8 +628,8 @@ public class OverlayService extends Service {
     private String petBodyFile = "pet-body.png";
     private volatile String[] petLines = {};
     private int petLineIdx = 0;
-    // v2.01：面板标题/身份标签从 pet.json 读。默认仍是分发包的「大肥鱼/桌宠」，
-    // 本机 pet.json 写 "name":"鲸鱼男孩","tag":"本机" 就只改本机，不影响分发包。
+    // v2.01：面板标题/身份标签从 pet.json 读。默认是分发包的「大肥鱼/桌宠」，
+    // 本机 pet.json 覆盖这两个字段即可只改本机，不影响分发包。
     private volatile String petDisplayName = "大肥鱼";
     private volatile String petDisplayTag = "桌宠";
     private int petAutoHideMs = 6000;   // v2.00：3 秒太短，台词还没读/点就没了；改成 6 秒（pet.json 也能调）
@@ -3007,8 +3007,8 @@ public class OverlayService extends Service {
     /**
      * v2.11：开关型胶囊的「开 / 关」两种外观。
      *
-     * 用户原话：「按钮的开启和关闭效果，你没做好」。原来开关只换文字不换样子 ——
-     * 开着和关着一个长相，光看面板根本不知道虚拟屏/流体云现在是什么状态。
+     * 原来开关只换文字不换样子 —— 开着和关着一个长相，
+     * 光看面板根本不知道虚拟屏/流体云现在是什么状态。
      *   ON  = 主色实心 + 白字
      *   OFF = 玻璃淡底 + 暗字
      * 文字仍然写「点下去会发生什么」（开虚拟屏 / 关虚拟屏），颜色负责表达"现在是什么态"。

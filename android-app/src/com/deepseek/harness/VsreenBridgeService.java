@@ -501,7 +501,7 @@ public class VsreenBridgeService extends Service {
             previewWm.addView(previewRootView, previewLp);
             previewWindowVisible = true;
             // v2.13：**一律先收成边上的小球**，不再参考"上次是什么样子"。
-            // 上次展开过一次就永远按展开弹，这是最烦人的那个坑（用户原话：每次一开就弹我屏幕上）。
+            // 上次展开过一次就永远按展开弹，每次一开就盖满整屏 —— 这是最烦人的那个坑。
             if (!previewSideCollapsed) collapsePreviewToSide();
             Log.i(TAG, "虚拟屏预览窗已显示（画面区拖动/缩放，顶部小条点击收起到小鲸鱼）");
         } catch (Throwable t) {

@@ -666,8 +666,8 @@ body:not([data-ds-dark-theme]) .dshcps-ultra{
 .dshcps-track.is-locked{cursor:default;opacity:.6}
 
 /* ---------- 模型列表 ---------- */
-/* 弹出模型列表时，**整张卡片都不显示**（只留列表）—— 用户要求：
-   不要「列表在上面、卡片还杵在下面」。用 visibility 而不是不渲染，
+/* 弹出模型列表时，**整张卡片都不显示**（只留列表）：
+   卡片留在下面会挤占视线，也会把列表顶得不稳。用 visibility 而不是不渲染，
    这样卡片的固定定位还在，列表的锚点不会因此跳动。 */
 .dshcps-pop.is-models{
   visibility:hidden;

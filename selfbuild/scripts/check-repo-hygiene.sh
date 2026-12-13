@@ -123,6 +123,52 @@ if [ -n "$H" ]; then
 $(printf '%s\n' "$LEAK" | sed 's/^/      /')"
 fi
 
+# ---------------------------------------------------------------- 7. 隐私正文
+# 这个门禁原来只查二进制、路径和凭据，从没看过**正文里的人称与原话** ——
+# 于是私人称呼词表、机主原话、真实邮箱一路推上了公开仓库。
+#
+# 称呼词表同样不能写进本脚本（写进来就是同一个错，等于把要防的东西贴到门口）。
+# 从仓库外的 JSON 读，和 scan-dist-privacy.py 共用同一份：
+#   $DSH_PRIVACY_NAMES_FILE → 本脚本同目录 privacy-names.local.json → ~/.dsh/privacy-names.json
+# 读不到词表不阻断（别人 clone 也能跑），另外两条结构规则照查。
+NAME_POLICY=""
+for cand in "${DSH_PRIVACY_NAMES_FILE:-}" "$(dirname "$0")/privacy-names.local.json" "$HOME/.dsh/privacy-names.json"; do
+  [ -n "$cand" ] && [ -f "$cand" ] && { NAME_POLICY="$cand"; break; }
+done
+TEXTFILES=$(hits '\.(js|json|yml|yaml|sh|java|md|txt|properties|xml|py|kt)$')
+scan_texts() {
+  # $1 = 正则；输出命中的文件列表
+  printf '%s\n' "$TEXTFILES" | while read -r f; do
+    [ -f "$f" ] || continue
+    grep -lE "$1" "$f" 2>/dev/null
+  done
+}
+if [ -n "$NAME_POLICY" ]; then
+  # 只裸扫 private 组。bounded 组（同时也是常用词根的那些）不能裸词通杀 ——
+  # 「流光溢彩」「流光配色」这类正常 UI 文案会被一起判红，一出包就卡死。
+  # 那组的正确判法是「词表形态/配置默认值里的边界匹配」，在 scan-dist-privacy.py 里。
+  WORDS=$(python3 - "$NAME_POLICY" <<'PY' 2>/dev/null
+import json, sys
+data = json.load(open(sys.argv[1], encoding='utf-8'))
+print('|'.join(data.get('private', [])))
+PY
+)
+  if [ -n "$WORDS" ] && [ -n "$TEXTFILES" ]; then
+    NL=$(scan_texts "$WORDS")
+    [ -n "$NL" ] && add "私人称呼出现在正文里（词表：$NAME_POLICY）：
+$(printf '%s\n' "$NL" | sed 's/^/      /')"
+  fi
+fi
+if [ -n "$TEXTFILES" ]; then
+  # 模式本身用 [话] 断开：否则这行字面也会命中自己，门禁永远红。
+  QT=$(scan_texts '用户原[话]|用户反馈原[话]|用户要求[：:]')
+  [ -n "$QT" ] && add "注释引用了机主原话/人称（只写技术原因，不写谁说的）：
+$(printf '%s\n' "$QT" | sed 's/^/      /')"
+  EM=$(scan_texts '[A-Za-z0-9._%+-]+@(gmail|qq|163|126|outlook|hotmail|yahoo)[.][A-Za-z]{2,}')
+  [ -n "$EM" ] && add "真实邮箱（提交者身份也请用 GitHub noreply 地址）：
+$(printf '%s\n' "$EM" | sed 's/^/      /')"
+fi
+
 # ---------------------------------------------------------------- 结论
 if [ -n "$PROBLEMS" ]; then
   echo "✗ 仓库门禁未通过（检查范围：$WHAT）"
