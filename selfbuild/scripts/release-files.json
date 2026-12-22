@@ -2102,5 +2102,9 @@
   {
     "repo": "plugins/dsh-swipe-back/package.json",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-swipe-back/package.json"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-manifest-matches-overlay.js",
+    "local": "selfbuild/scripts/assert-manifest-matches-overlay.js"
   }
 ]
