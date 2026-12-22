@@ -107,6 +107,8 @@ for f in $FILES; do
   [ -f "$f" ] || continue
   # H12 种子是随包构建资产（单个最大约 6MB），640KB 阈值不适用；仍在 .gitignore 放行内。
   case "$f" in shell-v2/assets/h12-seed/res-*.bin) continue;; esac
+  # 随源构建依赖（语音 JNI/运行时、Shizuku SDK）二进制体积大，但出包必须有。
+  case "$f" in selfbuild/shell-v2-libs/*.jar|selfbuild/shell-v2-libs/native/*/*.so|android-app/libs/*.aar) continue;; esac
   SZ=$(wc -c < "$f" 2>/dev/null || echo 0)
   [ "$SZ" -gt 655360 ] && BIG="$BIG      $f ($((SZ / 1024))KB)
 "

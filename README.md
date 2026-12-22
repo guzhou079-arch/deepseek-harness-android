@@ -117,6 +117,25 @@ payload 打包、权限引导）。在这个底子之上，本版本包含大量
 - `dsh-android-ui` —— 安卓界面适配
 - 背景图补丁、账户 UI 补丁
 
+### 4. 开发者共存版（.dev）
+
+想自己改、自己出包又不想拿发行签名钥匙，可以出共存版（构建链说明见 [`docs/自建环境与出包.md`](docs/自建环境与出包.md)，完整流程在 [`AGENTS.md`](AGENTS.md)）：
+
+```sh
+sh selfbuild/scripts/build-shell-v2.sh --variant dev --payload payload.zip
+```
+
+包名是 `com.deepseek.harness.dev`，应用名带 `Dev`，可以和官方版并排装、互不覆盖；
+默认引擎端口 3086（官方 3080）；不提供官方更新检查。
+签名默认走 `files/keys/pkcs12.keystore`（自建钥匙），也可以换成自己的 key；
+**不要用 `dist.keystore` 签 dev 版**，那会把发行签名带进一个能覆盖安装官方版的包。
+
+数据迁移：`/sdcard/DeepSeekHarness` 是共享存储，两边直接读；
+会话、配置、插件这类应用私有数据，先在官方版里用 `dsh-backup` 技能 `create` 一份，
+装好 dev 版后再在新包里 `restore`。新包是一个新 App，无障碍、通知、存储、Shizuku 这些权限要重新授权。
+
+两版可以同时装在手机上，但**同时后台运行**时虚拟屏的固定端口 8998/8999 和共享的 `/sdcard/DeepSeekHarness` 写目录会互相占用/干扰；要用虚拟屏或不想互相干扰，先把另一版停掉。日常聊天走各自的引擎口，互不影响。
+
 ## 二、来源与许可
 
 ### 1. 安卓壳骨架 — MIT

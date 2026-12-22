@@ -24,6 +24,11 @@
 !shell-v2/assets/rish_shizuku.dex
 !shell-v2/assets/vscreen_shizuku.jar
 
+# ── shell-v2 构建库（语音 JNI + Kotlin 运行时）与 Shizuku SDK，出包必需 ──
+!selfbuild/shell-v2-libs/*.jar
+!selfbuild/shell-v2-libs/native/arm64-v8a/*.so
+!android-app/libs/*.aar
+
 # ── 构建中转区（2298 MB）与产物目录（870 MB）──
 /selfbuild/work/*
 /selfbuild/out/

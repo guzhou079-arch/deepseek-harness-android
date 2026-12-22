@@ -21,3 +21,8 @@ shell-v2/assets/icons/.*\.png
 shell-v2/assets/orca\.png
 shell-v2/res/mipmap-.*/ic_launcher\.png
 shell-v2/assets/vscreen_shizuku\.jar
+
+# shell-v2 构建库（语音 JNI / Kotlin 运行时）与 Shizuku SDK（出包必需，随源码发布）
+selfbuild/shell-v2-libs/.*\.jar
+selfbuild/shell-v2-libs/native/.*\.so
+android-app/libs/.*\.aar

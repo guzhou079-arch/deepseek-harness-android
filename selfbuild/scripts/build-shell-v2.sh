@@ -17,7 +17,7 @@
 # 依赖/约定：
 #   - aapt2: files/toolchain/termux-aapt2/.../bin/aapt2（需配套 LD_LIBRARY_PATH）
 #   - javac/d8: files/work/linux/run.sh（proot, JDK17）+ files/toolchain/{android.jar,d8.jar}
-#   - Shizuku AAR: 复用 v118/android-app/libs（只读）
+#   - Shizuku AAR: 复用 v118/android-app/libs（只读）；公开仓库在 android-app/libs
 #   - payload 默认 selfbuild/work/shell-v2/payload-current.zip（由 t075 从
 #     payload-new 快照 + 当前 overlay 的 doctor.mjs 刷新；可用 --payload 覆盖）
 #   - 打包前自动调用 make-payload-manifest.js：给旧 format payload 补 payload-manifest.json
@@ -40,6 +40,11 @@ NODE=$F/.bin/node
 RUN=$F/work/linux/run.sh
 AAPT2=$F/toolchain/termux-aapt2/root/data/data/com.termux/files/usr/bin/aapt2
 AAPT2_LIB=$F/toolchain/termux-aapt2/root/data/data/com.termux/files/usr/lib
+# install-termux-prefix.sh 把 aapt2 装在 payload/termux-usr；两种位置都认。
+if [ ! -x "$AAPT2" ] && [ -x "$F/payload/termux-usr/bin/aapt2" ]; then
+  AAPT2=$F/payload/termux-usr/bin/aapt2
+  AAPT2_LIB=$F/payload/termux-usr/lib
+fi
 AJ=$F/toolchain/android.jar
 D8JAR=$F/toolchain/d8.jar
 APKSIGNER=$F/toolchain/apksigner.jar
@@ -53,6 +58,8 @@ EXPECT_CERT=${DSH_L2_EXPECT_CERT:-A4:F0:36:29}
 SIGN_EXTRA=${DSH_L2_SIGN_EXTRA:-}
 DIST_MODE=${DSH_L2_DIST:-0}
 LIBS=$R/v118/android-app/libs
+# 公开仓库移除了旧壳 v118/，Shizuku SDK 库改放 android-app/libs/。
+[ -d "$LIBS" ] || LIBS=$R/android-app/libs
 VOICE_LIBS=$SB/shell-v2-libs
 RG=$F/payload/runtime/bin/rg
 export LD_LIBRARY_PATH="$F/payload/runtime/lib:${LD_LIBRARY_PATH:-}"

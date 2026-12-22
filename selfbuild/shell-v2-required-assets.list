@@ -1,0 +1,7 @@
+# shell-v2 L2 候选包必须带的 asset（格式：APK 内条目名|最小字节数）。
+# shell-v2 壳只引用 assets/fallback.html（file:///android_asset/fallback.html）；
+# payload.zip 由 t068 的解包/迁移接手，但本候选包按要求必须带 STORE payload。
+# 旧链的 boot/mobile.css/mobile.js/dshroot_forced.txt 不被 shell-v2 引用，不在此列。
+assets/fallback.html|1000
+assets/orca.png|212365
+assets/payload.zip|1048576

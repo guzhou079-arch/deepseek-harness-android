@@ -24,6 +24,8 @@ function readApkVersion(apk) {
 }
 export function scanOut(dir = OUT) {
   const rows = [];
+  // 公开仓库没有 out/（出包产物不入库）；全新克隆按「没出过包」算，让 --plan 能跑。
+  if (!fs.existsSync(dir)) return rows;
   for (const f of fs.readdirSync(dir)) {
     if (!f.endsWith('.apk')) continue;
     try {
