@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+  <head><script>(()=>{
+const pendingQueue=[]
+window.__ModuleLoader__={
+  mode:"queue",
+  pendingQueue,
+  load(registration){pendingQueue.push(registration)},
+  create(options){
+    if(this.mode!=="queue")throw new Error("client-modules: window.__ModuleLoader__.create called after module-system boot")
+    const index=pendingQueue.findIndex(registration=>registration.id==="@deepseek-ai/dsh-client-modules")
+    const registration=pendingQueue[index]
+    if(registration===undefined)throw new Error("client-modules: HTML did not preload @deepseek-ai/dsh-client-modules/client.js")
+    pendingQueue.splice(index,1)
+    const exports=registration.factory(specifier=>{
+      throw new Error('client-modules: @deepseek-ai/dsh-client-modules/client.js requested external "'+specifier+'" before the module system existed')
+    })
+    if(typeof exports!=="object"||exports===null||typeof exports.createClientModuleSystem!=="function"||typeof exports.apply!=="function"){
+      throw new Error("client-modules: @deepseek-ai/dsh-client-modules/client.js did not export the bootstrap module face")
+    }
+    return exports.createClientModuleSystem(this,{id:registration.id,exports},options)
+  }
+}
+})()</script><script>(function install(originals,config){
+  const staged=config?.staged===true,essential=new Set(config?.essential??[]);
+  const parallelSync=config?.parallelSync===true;
+  const parallelDefer=config?.parallelDefer===true;
+  const coalesceStyles=config?.coalesceStyles===true;
+  const prefetchWait=config?.prefetchWait===true;
+  const preloadWait=config?.preloadWait===true;
+  const yieldBeforeCreates=config?.yieldBeforeCreates===true;
+  const autoConnect=config?.autoConnect===true;
+  const ready=Promise.withResolvers(),listeners=new Set();
+  const sessionReady=Promise.withResolvers();
+  const info={phase:'offline',connected:0,graphSize:0,activated:0,failures:[],transfers:0,deferred:0,blockedWrites:0,
+    total:0,applied:0,remaining:0,fullReady:false,restPhase:staged?'idle':'complete',staged,sessionLive:false,sessionLiveAt:0};
+  if(autoConnect)info.phase='starting';
+  const marks={};
+  let authorized=false,target,fullGraph=null,fullRows=null,restRequested=false,restPromise=null,syncChain=Promise.resolve();
+  let entriesRef=null,originalSync=null,originalReconcile=null,parallelUsed=false,beginStyleBatch=null,endStyleBatch=null;
+  const emit=()=>{for(const notify of listeners)notify()};
+  const set=phase=>{if(info.phase===phase)return;info.phase=phase;emit()};
+  const fetchRaw=window.fetch.bind(window);
+  window.fetch=async(input,init)=>{
+    const u=new URL(input instanceof Request?input.url:input,location.href);
+    const sameOrigin=u.origin===location.origin;
+    if(!authorized&&sameOrigin){
+      if(!['/api/session/list','/api/settings/describe'].includes(u.pathname))throw new DOMException('Offline','NetworkError');
+      info.deferred++;
+      await ready.promise;
+    }
+    const r=await fetchRaw(input,init);
+    if(sameOrigin&&u.pathname==='/api/session/create' && r.ok && target===undefined){
+      const value=(await r.clone().json()).result;
+      if(value?.ok)target=value.value.sessionId;
+    }
+    return r;
+  };
+  const queue=window.__ModuleLoader__,create=queue.create;
+  queue.create=function(options){
+    const system=create.call(this,options),entries=system.entries;
+    entriesRef=entries;
+    originalSync=entries.sync.bind(entries);
+    if(coalesceStyles){
+      const publish=system.publishModules.bind(system);
+      let suppressed=0,pending=false;
+      system.publishModules=()=>{
+        if(suppressed>0){pending=true;return}
+        return publish();
+      };
+      beginStyleBatch=()=>{suppressed++};
+      endStyleBatch=()=>{
+        suppressed--;
+        if(suppressed===0&&pending){pending=false;publish()}
+      };
+    }
+    if(parallelSync){
+      originalReconcile=entries.reconcile.bind(entries);
+      entries.reconcile=async generation=>{
+        if(marks.reconcileAt===void 0)marks.reconcileAt=performance.now();
+        if(parallelUsed||!entries.current(generation))return originalReconcile(generation);
+        const manifest=entries.desired;
+        const wanted=new Set(manifest.plugins.map(row=>row.id));
+        const revs=new Map(manifest.modules.map(row=>[row.id,row.rev]));
+        const missing=manifest.modules.filter(row=>!entries.managed.has(row.id));
+        const existingBad=[...entries.managed.keys()].some(id=>!wanted.has(id)||entries.revisions.get(id)!==revs.get(id));
+        if(!missing.length||existingBad||missing.some(row=>row.isolation?.script))return originalReconcile(generation);
+        parallelUsed=true;
+        info.parallel=true;
+        entries.index.update(manifest,entries.managed.keys());
+        if(preloadWait){
+          marks.preloadStartAt=performance.now();
+          const seen=new Set();
+          let count=0;
+          for(const row of missing){
+            if(!row.url)continue;
+            const href=new URL(row.url,location.href).href;
+            if(seen.has(href))continue;
+            seen.add(href);
+            const link=document.createElement('link');
+            link.rel='preload';link.as='script';link.href=href;link.dataset.h12Preload='1';
+            document.head.append(link);
+            count++;
+          }
+          marks.preloadCount=count;
+        }
+        let prefetched=null;
+        if(prefetchWait){
+          marks.prefetchStartAt=performance.now();
+          prefetched=Promise.allSettled(missing.map(async row=>{
+            await entries.modules.prefetch(row.id);
+            return row;
+          })).then(results=>{
+            marks.prefetchEndAt=performance.now();
+            return results;
+          });
+        }
+        if(parallelDefer&&!info.sessionLive){
+          const waitStart=performance.now();
+          await Promise.race([sessionReady.promise,new Promise(resolve=>setTimeout(resolve,2500))]);
+          marks.sessionWaitMs=Math.ceil(performance.now()-waitStart);
+        }
+        marks.parallelStartAt=performance.now();
+        return parallelReconcile(generation,prefetched);
+      };
+    }
+    entries.sync=graph=>enqueue(graph);
+    return system;
+  };
+  function mapRows(graph){
+    const initial=window.__DSH_BOOT__;
+    if(!authorized || graph.release.version!==initial.release.version || graph.release.commit!==initial.release.commit)throw Error('Mismatched release');
+    return graph.entries.map(row=>{
+      // rev 是 artifactRevision 按文件 stat（mtime/ctime/size）算的，新 payload 一解压就会变，不能拿来判「包变了」；能进到这里说明活动 payload 代的 payloadManifestSha256 已和种子一致，内容相同就沿用种子的 rev/url。
+      // 要覆盖种子里有的全部条目，不只是 originals 那两个打了补丁的模块：只要有一条 rev 对不上，entries.reconcile 就会判 existingBad → 退回官方全量重装，中途 'root' 注册被卸掉，React 渲染抛 renderSlot('root') before any 'root' registration。
+      const own=initial.entries.find(x=>x.id===row.id);
+      if(own===void 0)return row;
+      return {...row,rev:own.rev,url:own.url};
+    });
+  }
+  function graphWithRows(graph,rows){
+    if(!staged||restRequested)return {...graph,entries:rows};
+    const ids=new Set(rows.map(row=>row.id));
+    const batches=graph.batches.map(batch=>({...batch,entries:batch.entries.filter(id=>ids.has(id))})).filter(batch=>batch.entries.length>0);
+    return {...graph,entries:rows,batches};
+  }
+  async function parallelReconcile(generation,prefetched=null){
+    const entries=entriesRef,loader=entries.loader,manifest=entries.desired;
+    if(!loader)throw Error('Module entries have no loader');
+    entries.publish({syncing:true,failures:[]});
+    const failures=[];
+    const missing=manifest.modules.filter(row=>!entries.managed.has(row.id));
+    marks.importStartAt=performance.now();
+    if(beginStyleBatch)beginStyleBatch();
+    let imports;
+    try{
+      if(prefetched)await prefetched;
+      imports=await Promise.allSettled(missing.map(async row=>{
+        await entries.modules.import(row.id,'',{});
+        return row;
+      }));
+    }finally{
+      if(endStyleBatch){
+        const flushStart=performance.now();
+        endStyleBatch();
+        marks.styleFlushMs=Math.ceil(performance.now()-flushStart);
+      }
+    }
+    marks.importEndAt=performance.now();
+    const readyRows=[];
+    imports.forEach((result,index)=>{
+      const row=missing[index];
+      if(result.status==='fulfilled')readyRows.push(row);
+      else failures.push({id:row.id,message:String(result.reason?.message??result.reason)});
+    });
+    if(preloadWait)for(const link of document.querySelectorAll('link[data-h12-preload]'))link.remove();
+    if(yieldBeforeCreates){
+      marks.yieldStartAt=performance.now();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      marks.yieldEndAt=performance.now();
+    }
+    marks.createStartAt=performance.now();
+    const creates=await Promise.allSettled(readyRows.map(async row=>{
+      await entries.create(loader,row.id);
+      entries.revisions.set(row.id,row.rev);
+      return row;
+    }));
+    marks.createEndAt=performance.now();
+    creates.forEach((result,index)=>{
+      const row=readyRows[index];
+      if(result.status==='rejected')failures.push({id:row.id,message:String(result.reason?.message??result.reason)});
+    });
+    await loader.await();
+    for(const [id,entry] of entries.managed){
+      if(failures.some(failure=>failure.id===id))continue;
+      if(entry.fiber?.state===2)continue;
+      try{
+        if(entry.fiber===void 0)throw Error(`client-modules: ${id} import failed (see console)`);
+        await entry.fiber.await();
+        failures.push({id,message:`client-modules: ${id} is waiting for activation`});
+      }catch(error){failures.push({id,message:String(error?.message??error)})}
+    }
+    entries.index.prune([...loader.entries()].map(entry=>entry.options.name));
+    if(entries.current(generation))entries.publish({syncing:false,failures});
+    marks.publishedAt=performance.now();
+  }
+  async function reconcile(graph){
+    if(!entriesRef||!originalSync)throw Error('Module entries are not ready');
+    const rows=mapRows(graph);
+    fullGraph=graph;fullRows=rows;
+    const selected=staged&&!restRequested?rows.filter(row=>essential.has(row.id)):rows;
+    await originalSync(graphWithRows(graph,selected));
+    const failures=entriesRef.state.getSnapshot().failures.map(f=>f.id);
+    info.total=rows.length;
+    info.graphSize=rows.length;
+    info.applied=selected.length;
+    info.failures=failures;
+    info.activated=entriesRef.managed.size-failures.length;
+    info.remaining=Math.max(0,info.total-info.activated);
+    info.fullReady=failures.length===0&&info.activated>=info.total;
+    if(staged){
+      if(!restRequested){
+        if(failures.length)info.restPhase='core-partial';
+        set(failures.length?'partial':'online');
+      }else{
+        info.restPhase=info.fullReady?'complete':'failed';
+        if(!failures.length)set('online');
+        emit();
+      }
+    }else{
+      set(failures.length?'partial':'online');
+    }
+    if(marks.onlineAt===void 0)marks.onlineAt=performance.now();
+  }
+  function enqueue(graph){
+    const run=syncChain.then(()=>reconcile(graph));
+    syncChain=run.catch(()=>{});
+    return run;
+  }
+  window.h12Link={
+    marks,
+    autoConnect,
+    info,staged,ready:ready.promise,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},snapshot:()=>info.phase,
+    restSnapshot:()=>staged?info.restPhase+':'+info.remaining:'',
+    sessionReady:sessionReady.promise,
+    markSessionLive(){
+      if(info.sessionLive)return;
+      info.sessionLive=true;
+      info.sessionLiveAt=performance.now();
+      sessionReady.resolve();
+      emit();
+    },
+    loadRest(){
+      if(!staged)return Promise.resolve(true);
+      if(restPromise)return restPromise;
+      if(!fullGraph){info.restPhase='failed';emit();return Promise.resolve(false)}
+      restRequested=true;
+      info.restPhase='loading';
+      emit();
+      const run=syncChain.then(()=>reconcile(fullGraph));
+      syncChain=run.catch(()=>{});
+      restPromise=run.then(()=>info.fullReady,error=>{
+        info.restPhase='failed';
+        info.restError=String(error?.message??error);
+        emit();
+        return false;
+      });
+      return restPromise;
+    },
+    start(){
+      if(!['offline','failed'].includes(info.phase))return;
+      set('starting');
+      if(typeof window.__h12StartOnly==='function')window.__h12StartOnly('start');
+      else console.error('H12_START_UNAVAILABLE');
+    },
+    fail(){if(!authorized)set('failed')},
+    async verify(){
+      if(info.phase!=='starting')throw Error('No active launch');
+      const r=await fetchRaw('/',{redirect:'error',cache:'no-store'});
+      await r.body?.cancel();
+      return r.status;
+    },
+    async retryFailed(){
+      if(!authorized||!entriesRef||info.phase!=='partial')return false;
+      marks.retryStartAt=performance.now();
+      set('syncing');
+      let error=null;
+      try{await entriesRef.retry()}catch(e){error=e}
+      marks.retryEndAt=performance.now();
+      const failures=entriesRef.state.getSnapshot().failures.map(f=>f.id);
+      info.failures=failures;
+      info.activated=entriesRef.managed.size-failures.length;
+      info.remaining=Math.max(0,info.total-info.activated);
+      info.fullReady=failures.length===0&&info.activated>=info.total;
+      if(error)info.retryError=String(error?.message??error);
+      else delete info.retryError;
+      set(info.fullReady?'online':'partial');
+      emit();
+      return info.fullReady;
+    },
+    release(){
+      if(info.phase!=='starting'||authorized)return;
+      authorized=true;
+      set('syncing');ready.resolve();
+    },
+    accepts:id=>authorized&&id!==undefined&&(target===undefined||id===target)&&info.transfers===0,
+    transferred(){info.transfers++}
+  };
+})({"@deepseek-ai/dsh-client-ui-conversation":"210d2c26dbe7","@deepseek-ai/dsh-api-gateway":"e084359fbab8"},{"staged":false,"essential":[],"parallelSync":true,"parallelDefer":true,"coalesceStyles":true,"prefetchWait":false,"preloadWait":false,"yieldBeforeCreates":false,"autoConnect":true});(function installSidebarHint(){
+  const connectingText='正在连接，会话稍后加载';
+  const emptyText='暂无会话';
+  let timer=null;
+  function phase(){
+    try{return window.h12Link?window.h12Link.info.phase:undefined}catch(e){return undefined}
+  }
+  function apply(connecting){
+    const drawer=document.querySelector('[data-sidebar-drawer]');
+    if(!drawer)return;
+    const want=connecting?connectingText:emptyText;
+    const walker=document.createTreeWalker(drawer,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+      const value=node.nodeValue;
+      if((value===emptyText||value===connectingText)&&value!==want)node.nodeValue=want;
+    }
+  }
+  function boot(){
+    const tick=function(){
+      const p=phase();
+      if(p===undefined)return;
+      const connecting=p==='starting'||p==='syncing';
+      apply(connecting);
+      if(!connecting&&timer!==null){clearInterval(timer);timer=null;}
+    };
+    tick();
+    timer=setInterval(tick,120);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();</script><script>globalThis["__DSH_DIRECTORY_PICKER_BACKEND__"]={"kind":"browse"}</script><script>globalThis["__DSH_REMOTE_ACCESS__"]={"type":"baseline","owner":true}</script><link rel="preload" as="script" href="plugins/??@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-client-hmr/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-responsive/client.js,@deepseek-ai/dsh-client-ui-react/client.js,@deepseek-ai/dsh-client-ui-slots/client.js,@deepseek-ai/dsh-client-ui-primitives/client.js,@deepseek-ai/dsh-client-ui-dockkit/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js&amp;rev=c4d10202ca90"><script src="plugins/??@deepseek-ai/dsh-client-modules/client.js&amp;rev=99eb829950a1"></script><script>globalThis["__DSH_BOOT__"] = {"rev":"7d658a396bcc","release":{"version":"0.3.0-rc.2","commit":"7196f87"},"entries":[{"id":"@deepseek-ai/dsh-typert-registry","url":"plugins/??@deepseek-ai/dsh-typert-registry/client.js&rev=ff1796296b3e","rev":"ff1796296b3e","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-api-gateway","url":"plugins/??@deepseek-ai/dsh-api-gateway/client.js&rev=40f1073a002d","rev":"40f1073a002d","inject":["@deepseek-ai/dsh-typert-registry","@deepseek-ai/dsh-client-connection"],"immediately":true},{"id":"@deepseek-ai/dsh-api-remote-access","url":"plugins/??@deepseek-ai/dsh-api-remote-access/client.js&rev=32fa2946da5f","rev":"32fa2946da5f","inject":["@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-client-ui-renderer"],"external":["@deepseek-ai/dsh-api-gateway/client"]},{"id":"@deepseek-ai/dsh-client-ui-context-menu","url":"plugins/??@deepseek-ai/dsh-client-ui-context-menu/client.js&rev=f2fb84e1b0e4","rev":"f2fb84e1b0e4","inject":["@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-shortcuts"]},{"id":"@deepseek-ai/dsh-api-session-controller","url":"plugins/??@deepseek-ai/dsh-api-session-controller/client.js&rev=bc1c09a74789","rev":"bc1c09a74789","inject":["@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-client-file-upload"],"external":["@deepseek-ai/dsh-api-gateway/client"]},{"id":"@deepseek-ai/dsh-api-workspace-controller","url":"plugins/??@deepseek-ai/dsh-api-workspace-controller/client.js&rev=73696aa3c7e6","rev":"73696aa3c7e6","inject":["@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-client-connection"],"external":["@deepseek-ai/dsh-api-gateway/client"]},{"id":"@deepseek-ai/dsh-client-hmr","url":"plugins/??@deepseek-ai/dsh-client-hmr/client.js&rev=b7cc5be7903a","rev":"b7cc5be7903a","inject":["@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-api-remote-access","@deepseek-ai/dsh-client-modules"],"immediately":true,"external":["@deepseek-ai/dsh-api-gateway/client"]},{"id":"@deepseek-ai/dsh-client-modules","url":"plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=4710fa1f0064","rev":"4710fa1f0064","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-client-connection","url":"plugins/??@deepseek-ai/dsh-client-connection/client.js&rev=62241effdfcd","rev":"62241effdfcd","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-client-file-upload","url":"plugins/??@deepseek-ai/dsh-client-file-upload/client.js&rev=6ef511f58ae0","rev":"6ef511f58ae0","inject":["@deepseek-ai/dsh-api-remotes"],"immediately":true},{"id":"@deepseek-ai/dsh-api-remotes","url":"plugins/??@deepseek-ai/dsh-api-remotes/client.js&rev=0a9b46c43786","rev":"0a9b46c43786","inject":["@deepseek-ai/dsh-api-gateway"],"immediately":true},{"id":"@deepseek-ai/dsh-client-ui-theme","url":"plugins/??@deepseek-ai/dsh-client-ui-theme/client.js&rev=16cfdbc41903","rev":"16cfdbc41903","inject":["@deepseek-ai/dsh-client-connection","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-shortcuts","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-settings","@deepseek-ai/dsh-api-remotes"],"immediately":true},{"id":"@deepseek-ai/dsh-client-locale","url":"plugins/??@deepseek-ai/dsh-client-locale/client.js&rev=2030f7bf3105","rev":"2030f7bf3105","inject":["@deepseek-ai/dsh-client-connection","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-settings","@deepseek-ai/dsh-api-remotes"],"immediately":true},{"id":"@deepseek-ai/dsh-client-shortcuts","url":"plugins/??@deepseek-ai/dsh-client-shortcuts/client.js&rev=b62e37e54111","rev":"b62e37e54111","inject":["@deepseek-ai/dsh-client-locale"]},{"id":"@deepseek-ai/dsh-client-ui-layout","url":"plugins/??@deepseek-ai/dsh-client-ui-layout/client.js&rev=afeb234f9680","rev":"afeb234f9680","inject":["@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-theme","@deepseek-ai/dsh-client-shortcuts"]},{"id":"@deepseek-ai/dsh-client-ui-responsive","url":"plugins/??@deepseek-ai/dsh-client-ui-responsive/client.js&rev=0a7f4b452f84","rev":"0a7f4b452f84","inject":["@deepseek-ai/dsh-client-ui-renderer"]},{"id":"@deepseek-ai/dsh-client-ui-react","url":"plugins/??@deepseek-ai/dsh-client-ui-react/client.js&rev=d3761a08496b","rev":"d3761a08496b","immediately":true},{"id":"@deepseek-ai/dsh-client-ui-slots","url":"plugins/??@deepseek-ai/dsh-client-ui-slots/client.js&rev=a1953cf964a7","rev":"a1953cf964a7","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-client-ui-primitives","url":"plugins/??@deepseek-ai/dsh-client-ui-primitives/client.js&rev=a0bd844ceb17","rev":"a0bd844ceb17","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-client-ui-dockkit","url":"plugins/??@deepseek-ai/dsh-client-ui-dockkit/client.js&rev=df74008555b1","rev":"df74008555b1","inject":[],"immediately":true},{"id":"@deepseek-ai/dsh-client-ui-renderer","url":"plugins/??@deepseek-ai/dsh-client-ui-renderer/client.js&rev=ea9fc0e8a3f3","rev":"ea9fc0e8a3f3","inject":["@deepseek-ai/dsh-client-modules"],"immediately":true},{"id":"@deepseek-ai/dsh-client-ui-session","url":"plugins/??@deepseek-ai/dsh-client-ui-session/client.js&rev=f35da7098c5c","rev":"f35da7098c5c","inject":["@deepseek-ai/dsh-api-remote-access","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-client-ui-renderer"]},{"id":"@deepseek-ai/dsh-client-ui-session-status","url":"plugins/??@deepseek-ai/dsh-client-ui-session-status/client.js&rev=ac234ca82947","rev":"ac234ca82947","inject":["@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-api-remote-access","@deepseek-ai/dsh-api-remotes","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session"],"external":["@deepseek-ai/dsh-api-gateway/client"]},{"id":"@deepseek-ai/dsh-client-resources","url":"plugins/??@deepseek-ai/dsh-client-resources/client.js&rev=193680cfefd8","rev":"193680cfefd8","inject":["@deepseek-ai/dsh-client-ui-renderer"]},{"id":"@deepseek-ai/dsh-client-ui-sidebar","url":"plugins/??@deepseek-ai/dsh-client-ui-sidebar/client.js&rev=3dfe49835d9d","rev":"3dfe49835d9d","inject":["@deepseek-ai/dsh-api-workspace-controller","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-workspace","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-shortcuts"]},{"id":"@deepseek-ai/dsh-client-ui-sidebar-right","url":"plugins/??@deepseek-ai/dsh-client-ui-sidebar-right/client.js&rev=8a7aabc1b0d5","rev":"8a7aabc1b0d5","inject":["@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-client-resources","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-shortcuts","@deepseek-ai/dsh-client-ui-context-menu","@deepseek-ai/dsh-client-ui-responsive"]},{"id":"@deepseek-ai/dsh-client-ui-settings","url":"plugins/??@deepseek-ai/dsh-client-ui-settings/client.js&rev=4f151ea596b3","rev":"4f151ea596b3","inject":["@deepseek-ai/dsh-api-remotes"]},{"id":"@deepseek-ai/dsh-client-ui-conversation","url":"plugins/??@deepseek-ai/dsh-client-ui-conversation/client.js&rev=cf56739f918a","rev":"cf56739f918a","inject":["@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-client-file-upload","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-session-status","@deepseek-ai/dsh-client-ui-settings","@deepseek-ai/dsh-client-ui-workspace","@deepseek-ai/dsh-client-ui-context-menu","@deepseek-ai/dsh-client-ui-responsive"]},{"id":"@deepseek-ai/dsh-client-ui-chat","url":"plugins/??@deepseek-ai/dsh-client-ui-chat/client.js&rev=a4002638f6a2","rev":"a4002638f6a2","inject":["@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-api-workspace-controller","@deepseek-ai/dsh-client-connection","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-input-trigger","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-settings","@deepseek-ai/dsh-client-ui-sidebar-right","@deepseek-ai/dsh-client-ui-workspace","@deepseek-ai/dsh-client-ui-file-drag","@deepseek-ai/dsh-client-ui-context-menu"]},{"id":"@deepseek-ai/dsh-client-ui-brand-official","url":"plugins/??@deepseek-ai/dsh-client-ui-brand-official/client.js&rev=b7ac6bc6936a","rev":"b7ac6bc6936a","inject":["@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-sidebar","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-theme"]},{"id":"@deepseek-ai/dsh-client-ui-file-drag","url":"plugins/??@deepseek-ai/dsh-client-ui-file-drag/client.js&rev=d0d310bc6250","rev":"d0d310bc6250","inject":["@deepseek-ai/dsh-client-ui-layout"]},{"id":"@deepseek-ai/dsh-client-ui-workspace","url":"plugins/??@deepseek-ai/dsh-client-ui-workspace/client.js&rev=91feb997687f","rev":"91feb997687f","inject":["@deepseek-ai/dsh-api-remote-access","@deepseek-ai/dsh-api-remotes","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-api-workspace-controller","@deepseek-ai/dsh-client-connection","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-shortcuts","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-session-status","@deepseek-ai/dsh-client-ui-sidebar","@deepseek-ai/dsh-client-ui-context-menu"]},{"id":"@deepseek-ai/dsh-client-ui-input-trigger","url":"plugins/??@deepseek-ai/dsh-client-ui-input-trigger/client.js&rev=d36fe2b4e60c","rev":"d36fe2b4e60c","inject":["@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-renderer"]}],"batches":[{"phase":"bootstrap","url":"plugins/??@deepseek-ai/dsh-client-modules/client.js&rev=99eb829950a1","rev":"99eb829950a1","entries":["@deepseek-ai/dsh-client-modules"]},{"phase":"application","url":"plugins/??@deepseek-ai/dsh-typert-registry/client.js,@deepseek-ai/dsh-api-gateway/client.js,@deepseek-ai/dsh-api-remote-access/client.js,@deepseek-ai/dsh-client-ui-context-menu/client.js,@deepseek-ai/dsh-api-session-controller/client.js,@deepseek-ai/dsh-api-workspace-controller/client.js,@deepseek-ai/dsh-client-hmr/client.js,@deepseek-ai/dsh-client-connection/client.js,@deepseek-ai/dsh-client-file-upload/client.js,@deepseek-ai/dsh-api-remotes/client.js,@deepseek-ai/dsh-client-ui-theme/client.js,@deepseek-ai/dsh-client-locale/client.js,@deepseek-ai/dsh-client-shortcuts/client.js,@deepseek-ai/dsh-client-ui-layout/client.js,@deepseek-ai/dsh-client-ui-responsive/client.js,@deepseek-ai/dsh-client-ui-react/client.js,@deepseek-ai/dsh-client-ui-slots/client.js,@deepseek-ai/dsh-client-ui-primitives/client.js,@deepseek-ai/dsh-client-ui-dockkit/client.js,@deepseek-ai/dsh-client-ui-renderer/client.js,@deepseek-ai/dsh-client-ui-session/client.js,@deepseek-ai/dsh-client-ui-session-status/client.js,@deepseek-ai/dsh-client-resources/client.js,@deepseek-ai/dsh-client-ui-sidebar/client.js,@deepseek-ai/dsh-client-ui-sidebar-right/client.js,@deepseek-ai/dsh-client-ui-settings/client.js,@deepseek-ai/dsh-client-ui-conversation/client.js,@deepseek-ai/dsh-client-ui-chat/client.js,@deepseek-ai/dsh-client-ui-brand-official/client.js,@deepseek-ai/dsh-client-ui-file-drag/client.js,@deepseek-ai/dsh-client-ui-workspace/client.js,@deepseek-ai/dsh-client-ui-input-trigger/client.js&rev=c4d10202ca90","rev":"c4d10202ca90","entries":["@deepseek-ai/dsh-typert-registry","@deepseek-ai/dsh-api-gateway","@deepseek-ai/dsh-api-remote-access","@deepseek-ai/dsh-client-ui-context-menu","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-api-workspace-controller","@deepseek-ai/dsh-client-hmr","@deepseek-ai/dsh-client-connection","@deepseek-ai/dsh-client-file-upload","@deepseek-ai/dsh-api-remotes","@deepseek-ai/dsh-client-ui-theme","@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-shortcuts","@deepseek-ai/dsh-client-ui-layout","@deepseek-ai/dsh-client-ui-responsive","@deepseek-ai/dsh-client-ui-react","@deepseek-ai/dsh-client-ui-slots","@deepseek-ai/dsh-client-ui-primitives","@deepseek-ai/dsh-client-ui-dockkit","@deepseek-ai/dsh-client-ui-renderer","@deepseek-ai/dsh-client-ui-session","@deepseek-ai/dsh-client-ui-session-status","@deepseek-ai/dsh-client-resources","@deepseek-ai/dsh-client-ui-sidebar","@deepseek-ai/dsh-client-ui-sidebar-right","@deepseek-ai/dsh-client-ui-settings","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-client-ui-chat","@deepseek-ai/dsh-client-ui-brand-official","@deepseek-ai/dsh-client-ui-file-drag","@deepseek-ai/dsh-client-ui-workspace","@deepseek-ai/dsh-client-ui-input-trigger"]}]}</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, maximum-scale=1.0, user-scalable=no, initial-scale=1" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DSH" />
+    <link rel="icon" type="image/svg+xml" href="./favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" media="(prefers-color-scheme: light)" />
+    <title>DeepSeek Harness</title>
+    <script type="module" crossorigin src="./assets/index-DhwETCdw.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B-Ft6Qw2.css">
+      <!-- 本机手机适配层（非上游）：mobile.css 覆盖窄屏布局，?v= 随文件变化 -->
+    <link rel="stylesheet" href="/mobile.css?v=3222f9e25e" />
+      <!-- 首屏骨架（非上游）：服务端下发即带，React 挂载时随 #root 子节点一起被替换。
+         纯内联、零请求、pointer-events:none，只覆盖「HTML 已到 / JS 未执行」这段空窗。 -->
+    <style>
+      .dsh-skel {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: grid;
+        grid-template-columns: 0 minmax(0, 1fr);
+        background: #151517;
+        color-scheme: dark;
+        overflow: hidden;
+        pointer-events: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .dsh-skel__side { display: none; }
+      .dsh-skel__main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .dsh-skel__head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 48px;
+        padding: 0 16px;
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+      .dsh-skel__head i {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.10);
+      }
+      .dsh-skel__head i:first-child { width: 34%; max-width: 168px; }
+      .dsh-skel__head i:last-child { width: 20px; margin-left: auto; }
+      .dsh-skel__thread {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 0;
+        padding: 18px 16px;
+        overflow: hidden;
+      }
+      .dsh-skel__bubble {
+        flex: none;
+        height: 34px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.055);
+      }
+      .dsh-skel__bubble--tall { height: 60px; }
+      .dsh-skel__bubble--me {
+        align-self: flex-end;
+        background: rgba(255, 255, 255, 0.085);
+      }
+      .dsh-skel__composer {
+        flex: none;
+        padding: 8px 12px;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+      .dsh-skel__composer i {
+        display: block;
+        height: 46px;
+        border-radius: 23px;
+        background: rgba(255, 255, 255, 0.07);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      }
+      /* 桌面宽屏（同上游壳侧栏展开态）才对一条侧栏灰条，窄屏即抽屉收起态 */
+      @media (min-width: 900px) {
+        .dsh-skel { grid-template-columns: 248px minmax(0, 1fr); }
+        .dsh-skel__side {
+          display: block;
+          border-right: 1px solid rgba(255, 255, 255, 0.06);
+          background: rgba(255, 255, 255, 0.02);
+        }
+      }
+      /* 浅色主题（body 无 data-ds-dark-theme）反色，避免亮底上闪一块深色 */
+      body:not([data-ds-dark-theme]) .dsh-skel { background: #f5f5f7; color-scheme: light; }
+      body:not([data-ds-dark-theme]) .dsh-skel__bubble,
+      body:not([data-ds-dark-theme]) .dsh-skel__head i { background: rgba(0, 0, 0, 0.07); }
+      body:not([data-ds-dark-theme]) .dsh-skel__bubble--me,
+      body:not([data-ds-dark-theme]) .dsh-skel__composer i { background: rgba(0, 0, 0, 0.05); }
+      body:not([data-ds-dark-theme]) .dsh-skel__side { border-right-color: rgba(0, 0, 0, 0.07); }
+    </style>
+  </head>
+  <body><script>(globalThis.__DSH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script>
+    <div id="root"></div>
+      <div class="dsh-skel" aria-hidden="true"><div class="dsh-skel__side"></div><div class="dsh-skel__main"><div class="dsh-skel__head"><i></i><i></i></div><div class="dsh-skel__thread"><div class="dsh-skel__bubble" style="width:62%"></div><div class="dsh-skel__bubble dsh-skel__bubble--tall" style="width:78%"></div><div class="dsh-skel__bubble dsh-skel__bubble--me" style="width:44%"></div></div><div class="dsh-skel__composer"><i></i></div></div></div>
+
+      <!-- 本机手机适配层（非上游） -->
+    <script src="/mobile.js?v=2fb902e18b"></script>
+  </body>
+</html>

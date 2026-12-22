@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, maximum-scale=1.0, user-scalable=no, initial-scale=1" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DSH" />
+    <link rel="icon" type="image/svg+xml" href="./favicon-dark.svg" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" media="(prefers-color-scheme: light)" />
+    <title>DeepSeek Harness</title>
+    <script type="module" crossorigin src="./assets/index-DhwETCdw.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B-Ft6Qw2.css">
+      <!-- 本机手机适配层（非上游）：mobile.css 覆盖窄屏布局，?v= 随文件变化 -->
+    <link rel="stylesheet" href="/mobile.css?v=3222f9e25e" />
+      <!-- 首屏骨架（非上游）：服务端下发即带，React 挂载时随 #root 子节点一起被替换。
+         纯内联、零请求、pointer-events:none，只覆盖「HTML 已到 / JS 未执行」这段空窗。 -->
+    <style>
+      .dsh-skel {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        display: grid;
+        grid-template-columns: 0 minmax(0, 1fr);
+        background: #151517;
+        color-scheme: dark;
+        overflow: hidden;
+        pointer-events: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .dsh-skel__side { display: none; }
+      .dsh-skel__main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .dsh-skel__head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 48px;
+        padding: 0 16px;
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+      .dsh-skel__head i {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.10);
+      }
+      .dsh-skel__head i:first-child { width: 34%; max-width: 168px; }
+      .dsh-skel__head i:last-child { width: 20px; margin-left: auto; }
+      .dsh-skel__thread {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 0;
+        padding: 18px 16px;
+        overflow: hidden;
+      }
+      .dsh-skel__bubble {
+        flex: none;
+        height: 34px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.055);
+      }
+      .dsh-skel__bubble--tall { height: 60px; }
+      .dsh-skel__bubble--me {
+        align-self: flex-end;
+        background: rgba(255, 255, 255, 0.085);
+      }
+      .dsh-skel__composer {
+        flex: none;
+        padding: 8px 12px;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+      .dsh-skel__composer i {
+        display: block;
+        height: 46px;
+        border-radius: 23px;
+        background: rgba(255, 255, 255, 0.07);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      }
+      /* 桌面宽屏（同上游壳侧栏展开态）才对一条侧栏灰条，窄屏即抽屉收起态 */
+      @media (min-width: 900px) {
+        .dsh-skel { grid-template-columns: 248px minmax(0, 1fr); }
+        .dsh-skel__side {
+          display: block;
+          border-right: 1px solid rgba(255, 255, 255, 0.06);
+          background: rgba(255, 255, 255, 0.02);
+        }
+      }
+      /* 浅色主题（body 无 data-ds-dark-theme）反色，避免亮底上闪一块深色 */
+      body:not([data-ds-dark-theme]) .dsh-skel { background: #f5f5f7; color-scheme: light; }
+      body:not([data-ds-dark-theme]) .dsh-skel__bubble,
+      body:not([data-ds-dark-theme]) .dsh-skel__head i { background: rgba(0, 0, 0, 0.07); }
+      body:not([data-ds-dark-theme]) .dsh-skel__bubble--me,
+      body:not([data-ds-dark-theme]) .dsh-skel__composer i { background: rgba(0, 0, 0, 0.05); }
+      body:not([data-ds-dark-theme]) .dsh-skel__side { border-right-color: rgba(0, 0, 0, 0.07); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+      <div class="dsh-skel" aria-hidden="true"><div class="dsh-skel__side"></div><div class="dsh-skel__main"><div class="dsh-skel__head"><i></i><i></i></div><div class="dsh-skel__thread"><div class="dsh-skel__bubble" style="width:62%"></div><div class="dsh-skel__bubble dsh-skel__bubble--tall" style="width:78%"></div><div class="dsh-skel__bubble dsh-skel__bubble--me" style="width:44%"></div></div><div class="dsh-skel__composer"><i></i></div></div></div>
+
+      <!-- 本机手机适配层（非上游） -->
+    <script src="/mobile.js?v=2fb902e18b"></script>
+  </body>
+</html>

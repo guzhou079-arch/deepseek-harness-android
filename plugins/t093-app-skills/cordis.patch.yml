@@ -1,0 +1,17 @@
+# t093-app-skills —— 应用技能学习与复用（离线原型，默认 dark）
+#
+# 不要直接改运行树；出包源唯一是 selfbuild/build-overlay。
+# 当前原型未接 t091 Runtime，激活前需完成：
+#   1) 把本目录复制到 profile 的 node_modules/t093-app-skills/
+#   2) 在 profile 的 cordis.patch.yml 追加本 insert 段
+#   3) 宿主工具层接入 SkillEngine.run / 确认回调 / 秘密输入提供器
+#   4) 先跑离线测试 node selfbuild/tests/t093-app-skills.test.mjs 与 t093-acceptance.mjs
+# 回滚：本段 enabled 改 false（或删段与插件目录），重启引擎；技能数据在
+#       $DSH_HOME/storages/app-skills/，可单独备份或清理。
+- insert:
+    - id: t093-app-skills
+      name: 't093-app-skills'
+      config:
+        enabled: false
+        storeDir: null
+        policy: {}

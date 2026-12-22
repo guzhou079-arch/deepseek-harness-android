@@ -13,13 +13,14 @@
 #   资源不改 → 不需要 aapt2；payload 是 STORE → 不需要重压缩 2 万个文件。
 #
 # 用法：
+#   sh selfbuild.sh status               # 打印当前全貌（只读，不碰任何产物）
 #   sh selfbuild.sh base                 # 取装机 APK 作为骨架（需可读）
 #   sh selfbuild.sh payload              # 从骨架导出 assets/payload.zip
 #   sh selfbuild.sh patch                # 用 build-overlay/ 覆盖 payload
 #   sh selfbuild.sh pack                 # 骨架 + 新 payload → 未签名 APK
 #   sh selfbuild.sh mark                 # 写 dshroot 标记（内核版本+revision，触发 App 全量解压）
 #   sh selfbuild.sh version              # 版本号从 selfbuild/VERSION 读，code 自动取本机最大 +1
-#   sh selfbuild.sh version 1.21         # 只允许与 VERSION 一致的名字（防飘号）；code 同样自动
+#   sh selfbuild.sh version <名> [code]  # 名必须与 VERSION 一致（防飘号）；code 自动取本机最大 +1
 #   sh selfbuild.sh sign                 # apksigner 签名 → out/
 #   sh selfbuild.sh verify               # 指纹 + payload 一致性 + patch-check
 #   sh selfbuild.sh install              # 经 App 内嵌特权桥 pm install -r
@@ -53,9 +54,18 @@ PAY_NEW=$WORK/payload-new.zip
 UNSIGNED=$WORK/unsigned.apk
 mkdir -p "$WORK" "$OUT"
 
-CMD="$1"; shift 2>/dev/null || true
+# 无参时不能 shift（toybox sh 下 `shift 2>/dev/null || true` 兜不住，脚本会静默 exit 1，
+# 帮助页也就永远打不出来）。用 if 守卫，两种 shell 都稳。
+CMD="${1:-}"
+if [ $# -gt 0 ]; then shift; fi
 
 case "$CMD" in
+status)
+  # 只读的镜子：装机 / 自用底包 / 发行底包 / overlay / VERSION / 最新产物，
+  # 外加壳代差与版本一致性判定。永不修改、永不 exit 1 —— 它是给人看的，
+  # 不是出包链上的闸门（闸门在 payload / verify 里）。
+  "$NODE" "$SB/scripts/status.js" "$@"
+  ;;
 base)
   APK=$(pm path com.deepseek.harness 2>/dev/null | sed -n 's/^package://p' | head -1)
   [ -n "$APK" ] || { echo "✗ 取不到装机 APK 路径（需要 Shizuku/root：pm path）"; exit 1; }
@@ -72,6 +82,17 @@ payload)
   ;;
 patch)
   [ -f "$PAY_OLD" ] || { echo "✗ 先跑 payload"; exit 1; }
+  # 自用补丁完整性门禁：overlay 是唯一出包输入源，而下面这段只判"overlay 里有这个路径"、
+  # 不判"里面是不是我们那份字节"。2026-12-07 实测事故：升 rc.5 时有 21 个文件被上游原版
+  # 覆盖（主题层 CSS 87586→25691、控制台二级页 498526→457874、账号通知 42839→754、
+  # cordis.patch.yml 两条隐私禁用被删），两个包全绿出厂，装上去才发现设置页空了、背景没了。
+  # 这道闸逐文件核 sha256，值一变就在出包这一步停住，不等到装机。
+  "$NODE" "$SB/scripts/assert-overlay-patches-intact.js" || {
+    echo "✗ overlay 自用补丁被改过内容，拒绝继续出包。"
+    echo "  若是内核升级把它盖回了上游原版：从上一份好包或备份里恢复，别刷基线糊过去。"
+    echo "  若是你自己改的（确实应该变）：node scripts/assert-overlay-patches-intact.js --update"
+    exit 1
+  }
   # 2026-10-17：REVISION 改成「本次构建号」，并在 overlay 应用前写入。
   # 原来 payload.zip 里的 dshroot/REVISION 是内核投放日期（20260929…），同内核重出包时
   # 与设备上的值**完全一致** → dshrootRevisionChanged() 恒 false → dshroot 同步根本不跑。
@@ -99,8 +120,23 @@ patch)
   }
   ( cd "$SB/build-overlay" && ovl_find dshroot | sed 's|^dshroot/||' ) > "$WORK/forced-a.txt"
   ( cd "$SB/../v118/dsh-patches/overlay" && ovl_find . | sed 's|^\./||; s|^dshroot/||' ) > "$WORK/forced-b.txt"
-  cat "$WORK/forced-a.txt" "$WORK/forced-b.txt" | sed '/^$/d' | sed 's|^|dshroot/|' | sort -u > "$WORK/dshroot_forced.raw.txt"
-  rm -f "$WORK/forced-a.txt" "$WORK/forced-b.txt"
+  # build-overlay 里与 dshroot 平级的运行时树：payload 内的路径就是 runtime/…，
+  # 上面那步的前缀归一（把第一列统一补成 dshroot/）只对 dshroot 子树成立，
+  # 套到 runtime 上会生成 dshroot/runtime/… 这种 payload 里不存在的名字 —— 设备端
+  # 强刷落空，而 patch 阶段又会照常替换 runtime 下的文件，对账随即报「改了等于没改」。
+  # 这类条目用真实路径原样并入，不参与前缀归一。
+  ( cd "$SB/build-overlay" && ovl_find runtime ) > "$WORK/forced-r.txt"
+  # payload 顶层 bin/（ffmpeg 等可执行文件）同理：真实路径原样并入。
+  if [ -d "$SB/build-overlay/bin" ]; then
+    ( cd "$SB/build-overlay" && ovl_find bin ) > "$WORK/forced-bin.txt"
+  else
+    : > "$WORK/forced-bin.txt"
+  fi
+  { cat "$WORK/forced-a.txt" "$WORK/forced-b.txt" | sed '/^$/d' | sed 's|^|dshroot/|'
+    sed '/^$/d' "$WORK/forced-r.txt"
+    sed '/^$/d' "$WORK/forced-bin.txt"
+  } | sort -u > "$WORK/dshroot_forced.raw.txt"
+  rm -f "$WORK/forced-a.txt" "$WORK/forced-b.txt" "$WORK/forced-r.txt" "$WORK/forced-bin.txt"
   # 2026-11-20：清单落定前先过两道筛，否则它会要求包里根本没有的条目 ——
   #   ① 被瘦身剥掉的开发期文件（.d.ts/.map/test 目录）：patch 阶段不写进 payload，
   #      设备端开机强刷就是刷一条空路径，症状与「补丁没生效」一模一样；
@@ -170,6 +206,11 @@ patch)
   # 不是同一个东西，必然误报「文件与期望不一致」，看起来像打包坏了。
   # 落一份指纹，verify 先比它：一致才继续做字节级检查，不一致就直接说「包是旧快照」。
   "$NODE" "$SB/scripts/overlay-snapshot.js" --overlay "$SB/build-overlay" --write "$WORK/payload-new.zip.overlay.json" || exit 1
+  # 2026-12-14：入口页 ?v= 缓存戳必须等于 mobile.css / mobile.js 的实际 md5。
+  #   以前这条链没有这一步，戳一直是手写的旧值；改了 css 但浏览器的缓存键没变，
+  #   手机上就可能继续吃旧样式 —— 表现成「改了半点没变」，而且文件层面查不出问题。
+  #   脚本按包里文件的实际字节算戳，幂等，已经对就退 0。
+  "$NODE" "$SB/scripts/fix-frontend-cache-token.js" "$PAY_NEW" || exit 1
   ;;
 pack)
   # 用法: pack [--dex <classes.dex>] [--asset <本地文件>:<APK 内条目名>]...
@@ -306,7 +347,12 @@ verify)
   # 注：strip 是 make-dist-apk.sh 里的事；将来若对 dist 包跑 verify，被 strip 摘掉的条目会判「丢了」，
   #     届时按 strip 清单加豁免，别为此放宽这道闸门。
   KB_ARGS="--payload $WORK/payload-check.zip --overlay $SB/build-overlay --keywords $SB/checks.manifest"
-  if [ -f "$BASE" ]; then
+  # 换内核时底包 APK 里装的是整棵旧内核树，「底包 + overlay」永远推不出新树 —— 每一份新
+  # 文档、每一处官方改动都会被判成「包里多出来」。这条判据的期望来源必须换成「换好内核、
+  # 尚未套 overlay」的那份 payload（DSH_PAY_OLD）。
+  if [ "${DSH_KERNEL_SWAP:-0}" = 1 ] && [ -f "$PAY_OLD" ]; then
+    KB_ARGS="$KB_ARGS --base-payload $PAY_OLD"
+  elif [ -f "$BASE" ]; then
     KB_ARGS="$KB_ARGS --base $BASE"
   elif [ -f "$PAY_OLD" ]; then
     KB_ARGS="$KB_ARGS --base-payload $PAY_OLD"
@@ -351,18 +397,19 @@ verify)
   #   开机动画静默消失（Java 读不到就退回原生启动页），上面这些闸门全绿也看不出来。
   echo '— 关键 asset 必须真的在包里 —'
   if [ -f "$SB/required-assets.list" ]; then
-    while IFS='|' read -r AN AMIN; do
-      case "$AN" in ''|'#'*) continue;; esac
-      ASZ=$(unzip -l "$APK" "$AN" 2>/dev/null | awk -v n="$AN" '$4==n {print $1}' | head -1)
-      [ -n "$ASZ" ] || { echo "✗ 包里缺 asset: $AN"; exit 1; }
-      [ "$ASZ" -ge "${AMIN:-1}" ] || { echo "✗ asset 太小: $AN ($ASZ < $AMIN)"; exit 1; }
-      echo "  ✓ $AN ($ASZ B)"
-    done < "$SB/required-assets.list"
+    "$NODE" "$SB/scripts/assert-required-assets.js" "$APK" "$SB/required-assets.list" || exit 1
   fi
+  echo '— forced 覆盖缺口（用户空间名单 vs overlay）—'
+  "$NODE" "$SB/scripts/assert-forced-coverage.js" || exit 1
   echo '— pack 输入 asset 与最终 APK 必须逐字节一致 —'
   "$NODE" "$SB/scripts/release-receipts.mjs" assets-check --apk "$APK" --assets "$WORK/packed-assets.json"
   if [ -f "$WORK/appbuild/out/compile-receipt.json" ]; then
     "$NODE" "$SB/scripts/release-receipts.mjs" compile-check --receipt "$WORK/appbuild/out/compile-receipt.json"
+    RJAVA_PATH=$("$NODE" -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));process.stdout.write(typeof r.rjava==="string"?r.rjava:"")' "$WORK/appbuild/out/compile-receipt.json") || {
+      echo '✗ 读不了编译收据里的 R.java 路径'; exit 1
+    }
+    [ -n "$RJAVA_PATH" ] && [ -f "$RJAVA_PATH" ] || { echo "✗ 编译收据里的 R.java 不存在：${RJAVA_PATH:-（空）}"; exit 1; }
+    "$NODE" "$SB/scripts/assert-rjava-matches-apk.js" "$RJAVA_PATH" "$APK" || exit 1
     "$NODE" "$SB/lib/selfbuild.js" dex-extract "$APK" "$WORK/check-classes.dex"
     cmp "$WORK/check-classes.dex" "$WORK/appbuild/out/classes.dex" || { echo '✗ APK dex 与内容哈希编译产物不同'; exit 1; }
   else echo '✗ 无编译输入收据，无法证明源码与 dex 关联'; exit 1

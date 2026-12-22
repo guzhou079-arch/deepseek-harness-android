@@ -2,9 +2,9 @@
 # ============================================================================
 # 补丁完整性校验（patch-check）
 #
-#   sh patch-check.sh              # 校验「装机副本」（默认）
+#   sh patch-check.sh              # 校验「装机副本」（默认：从 payload/current 解析活跃代）
 #   sh patch-check.sh --apk <apk>  # 校验某个 APK 内的 payload.zip（装机前预检）
-#   sh patch-check.sh --regen      # 故意升级补丁/换内核后，重建 md5 基线
+#   sh patch-check.sh --regen      # 故意升级补丁/换内核后，体检关键字下限（md5 列已退役）
 #
 # 为什么需要它：v1.18~v1.20 换官方基线重建时，dsh-tool-android 的
 # App 内嵌桥补丁被悄悄丢掉（装机副本退回 rish 通道），事后才发现。
@@ -18,11 +18,31 @@
 R="${DSH_PROJECT:-$(cd "$(dirname "$0")/.." && pwd)}"
 SB="$R/selfbuild"
 NODE=/data/user/0/com.deepseek.harness/files/.bin/node
-TARGET=${DSH_PAYLOAD:-/data/user/0/com.deepseek.harness/files/payload}
+PAYLOAD_ROOT=/data/user/0/com.deepseek.harness/files/payload
+TARGET=${DSH_PAYLOAD:-}
 MANIFEST=$SB/checks.manifest
+
+# 默认目标解析：新布局下活跃树在 payload/gen/<current.generation>/dshroot；
+# payload/dshroot 只是切代后残留的旧副本（默认按旧布局验会得到偏多差异，误判活跃树）。
+# DSH_PAYLOAD 显式给出时原样使用（候选树/旧布局校验继续可用）。
+resolve_target() {
+  [ -n "$TARGET" ] && return
+  TARGET="$PAYLOAD_ROOT"
+  current="$PAYLOAD_ROOT/current"
+  if [ -f "$current" ]; then
+    gen=$("$NODE" -e 'try{const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(p.generation||""))}catch(e){}' "$current" 2>/dev/null)
+    if [ -n "$gen" ] && [ -d "$PAYLOAD_ROOT/gen/$gen/dshroot" ]; then
+      TARGET="$PAYLOAD_ROOT/gen/$gen"
+      echo "→ 校验目标：活跃代 $gen（payload/current 解析）" >&2
+      return
+    fi
+  fi
+  echo "⚠ 未解析到 payload/current 指向的活跃代，回退旧布局：$TARGET（新布局下它只是残留旧副本，结果不代表活跃树）" >&2
+}
 
 case "$1" in
   --regen)
+    resolve_target
     "$NODE" "$SB/lib/gen-manifest.js" "$TARGET" "$MANIFEST"
     ;;
   --entries)
@@ -45,6 +65,7 @@ case "$1" in
     exit $RC
     ;;
   *)
+    resolve_target
     "$NODE" "$SB/scripts/assert-manifest-entries-intact.js" || exit $?
     "$NODE" "$SB/lib/selfbuild.js" check "$TARGET" "$MANIFEST" --overlay "$SB/build-overlay"
     ;;

@@ -1,0 +1,57 @@
+--- a/@deepseek-ai/dsh-config-editor/lib/index.js
++++ b/@deepseek-ai/dsh-config-editor/lib/index.js
+@@ -68,6 +68,7 @@
+ 		if (targets.some((row) => row.override === void 0)) {
+ 			for (const row of flatten(composeEntries([...loaded.profile.layers.map((layer) => layer.patches), loaded.profile.patches]))) if (!composed.has(row.id)) composed.set(row.id, row);
+ 		}
++		const h12inheritedCache = new Map();
+ 		return targets.map(({ entry, target, override }) => {
+ 			return {
+ 				entry,
+@@ -74,4 +75,4 @@
+-				inherited: override !== void 0 ? inherited(entry, target) : structuredClone(composed.get(entry.options.id)?.config ?? {}),
++				inherited: override !== void 0 ? inherited(entry, target, h12inheritedCache) : structuredClone(composed.get(entry.options.id)?.config ?? {}),
+ 				override: structuredClone(override?.config ?? {}),
+ 				inserted: inserted.has(entry.options.id)
+ 			};
+@@ -337,7 +338,39 @@
+ 	return Object.hasOwn(patch, "config") && matchesOverride(patch, entry);
+ }
+ /** Compose the write target with the entry's config overrides removed from its layer. */
+-function inherited(entry, target) {
++function inherited(entry, target, h12cache) {
++	if (h12cache !== void 0) {
++		let h12hit = h12cache.get(target.layer);
++		if (h12hit === void 0) {
++			let h12safe = true;
++			for (const h12patch of target.layer) {
++				if (h12patch === null || typeof h12patch !== "object") continue;
++				if (h12patch.insert !== void 0 || h12patch.group !== void 0) { h12safe = false; break; }
++			}
++			let h12rows = null;
++			if (h12safe) {
++				const h12below = flatten(composeEntries(target.below));
++				const h12map = new Map();
++				for (const h12row of h12below) {
++					if (h12map.has(h12row.id)) { h12safe = false; break; }
++					h12map.set(h12row.id, h12row);
++				}
++				if (h12safe) h12rows = h12map;
++			}
++			h12hit = { safe: h12safe, rows: h12rows };
++			h12cache.set(target.layer, h12hit);
++		}
++		if (h12hit.safe) {
++			let h12residual = false;
++			for (const h12patch of target.layer) {
++				if (h12patch === null || typeof h12patch !== "object") continue;
++				if (h12patch.id !== entry.options.id) continue;
++				if (h12patch.insert !== void 0) { h12residual = true; break; }
++				if (Object.hasOwn(h12patch, "config") && !overridesConfig(h12patch, entry)) { h12residual = true; break; }
++			}
++			if (!h12residual) return structuredClone(h12hit.rows.get(entry.options.id)?.config ?? {});
++		}
++	}
+ 	const layer = target.layer.map((patch) => {
+ 		if (!overridesConfig(patch, entry)) return patch;
+ 		const rest = { ...patch };

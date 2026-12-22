@@ -18,8 +18,8 @@ window.__ModuleLoader__.load({
       text: 'var(--dsw-alias-label-primary, inherit)',
       muted: 'var(--dsw-alias-label-secondary, rgba(127,127,127,.9))',
       border: 'var(--dsw-alias-border-l2, rgba(127,127,127,.28))',
-      surface: 'var(--dsw-alias-bg-l1, rgba(127,127,127,.055))',
-      raised: 'var(--dsw-alias-bg-l2, rgba(127,127,127,.12))',
+      surface: 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.055))',
+      raised: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.12))',
       accent: 'var(--dsw-alias-brand-primary, #6275e8)',
       danger: 'var(--dsw-alias-state-error-primary, #d96c72)',
     };

@@ -43,17 +43,30 @@ const FILES_ROOT = process.env.HOME || '/data/user/0/com.deepseek.harness/files'
 const DEFAULT_ROOTS = ['/sdcard', FILES_ROOT]
 
 /**
- * 根内也要挡掉的子树：引擎本体、会话记录、记忆库是引擎内部数据，不是「用户文件」，
+ * 根内也要挡掉的子树：引擎本体、会话记录、记忆库、签名密钥是引擎内部数据，不是「用户文件」，
  * 不该有「打开 / 分享」的入口。$F 整体保留（App 自己产出的东西还要能打开），
  * 只排这几块；记忆库真身在 /sdcard/DeepSeekHarness/memory，一起排。
+ * keys/ 里是发版签名用的 dist.keystore、dist.keystore.pass、pkcs12.keystore，
+ * 落进系统应用或分享面板就等于把签名密钥交出去。
+ * 例外见 ALLOW_SUBTREES（只开聊天附件那一棵）。
  */
 const DENY_SUBTREES = [
   path.join(FILES_ROOT, 'payload'),
+  path.join(FILES_ROOT, 'keys'),
   path.join(FILES_ROOT, 'sessions'),
   path.join(FILES_ROOT, 'memory'),
   path.join(FILES_ROOT, '.claude'),
   path.join(FILES_ROOT, 'life.db'),
   '/sdcard/DeepSeekHarness/memory',
+]
+
+/**
+ * 禁区里的例外：对话附件存在 payload/dshhome/attachments 下，是用户要在预览里
+ * 「打开 / 文件夹 / 分享」的对象，不能因为整棵 payload 属于禁区就连它们一起挡掉。
+ * 只开这一棵子树；payload 其余部分（内核、gen、运行时）照旧禁止。
+ */
+const ALLOW_SUBTREES = [
+  path.join(FILES_ROOT, 'payload', 'dshhome', 'attachments'),
 ]
 
 /**
@@ -136,6 +149,13 @@ export function deniedSubtrees() {
   return uniq(out)
 }
 
+/** 禁区里允许的子树（同样补原样 + realpath；/data/user/0 ↔ /data/data 别名由 bothForms 补齐）。 */
+function allowedExceptionSubtrees() {
+  const out = []
+  for (const tree of ALLOW_SUBTREES) out.push(...bothForms(tree))
+  return uniq(out)
+}
+
 function within(candidate, trees) {
   return trees.some((tree) => {
     // 根是 / 时 tree + path.sep 会拼成 //，永远匹配不上 —— 尾部分隔符已经有了就别再补
@@ -146,7 +166,7 @@ function within(candidate, trees) {
 
 /** 禁区判断：前缀树 + $F 顶层的会话转写文件名。 */
 export function isDenied(candidate) {
-  if (within(candidate, deniedSubtrees())) return true
+  if (within(candidate, deniedSubtrees()) && !within(candidate, allowedExceptionSubtrees())) return true
   if (!SESSION_FILE_RE.test(path.basename(candidate))) return false
   const dir = path.dirname(candidate)
   return bothForms(FILES_ROOT).includes(dir)
@@ -220,6 +240,26 @@ function sendJson(res, code, value) {
 }
 
 /**
+ * 把 App 壳的拒绝翻译成页面看得懂的原因。壳的原始字符串要么太开发向（Unknown bridge route），
+ * 要么只说了限制没说清为什么（只支持共享存储），所以按状态码和文案补一句。
+ */
+function describeBridgeFailure(status, raw) {
+  // 404/405 = 壳上没有 /open 路由（shell-v2 尚未迁这项），不是路径或密钥的问题。
+  if (status === 404 || status === 405) {
+    return '当前 App 壳没有 /open 文件动作路由（HTTP ' + status + '）：壳版本不支持系统打开'
+  }
+  if (status === 401) {
+    return 'App 桥拒绝了本机密钥（HTTP 401）：重启引擎后再试'
+  }
+  // 旧壳只认共享存储；app 私有目录里的附件（如聊天图片）需要壳补私有路径支持。
+  if (/只支持共享存储/.test(raw)) {
+    return '这个文件在 App 私有目录里，系统应用访问不到；当前 App 壳只支持共享存储（/sdcard）下的文件'
+  }
+  if (raw !== '') return raw
+  return 'App 桥返回了无法解析的内容（HTTP ' + status + '）'
+}
+
+/**
  * POST 一次 /open。
  * @param {{path: string, action: string}} payload 页面传来的文件与动作。
  * @param {string} token 本机桥密钥；空串表示拿不到（直接回错误，别白跑一趟）。
@@ -265,11 +305,20 @@ export function forwardOpen(payload, token, opts) {
           } catch {
             /* 非 JSON 一律按"桥答得不对"处理 */
           }
+          const status = response.statusCode
           if (data !== null && typeof data === 'object') {
-            finish(data.ok === true ? { ok: true } : { ok: false, error: String(data.error || 'App 桥拒绝了这次打开') })
+            if (data.ok === true) {
+              // action / fallback 是壳的可选细节：reveal 失败时壳可能退回直接打开文件。
+              const result = { ok: true }
+              if (typeof data.action === 'string') result.action = data.action
+              if (data.fallback === true) result.fallback = true
+              finish(result)
+              return
+            }
+            finish({ ok: false, error: describeBridgeFailure(status, String(data.error || 'App 桥拒绝了这次打开')) })
             return
           }
-          finish({ ok: false, error: 'App 桥返回了无法解析的内容（HTTP ' + response.statusCode + '）' })
+          finish({ ok: false, error: describeBridgeFailure(status, '') })
         })
       },
     )
@@ -347,7 +396,7 @@ function admitted(ctx, req, res) {
 }
 
 export function apply(ctx) {
-  ctx.inject(['webServer'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
     webCtx.effect(
       () =>
         webCtx.webServer.register({

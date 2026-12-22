@@ -8,11 +8,6 @@ F=/data/user/0/com.deepseek.harness/files
 NODE="$F/.bin/node"
 export LD_LIBRARY_PATH="$F/payload/runtime/lib:${LD_LIBRARY_PATH:-}"
 export DSH_PROJECT="$R"
-# 发行底包只认 lib/base-apk.js 的 PINNED_DIST 一处声明（路径 + sha256 一起钉）。
-# 以前这里另写了一份 base-current-175.apk，换底包时两边不同步，构建直接死在「底包不存在」。
-BASE="$("$NODE" "$SB/lib/base-apk.js" --dist --path)"
-DEX="$SB/work/appbuild/out/classes.dex"
-COMPILE="$SB/work/appbuild/out/compile-receipt.json"
 ARTIFACT=""
 BASELINE=""
 CLONE="${DSH_VERIFY_DIR:-$F/_verify}/ws-GitHub"
@@ -23,6 +18,8 @@ if [ -z "$V" ] && [ -z "$C" ]; then
   PLAN=$("$NODE" "$SB/scripts/version-check.js" --current) || exit 1
   V=$(echo "$PLAN" | sed -n 's/^name=//p'); C=$(echo "$PLAN" | sed -n 's/^code=//p')
 fi
+# 对外发布别名（例如 2.1）优先；内部自用版本仍由 make-dist 从 VERSION 推导。
+if [ -n "${DSH_DIST_VERSION_NAME:-}" ]; then V="$DSH_DIST_VERSION_NAME"; fi
 CMD="${1:-}"; [ $# -eq 0 ] || shift
 GO=0; WRITE=0; TITLE=""; TAG="${DSH_PREVIOUS_TAG:-}"; PREVIOUS=""
 while [ $# -gt 0 ]; do
@@ -52,10 +49,27 @@ previous() {
 }
 preflight() {
   target
-  [ -f "$BASE" ] || die 'Missing base-current-175.apk'
-  [ -z "${DSH_BASE:-}" ] || [ "$(realpath "$DSH_BASE")" = "$(realpath "$BASE")" ] || die 'Only base-current-175.apk is allowed'
-  "$NODE" "$SB/scripts/release-receipts.mjs" compile-check --receipt "$COMPILE" --dex "$DEX"
-  echo '✓ Compilation input hashes and DEX match; source/clone equality and DEX strings are not compilation evidence.'
+  # dist 构建已迁到 shell-v2/make-dist（完整源码 + payload + dist.keystore），不再依赖 v118 底包/
+  # appbuild dex/旧 compile-check；预检把版本、shell 源、dist 钥匙与 make-dist 计划先对一遍。
+  "$NODE" "$SB/scripts/version-check.js" --dist --name "$([ -n "${DSH_DIST_VERSION_NAME:-}" ] && echo "$DSH_DIST_VERSION_NAME" || echo "$V")" --code "$C" >/dev/null 2>&1 || {
+    # 对外别名（如 2.1）不是 VERSION 里的名字：改由 make-dist 用自用版本校验，这里只确认自用版本已出包。
+    SELF_PLAN=$("$NODE" "$SB/scripts/version-check.js" --current) || die 'Cannot derive self-use version'
+    SELF_V=$(echo "$SELF_PLAN" | sed -n 's/^name=//p'); SELF_C=$(echo "$SELF_PLAN" | sed -n 's/^code=//p')
+    "$NODE" "$SB/scripts/version-check.js" --dist --name "$SELF_V" --code "$SELF_C" >/dev/null || die 'Self-use version/code is not a released base for dist'
+    [ "$C" = "$SELF_C" ] || die "Dist versionCode must reuse self-use $SELF_V($SELF_C)"
+  }
+  [ -s "$F/keys/dist.keystore" ] && [ -s "$F/keys/dist.keystore.pass" ] || die 'Distribution key/passfile must already exist'
+  if [ -n "${DSH_DIST_SHELL_SRC:-}" ]; then
+    [ -d "$DSH_DIST_SHELL_SRC/src" ] && [ -d "$DSH_DIST_SHELL_SRC/res" ] && [ -d "$DSH_DIST_SHELL_SRC/assets" ] && [ -f "$DSH_DIST_SHELL_SRC/AndroidManifest.xml" ] \
+      || die "DSH_DIST_SHELL_SRC is not a shell-v2 source/snapshot: $DSH_DIST_SHELL_SRC"
+  else
+    echo '  ! DSH_DIST_SHELL_SRC 未设置：make-dist 会按 live shell-v2 冻结快照构建（要复现 2.1.67 基线请显式指向它的快照）'
+  fi
+  DIST_PLAN=$(DSH_DIST_VERSION="$V" DSH_DIST_CODE="$C" DSH_DIST_VERSION_NAME="${DSH_DIST_VERSION_NAME:-}" sh "$SB/scripts/make-dist-apk.sh" --print-plan 2>&1) || {
+    echo "$DIST_PLAN" >&2; die 'make-dist --print-plan failed';
+  }
+  echo "$DIST_PLAN" | tail -n 5
+  echo '✓ dist preflight: shell-v2/make-dist path ready（payload / dist key / self-use version / 对外版本名）'
 }
 baseline() {
   previous
@@ -67,7 +81,9 @@ baseline() {
 }
 build() {
   preflight
-  DSH_BASE="$BASE" DSH_ARTIFACT_RECEIPT="$ARTIFACT" sh "$SB/scripts/make-dist-apk.sh"
+  # make-dist 自己会净化 payload、构建 shell-v2、写 compile/artifact 收据并跑 gate.sh；这里只透传版本与收据目标。
+  DSH_DIST_VERSION="$V" DSH_DIST_CODE="$C" DSH_DIST_VERSION_NAME="${DSH_DIST_VERSION_NAME:-$V}" \
+    DSH_ARTIFACT_RECEIPT="$ARTIFACT" sh "$SB/scripts/make-dist-apk.sh"
   "$NODE" "$SB/scripts/release-receipts.mjs" artifact-check --receipt "$ARTIFACT"
   "$NODE" "$SB/scripts/release-receipts.mjs" artifact-path --receipt "$ARTIFACT"
 }

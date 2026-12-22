@@ -1,0 +1,75 @@
+--- a/@deepseek-ai/dsh-experimental-tool-agent-team/lib/index.js
++++ b/@deepseek-ai/dsh-experimental-tool-agent-team/lib/index.js
+@@ -1,6 +1,8 @@
+ import z from "@deepseek-ai/schemastery";
+ import { TeamTaskId } from "@deepseek-ai/dsh-experimental-agent-team";
+ import { defineTool } from "@deepseek-ai/dsh-tools";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
+ //#region lib/types/index.js
+ /** Scoped model-facing tools for the opt-in Agent Teams runtime. */
+ /** Cordis plugin name. */
+@@ -18,6 +20,36 @@
+ 	freshProvider: z.string().default("spawn"),
+ 	forkProvider: z.string().default("fork")
+ });
++/**
++* Resolve one role from the local role table into child `AgentOptions`
++* overrides so a teammate can run on the model routed to that role.
++* @param role - role id from `<DSH_HOME>/model-roles.json`.
++* @returns provider, model, and optional reasoning-effort overrides.
++*/
++function roleChildAgentOptions(role) {
++	const home = process.env.DSH_HOME?.trim();
++	if (home === void 0 || home === "") throw new Error("role dispatch requires DSH_HOME to locate the role table");
++	const file = join(home, "model-roles.json");
++	let parsed;
++	try {
++		parsed = JSON.parse(readFileSync(file, "utf8"));
++	} catch (error) {
++		throw new Error(`cannot read the role table at ${file}: ${error instanceof Error ? error.message : String(error)}`);
++	}
++	if (!Array.isArray(parsed)) throw new Error(`invalid role table at ${file}: expected a top-level array of roles`);
++	const rows = parsed;
++	const row = rows.find((candidate) => candidate?.id === role);
++	if (row === void 0) throw new Error(`role "${role}" is not in the role table (known: ${rows.map((candidate) => candidate?.id).filter((id) => typeof id === "string").join(", ")})`);
++	const provider = typeof row.provider === "string" ? row.provider.trim() : "";
++	const model = typeof row.model === "string" ? row.model.trim() : "";
++	if (provider === "" || model === "") throw new Error(`role "${role}" is missing its provider or model`);
++	const effort = typeof row.effort === "string" ? row.effort.trim() : "";
++	return {
++		provider,
++		model,
++		...effort === "" ? {} : { reasoningEffort: effort }
++	};
++}
+ /** Model-facing collaboration guidance shared by Lead and teammates. */
+ function teamPolicy(interrupt) {
+ 	return `Agent Teams is available in this session
+@@ -270,6 +302,10 @@
+ 					type: "string",
+ 					enum: ["fresh", "fork"],
+ 					description: "fresh starts without Lead history; fork inherits completed Lead turns. Defaults to fresh."
++				},
++				role: {
++					type: "string",
++					description: "Optional role id from the local role table (e.g. plan, frontend, backend, test, docs, ds, cheap); the teammate then runs on that role's provider, model, and reasoning effort instead of inheriting the Lead's route."
+ 				}
+ 			},
+ 			output: jsonOutput(SPAWN_VALUE_SCHEMA),
+@@ -276,6 +312,7 @@
+ 			async execute(args, exec) {
+ 				const agent = callingAgent(exec.agent, "spawn_teammate");
+ 				const context = args.context ?? "fresh";
++				const agentOptions = args.role === void 0 ? void 0 : roleChildAgentOptions(args.role);
+ 				return { member: modelMember((await ctx.agentTeams.spawnTeammate(agent, {
+ 					name: args.name,
+ 					description: args.description,
+@@ -285,6 +322,7 @@
+ 					}],
+ 					context,
+ 					provider: context === "fork" ? config.forkProvider : config.freshProvider,
++					...agentOptions === void 0 ? {} : { agentOptions },
+ 					signal: exec.signal
+ 				})).member) };
+ 			}

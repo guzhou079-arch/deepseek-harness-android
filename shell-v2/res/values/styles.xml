@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 不隐藏状态栏：旧壳踩过 Theme.Black.NoTitleBar.Fullscreen 在 ColorOS 上把窗口整体下移的坑。
+         状态栏/导航栏底色由 ShellActivity 按页面底色动态设置。 -->
+    <style name="AppTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">#101010</item>
+    </style>
+
+    <!-- 引导页自己的窗口底色：跟随系统深浅色取深湾底，避免冷启动瞬间闪出旧壳的 #101010；
+         白天用浅底，否则浅色模式下会先闪一下深蓝。 -->
+    <style name="OnboardingTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/onboarding_window_bg</item>
+    </style>
+
+    <!-- 底部动作面板的进出场：整块上滑/下滑，而不是系统对话框的缩放淡入。 -->
+    <style name="DshSheetDialogAnimation">
+        <item name="android:windowEnterAnimation">@anim/attach_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/attach_sheet_out</item>
+    </style>
+</resources>

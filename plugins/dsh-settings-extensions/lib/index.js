@@ -221,7 +221,7 @@ async function markAlive() {
 export function apply(ctx) {
   replayState(ctx.logger).catch(() => { /* 重放失败不拖垮引擎 */ });
   markAlive().catch(() => { /* 标记失败不影响功能 */ });
-  ctx.inject(['webServer'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: '/settings-ext',

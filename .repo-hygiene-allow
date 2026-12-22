@@ -15,3 +15,9 @@ patches/bg-patch/dsh-bg\.svg
 
 # 安卓资源（图标等，本项目原创）
 android-app/res/.*\.(xml|png|webp)
+
+# shell-v2（2.1 新壳）导出素材（自绘图标 / 桌宠 / 启动图标 / 随壳二进制）
+shell-v2/assets/icons/.*\.png
+shell-v2/assets/orca\.png
+shell-v2/res/mipmap-.*/ic_launcher\.png
+shell-v2/assets/vscreen_shizuku\.jar

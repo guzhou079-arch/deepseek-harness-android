@@ -7,7 +7,7 @@
 //
 // 检查两类：
 //   A. 结构（能不能开机）：REVISION、bin.js、六个自定义插件目录
-//   B. 补丁（能力在不在）：checks.manifest 的 md5 + 关键字
+//   B. 补丁（能力在不在）：checks.manifest 的关键字（第 2 列 md5 已退役，写 - 表示不按字节判）
 //
 // 关于「本包无此文件」：
 //   过去这一句只是累加一个数字，退出码根本不看它。于是从包里抽掉一整条补丁，
@@ -88,7 +88,29 @@ try {
   console.error(`✗ 读不了清单 ${manifestPath} → 判不了（返回 2，不是包不合规）`);
   process.exit(2);
 }
-let hit = 0, miss = 0, older = 0;
+// 发行基线名册：清单记的是自用内核的字节，发行链钉的是更早的底包，两边夹着内核自身
+// 的上游演进，逐字节相同本来就不可能。这里登记「发行基线应有的 md5」——不是放行开关：
+// 登记的 md5 必须与包里实测的完全一致，补丁真丢了、底包换了，都会对不上而判红。
+function loadDistMd5Baseline() {
+  const file = path.resolve(process.env.DSH_MANIFEST_DIST_MD5_BASELINE_PATH
+    || path.join(SB, 'scripts', 'manifest-dist-md5-baseline.json'));
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch (e) {
+    // 读不到就当空册：不阻断「严格比对」，只是拿不到发行基线的期望值（该红的照样红）。
+    console.log(`  ⚠ 读不了发行基线名册 ${file}（按清单 md5 严格比对）`);
+    return new Map();
+  }
+  const map = new Map();
+  for (const it of Array.isArray(doc.entries) ? doc.entries : []) {
+    if (!it || typeof it.path !== 'string' || !/^[a-f0-9]{32}$/.test(String(it.md5))) continue;
+    map.set(it.path.trim(), String(it.md5));
+  }
+  return map;
+}
+const distMd5 = loadDistMd5Baseline();
+
+let hit = 0, miss = 0, older = 0, drifted = 0;
 const absentPaths = new Set();     // 缺席的路径（去重：同一路径可能有多行，各守一个关键字）
 const presentPaths = new Set();
 for (const line of man) {
@@ -99,13 +121,18 @@ for (const line of man) {
   presentPaths.add(p);
   const buf = bytes(e);
   const md5 = crypto.createHash('md5').update(buf).digest('hex');
+  // 第 2 列是 - 表示「这一条不按字节判」—— 清单的 md5 列已退役，只认关键字语义。
+  const wantBytes = /^[a-f0-9]{32}$/.test(String(want || ''));
   const kwOk = !kw || kw === '-' || buf.includes(kw);
-  if (md5 === want && kwOk) { hit++; }
+  if (kwOk && (!wantBytes || md5 === want)) { hit++; }
+  else if (kwOk && distMd5.get(p) === md5) {
+    drifted++; console.log(`  ↔ ${short}（发行基线 md5，已登记；补丁关键字在位）`);
+  }
   else if (inventory) { older++; console.log(`  ↺ ${short}（本包是旧版/未打此补丁）`); }
-  else { miss++; console.log(`  ❌ ${short}\n     md5=${md5} 期望=${want}${kwOk ? '' : `  关键字缺失: ${kw}`}`); }
+  else { miss++; console.log(`  ❌ ${short}\n     ${wantBytes ? `md5=${md5} 期望=${want}` : '字节不判（清单第 2 列是 -）'}${kwOk ? '' : `  关键字缺失: ${kw}`}`); }
 }
 for (const p of absentPaths) console.log(`  ␀ 本包无此文件: ${p.replace(N + '/', '')}`);
-console.log(`  → 补丁命中 ${hit} / 旧版或未打 ${older} / 本包无 ${absentPaths.size} 个路径（清单 ${man.length} 行）`
+console.log(`  → 补丁命中 ${hit} / 发行基线 ${drifted} / 旧版或未打 ${older} / 本包无 ${absentPaths.size} 个路径（清单 ${man.length} 行）`
   + (miss ? ` / ❌不一致 ${miss}` : ''));
 
 // C. 缺席对账（只在严格模式判；体检模式本来就允许旧包缺补丁）

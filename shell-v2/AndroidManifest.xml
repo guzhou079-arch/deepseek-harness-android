@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shell-v2 新壳骨架（t066 draft）。包名沿用 com.deepseek.harness 以保证覆盖安装/数据延续；
+     versionCode/versionName 由 aapt2 link 的 version-code/version-name 参数注入（t059），此处不写死。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.deepseek.harness">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- t070 平台桥：通知读取/剪贴板/悬浮窗/语音/NFC/设置/使用时长/存储 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- WebView getUserMedia 的录音设备选择还要求此普通权限，缺了 Chromium 报 Could not start audio source -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- 语音唤醒提示的触觉反馈（普通权限，不弹授权框） -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 直接请求忽略电池优化：没有它只能跳系统电池优化列表，请求页会被系统拒绝 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- Shizuku 授权：env SHIZUKU_AVAILABLE 与后续系统桥的特权通道都依赖它 -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+
+    <!-- CUA P0：按 launcher intent 查询已安装可启动应用（label/包名/图标/签名）。
+         Android 11+ 的包可见性默认只露与本应用有交互的包，不声明 queries 时
+         queryIntentActivities 会被过滤成空/极少；这里只放 launcher intent，不申请 QUERY_ALL_PACKAGES。 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true">
+
+        <meta-data
+            android:name="moe.shizuku.client.V3_SUPPORT"
+            android:value="true" />
+
+        <!-- Shizuku binder 入口（PrivilegeStatus 与后续平台桥用） -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="com.deepseek.harness.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- /open 文件动作的只读内容提供者：exported=false + 逐次 URI 授权，
+             只把本次交给系统应用的那一个文件开放出去（共享存储与 App 私有工作区同一入口）。 -->
+        <provider
+            android:name=".platform.OpenFileProvider"
+            android:authorities="com.deepseek.harness.openfile"
+            android:enabled="true"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- 旧壳文件/日志分享 URI 的兼容入口：新壳分享已统一走 OpenFileProvider，
+             但历史会话里可能还留着 content://...logshare/... 链接，按旧 authority 只读提供。 -->
+        <provider
+            android:name=".platform.LogShareProvider"
+            android:authorities="com.deepseek.harness.logshare"
+            android:enabled="true"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- 主窗口。singleTask 的原因见 v118 Manifest 注释：分享/通知另起实例会把正在跑的引擎
+             当孤儿重拉、换 token，老页面立刻 401。这里保持不变。 -->
+        <activity
+            android:name=".web.ShellActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="fullUser"
+            android:theme="@style/AppTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- 原生设置页（引擎端口 / 版本与内核信息）。只经壳的 dshshell 桥在受信文档里打开。 -->
+        <activity
+            android:name=".web.SettingsActivity"
+            android:exported="false"
+            android:label="设置"
+            android:theme="@style/AppTheme" />
+
+        <!-- App 内配置文档编辑器：设置页「打开配置文件」经 /open-file 转过来。只由壳内部启动。 -->
+        <activity
+            android:name=".web.ConfigEditorActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:label="配置文件"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 首次安装的权限引导。只从 ShellActivity / SettingsActivity 内部启动，不导出。 -->
+        <activity
+            android:name=".web.OnboardingActivity"
+            android:exported="false"
+            android:label="权限引导"
+            android:theme="@style/OnboardingTheme" />
+
+        <!-- 引擎守护 + 系统桥宿主。API34+ 用 specialUse，部分 ROM/校验失败时运行期退化 dataSync
+             （见 CoreService.enterForeground）。 -->
+        <service
+            android:name=".app.CoreService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|dataSync">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local AI engine supervisor and localhost device bridge" />
+        </service>
+
+        <!-- 通知读取（t070）：独立于无障碍的 NotificationListenerService，只需「通知使用权」 -->
+        <service
+            android:name=".platform.NotifyListenerService"
+            android:exported="true"
+            android:label="@string/notify_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 定时任务到点入口（t070）：只处理本 App 登记的 PendingIntent，不对外 -->
+        <receiver
+            android:name=".platform.AlarmReceiver"
+            android:exported="false" />
+
+        <!-- 无障碍屏幕助手（t070）：读屏/点按/输入/手势/截图；用户需在系统设置手动开启 -->
+        <service
+            android:name=".platform.AccessibilityService"
+            android:exported="false"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+
+        <!-- 悬浮球（t070）：精简服务，前台类型 specialUse（旧壳用 microphone 保活是错配） -->
+        <service
+            android:name=".platform.OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating status ball for local AI engine" />
+        </service>
+
+        <!-- 定时/开机唤醒：只负责把 CoreService 拉起并 ensureRunning，不自己起引擎。
+             exported=false：外部 App 不能发自定义 WAKE_TASK 拉起引擎；BOOT_COMPLETED 由系统投递，
+             非导出 receiver 仍能收到系统广播。自定义动作只留同应用内显式调用，不再出现在 intent-filter。 -->
+        <receiver
+            android:name=".schedule.WakeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

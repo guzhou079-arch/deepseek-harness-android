@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeepSeek Harness</string>
+    <string name="engine_channel">引擎保活</string>
+    <string name="engine_notification_title">DeepSeek Harness 正在运行</string>
+    <string name="engine_notification_text">AI 引擎与本地桥保活中，后台任务持续执行</string>
+    <string name="notify_listener_label">DeepSeek Harness 通知读取</string>
+    <string name="accessibility_service_label">DeepSeek Harness 屏幕助手</string>
+    <string name="accessibility_service_description">供 DeepSeek Harness 的 AI 读取屏幕节点、点按/滑动/输入与截图（需用户手动开启；可随时在系统设置关闭）</string>
+</resources>

@@ -1,0 +1,27 @@
+{
+  "name": "dsh-cua-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Android Computer Use provider (P0 read-only): in-process NativeChannel → shell-v2 /cua/* HTTP bridge; dark by default.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/channel.js",
+    "lib/bridge.js",
+    "lib/methods.js",
+    "lib/guidance.js",
+    "verify.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.2 <0.4.0"
+  },
+  "scripts": {
+    "verify": "node verify.mjs"
+  }
+}

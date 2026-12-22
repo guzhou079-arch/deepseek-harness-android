@@ -129,7 +129,7 @@ function buildPersona() {
 
 export function apply(ctx) {
   // ① 页面与接口
-  ctx.inject(['webServer'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: PREFIX,

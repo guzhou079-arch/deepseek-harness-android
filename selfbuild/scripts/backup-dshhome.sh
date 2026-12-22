@@ -51,6 +51,22 @@ case "$1" in
       echo "✗ 还原失败：tar 未能完整解压 $SRC" >&2
       exit 1
     fi
+    # 从 /sdcard 拷贝/还原会把 media_rw 属主与 s0（少了 categories）的 label 带进来，
+    # 引擎随后 EACCES；还原入口自己收口，用户不用再手工 chown/chcon。
+    FIX_PATHS=""
+    for p in payload/dshhome keys .pip bin .local; do
+      [ -e "$F/$p" ] && FIX_PATHS="$FIX_PATHS $F/$p"
+    done
+    FIX_SH="$(dirname "$0")/fix-appdata-perms.sh"
+    if [ -n "$FIX_PATHS" ] && [ -f "$FIX_SH" ]; then
+      # shellcheck disable=SC2086  # 路径都是 app 私有目录，不含空格
+      if ! sh "$FIX_SH" $FIX_PATHS; then
+        echo "✗ 还原后属主/SELinux 上下文修复失败，先别启动 App（会 EACCES）" >&2
+        exit 1
+      fi
+    elif [ -n "$FIX_PATHS" ]; then
+      echo "⚠ 缺少 $FIX_SH，未修复还原后的属主/SELinux 上下文" >&2
+    fi
     echo "✓ 已还原到 $F（dshhome/keys/.pip/bin 覆盖回去；重启 App 生效）"
     exit 0
     ;;

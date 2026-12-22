@@ -1,0 +1,20 @@
+{
+  "name": "dsh-swipe-back",
+  "version": "0.2.0",
+  "description": "DSH Web 客户端：会话行内部右滑切换置顶、左滑归档；系统边缘返回保持原生。",
+  "keywords": ["dsh", "dsh-plugin", "gesture", "swipe", "navigation"],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": { "default": "./lib/index.js" },
+    "./client": { "default": "./lib/client.js" },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "inject": ["locale"], "platform": "web" }
+  },
+  "files": ["lib", "cordis.patch.yml"],
+  "license": "MIT"
+}

@@ -1,0 +1,31 @@
+--- a/@deepseek-ai/dsh-workspace/lib/index.js
++++ b/@deepseek-ai/dsh-workspace/lib/index.js
+@@ -384,11 +384,23 @@
+ 		this.state = domain.global.get();
+ 		await this.recoverPendingMutation();
+ 		this.validateStoredState(this.state);
+-		if (!this.state.initialized) {
+-			const headers = await this.listStoredHeaders();
+-			await this.replaceHeaderIndex(headers);
+-			await this.bootstrap(headers);
+-		} else if (this.table.size > 0) await this.replaceHeaderIndex(await this.listStoredHeaders());
++		/* DSH_PATCH_list_degrade: one unreadable session log must not kill the whole registry.
++		   A dead registry leaves workspaceRegistry absent, so the workspace controller and the
++		   directory picker stay pending — an empty picker with every control greyed out, for a
++		   single corrupt session. Degrade to an unindexed start instead: the service lives, the
++		   unreadable session simply does not appear, and the next start rebuilds the index. */
++		let headers;
++		try {
++			headers = await this.listStoredHeaders();
++		} catch (error) {
++			this.ctx.logger.warn(`workspace: stored session listing failed, starting without a session index: ${String(error)}`);
++		}
++		if (headers !== void 0) {
++			if (!this.state.initialized) {
++				await this.replaceHeaderIndex(headers);
++				await this.bootstrap(headers);
++			} else if (this.table.size > 0) await this.replaceHeaderIndex(headers);
++		}
+ 		await this.indexLiveSessions();
+ 		this.validateStoredState(this.requireState());
+ 		this.rebuildEntities();

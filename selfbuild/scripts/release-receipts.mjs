@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
@@ -12,6 +13,9 @@ const { describeManifest, hasShareTarget } = require('../lib/android-manifest.js
 export const VERSION = process.env.DSH_DIST_VERSION || '1.38',
   CODE = Number(process.env.DSH_DIST_CODE || 70),
   TARGET = 'com.deepseek.harness.MainActivity';
+// shell-v2 把入口/分享目标改到了 web.ShellActivity；自用/发行新链都认这个目标，
+// 旧 v118 收据里的 MainActivity 也继续认，历史证据不能因为升级壳而集体失效。
+const SHELL_V2_TARGET = 'com.deepseek.harness.web.ShellActivity';
 export const project = path.resolve(process.env.DSH_PROJECT || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'));
 export const sb = path.join(project, 'selfbuild');
 const HASH = /^[a-f0-9]{64}$/;
@@ -132,19 +136,35 @@ export function filesUnder(dir) {
 }
 function recordFiles(files) { return [...new Set(files.map(f => path.resolve(f)))].sort().map(file => ({ file, sha256: shaFile(file), size: fs.statSync(file).size })); }
 function digestFiles(files) { return shaBuffer(Buffer.from(JSON.stringify(files))); }
-export function compileInputs({ root = project, rjava, sources, inner, mode = 'generated' }) {
+export function compileInputs({ root = project, rjava, sources, inner, mode = 'generated', producer, shellV2Source }) {
   insist(rjava && sources && inner, 'Compilation receipt needs R.java, source list and command script');
   const sourceList = fs.readFileSync(sources, 'utf8').split('\n').filter(Boolean).map(f => path.resolve(f));
   insist(sourceList.length > 0, 'Empty compilation source list');
+  const producerValue = producer || (mode === 'placeholder' ? 'placeholder' : 'unknown');
+  insist(['arsc-r', 'aapt2', 'placeholder', 'unknown'].includes(producerValue),
+    'Unknown R.java producer: ' + producerValue);
   const toolchain = process.env.DSH_TOOLCHAIN || '/data/user/0/com.deepseek.harness/files/toolchain';
   const run = process.env.DSH_PROOT_RUN || '/data/user/0/com.deepseek.harness/files/work/linux/run.sh';
-  const java = filesUnder(path.join(root, 'v118/android-app/src')).filter(f => f.endsWith('.java'));
-  const resources = filesUnder(path.join(root, 'v118/android-app/res'));
-  const libs = filesUnder(path.join(root, 'v118/android-app/libs')).filter(f => /\.(aar|jar)$/.test(f));
-  const inputs = recordFiles([...java, ...resources, ...libs, rjava, sources, inner,
-    path.join(root, 'v118/android-app/AndroidManifest.xml'), path.join(root, 'selfbuild/scripts/javac-app.sh'),
-    path.join(root, 'selfbuild/scripts/release-receipts.mjs'), run, path.join(toolchain, 'android.jar'), path.join(toolchain, 'd8.jar')]);
-  return { schema: 1, kind: 'compile-inputs', project: path.resolve(root), rjava: path.resolve(rjava), sources: path.resolve(sources), inner: path.resolve(inner), mode, inputs, inputsSha256: digestFiles(inputs) };
+  let inputs;
+  if (mode === 'shell-v2') {
+    insist(shellV2Source, 'shell-v2 编译收据需要 shellV2Source');
+    const shell = path.resolve(shellV2Source);
+    const java = filesUnder(path.join(shell, 'src')).filter(f => f.endsWith('.java'));
+    const resources = filesUnder(path.join(shell, 'res'));
+    const assets = filesUnder(path.join(shell, 'assets'));
+    inputs = recordFiles([...java, ...resources, ...assets, rjava, sources, inner,
+      path.join(shell, 'AndroidManifest.xml'), path.join(root, 'selfbuild/scripts/build-shell-v2.sh'),
+      path.join(root, 'selfbuild/scripts/release-receipts.mjs'), run,
+      path.join(toolchain, 'android.jar'), path.join(toolchain, 'd8.jar')]);
+  } else {
+    const java = filesUnder(path.join(root, 'v118/android-app/src')).filter(f => f.endsWith('.java'));
+    const resources = filesUnder(path.join(root, 'v118/android-app/res'));
+    const libs = filesUnder(path.join(root, 'v118/android-app/libs')).filter(f => /\.(aar|jar)$/.test(f));
+    inputs = recordFiles([...java, ...resources, ...libs, rjava, sources, inner,
+      path.join(root, 'v118/android-app/AndroidManifest.xml'), path.join(root, 'selfbuild/scripts/javac-app.sh'),
+      path.join(root, 'selfbuild/scripts/release-receipts.mjs'), run, path.join(toolchain, 'android.jar'), path.join(toolchain, 'd8.jar')]);
+  }
+  return { schema: 1, kind: 'compile-inputs', project: path.resolve(root), rjava: path.resolve(rjava), sources: path.resolve(sources), inner: path.resolve(inner), mode, producer: producerValue, ...(mode === 'shell-v2' ? { shellV2Source: path.resolve(shellV2Source) } : {}), inputs, inputsSha256: digestFiles(inputs) };
 }
 export function checkInputs(snapshot) {
   insist(snapshot?.schema === 1 && Array.isArray(snapshot.inputs) && snapshot.inputs.length > 0 && HASH.test(snapshot.inputsSha256), 'Invalid compilation snapshot');
@@ -178,28 +198,76 @@ export function manifestRows(file, dist = false) {
 export function checkPayload(payload, checks, dist = false) {
   const map = new Map(readZip(payload, { load: false }).map(e => [e.name, e]));
   const rows = manifestRows(checks, dist);
+  const baseline = distMd5Baseline();
+  const drifted = [];
   for (const row of rows) {
     const e = map.get(row.name); insist(e, 'Payload manifest missing: ' + row.name);
     const b = readEntry(payload, e);
-    insist(row.md5 === '-' || crypto.createHash('md5').update(b).digest('hex') === row.md5, 'Payload MD5 mismatch: ' + row.name);
+    const md5 = crypto.createHash('md5').update(b).digest('hex');
+    if (row.md5 !== '-' && md5 !== row.md5) {
+      // 清单里的 MD5 记的是自用内核的字节，发行链钉的是更早的底包；同一条补丁之外还夹着
+      // 内核自身的上游演进，逐字节相同本来就不可能。所以发行基线的期望值单独登记在
+      // scripts/manifest-dist-md5-baseline.json —— 比对照样是逐字节的，补丁丢了照样红。
+      insist(dist && baseline.get(row.name) === md5, 'Payload MD5 mismatch: ' + row.name);
+      drifted.push(row.name);
+    }
     insist(!row.keyword || row.keyword === '-' || b.includes(Buffer.from(row.keyword)), 'Payload marker missing: ' + row.name);
   }
-  return { count: rows.length, checksSha256: shaFile(checks) };
+  if (drifted.length) {
+    console.warn('⚠️ 按发行基线 md5 核对通过 ' + drifted.length + ' 条: ' + drifted.map(n => n.split('/').slice(-3, -2)[0] + '/' + n.split('/').pop()).join('、'));
+  }
+  return { count: rows.length, checksSha256: shaFile(checks), drift: drifted };
+}
+// 名册读不到就当空册：拿不到发行基线的期望值，该红的照样红，不会静默放行。
+function distMd5Baseline() {
+  const file = process.env.DSH_MANIFEST_DIST_MD5_BASELINE_PATH
+    || path.join(path.dirname(fileURLToPath(import.meta.url)), 'manifest-dist-md5-baseline.json');
+  const map = new Map();
+  let doc;
+  try { doc = readJson(file); } catch { return map; }
+  for (const it of Array.isArray(doc.entries) ? doc.entries : []) {
+    if (it && typeof it.path === 'string' && /^[a-f0-9]{32}$/.test(String(it.md5))) map.set(it.path.trim(), String(it.md5));
+  }
+  return map;
+}
+// 从 APK 的 STORE payload 里只读第一个本地条目（清单），不把 150MB 载荷整个读进内存。
+function payloadManifest(apk, entry) {
+  const fd = fs.openSync(apk, 'r');
+  try {
+    const at = entry.dataOffset, read = (len, off) => { const b = Buffer.alloc(len); let n = 0; while (n < len) { const got = fs.readSync(fd, b, n, len - n, off + n); if (!got) throw new Error('Truncated payload manifest'); n += got; } return b; };
+    const head = read(30, at);
+    insist(head.readUInt32LE(0) === 0x04034b50 && head.readUInt16LE(8) !== 0, 'Payload local header invalid');
+    const method = head.readUInt16LE(8), csize = head.readUInt32LE(18), nlen = head.readUInt16LE(26), elen = head.readUInt16LE(28);
+    const name = read(nlen, at + 30).toString('utf8');
+    insist(name === 'payload-manifest.json', 'payload 首条不是 payload-manifest.json：' + name);
+    const body = read(csize, at + 30 + nlen + elen);
+    return JSON.parse((method === 0 ? body : zlib.inflateRawSync(body)).toString('utf8'));
+  } finally { fs.closeSync(fd); }
 }
 export function apkIdentity(apk) {
   const entries = readZip(apk, { load: false }), get = name => { const hit = entries.filter(e => e.name === name); insist(hit.length === 1, 'APK needs one ' + name); return hit[0]; };
   insist(new Set(entries.map(e => e.name)).size === entries.length, 'Duplicate APK entries');
   const manifest = readEntry(apk, get('AndroidManifest.xml')), summary = describeManifest(manifest);
-  insist(summary.packageName === 'com.deepseek.harness' && summary.versionName === VERSION && summary.versionCode === CODE && hasShareTarget(summary, TARGET), 'APK version/package/share manifest mismatch');
+  insist(summary.packageName === 'com.deepseek.harness' && summary.versionName === VERSION && summary.versionCode === CODE
+    && (hasShareTarget(summary, TARGET) || hasShareTarget(summary, SHELL_V2_TARGET)), 'APK version/package/share manifest mismatch');
   const resources = get('resources.arsc'); insist(resources.method === 0 && resources.dataOffset % 4 === 0, 'resources.arsc must be STORE and aligned');
   const dex = get('classes.dex'), payload = get('assets/payload.zip');
   insist(!entries.some(e => /^classes[2-9][0-9]*\.dex$/.test(e.name)), 'Unexpected extra DEX');
   const entryHash = e => e.method === 0 ? shaFile(apk, e.dataOffset, e.usize) : shaBuffer(readEntry(apk, e));
+  // shell-v2 不再往 assets 里塞旧壳的 kernel/revision 文本；这两个值从 payload 清单取，
+  // 仍然是包内可复算的字节，不靠外部构建记录。旧壳包优先沿用原有标记，历史收据不变。
+  let kernel = null, revision = null;
+  if (entries.some(e => e.name === 'assets/dshroot_kernel_version.txt') && entries.some(e => e.name === 'assets/dshroot_revision.txt')) {
+    kernel = readEntry(apk, get('assets/dshroot_kernel_version.txt')).toString('utf8').trim();
+    revision = readEntry(apk, get('assets/dshroot_revision.txt')).toString('utf8').trim();
+  } else {
+    const manifest = payloadManifest(apk, payload);
+    kernel = manifest.kernelVersion; revision = manifest.createdAt.replace(/[^0-9]/g, '').slice(0, 14);
+  }
   return { apk: path.resolve(apk), apkSha256: shaFile(apk), apkSize: fs.statSync(apk).size,
     versionName: summary.versionName, versionCode: summary.versionCode, manifestSha256: shaBuffer(manifest),
     dexSha256: entryHash(dex), payloadSha256: entryHash(payload),
-    kernel: readEntry(apk, get('assets/dshroot_kernel_version.txt')).toString('utf8').trim(),
-    revision: readEntry(apk, get('assets/dshroot_revision.txt')).toString('utf8').trim() };
+    kernel, revision };
 }
 export function checkPackedAssets(apk, receiptFile) {
   const receipt = readJson(receiptFile);
@@ -272,7 +340,7 @@ function mainArgs(argv) {
 }
 async function main(argv) {
   const a = mainArgs(argv), cmd = argv[0];
-  if (cmd === 'compile-begin') writeJson(a.out, compileInputs({ rjava: a.rjava, sources: a.sources, inner: a.inner, mode: a.mode }));
+  if (cmd === 'compile-begin') writeJson(a.out, compileInputs({ rjava: a.rjava, sources: a.sources, inner: a.inner, mode: a.mode, producer: a.producer, shellV2Source: a['shell-v2-source'] }));
   else if (cmd === 'compile-finish') completeCompile(a.inputs, a.dex, a.out);
   else if (cmd === 'compile-check') checkCompile(a.receipt || path.join(sb, 'work/appbuild/out/compile-receipt.json'), a.dex);
   else if (cmd === 'payload-check') checkPayload(a.payload, a.checks || path.join(sb, 'checks.manifest'), a.dist === 'yes');

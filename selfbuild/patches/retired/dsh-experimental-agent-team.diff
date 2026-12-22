@@ -1,0 +1,12 @@
+--- a/@deepseek-ai/dsh-experimental-agent-team/lib/index.js
++++ b/@deepseek-ai/dsh-experimental-agent-team/lib/index.js
+@@ -1036,7 +1036,8 @@
+ 				label: description,
+ 				request: {
+ 					prompt: request.prompt,
+-					parent: root
++					parent: root,
++					...typeof request.agentOptions === "object" && request.agentOptions !== null ? { agentOptions: request.agentOptions } : {}
+ 				},
+ 				signal
+ 			});

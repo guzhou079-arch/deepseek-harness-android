@@ -20,7 +20,8 @@ App 壳的 `127.0.0.1:3081/open` 桥（会被 401 挡成「连不上」）。实
 | 路径 | `/doc-actions/open`（插件以 `prefix` 方式挂 `PREFIX = '/doc-actions'`） |
 | 请求体 | `{ "path": "<绝对路径>", "action": "view" \| "reveal" \| "share" }`，≤ 8 KB |
 | 成功 | `200 { ok: true }` |
-| 壳拒绝 | `200 { ok: false, error: "..." }`（壳的答复原样带回） |
+| 成功细节 | 壳可附带 `action`（实际动作）与 `fallback: true`（reveal 退回直接打开文件），原样带给页面 |
+| 壳拒绝 | `200 { ok: false, error: "..." }`（壳的答复带回；404/401/只认共享存储这几类换成看得懂的说明） |
 | 参数不对 | `400 { ok: false, error: "缺少绝对路径" \| "不认识的动作: x" \| "请求体不是 JSON" }` |
 | 路径越界 / 禁区 | `400 { ok: false, error: "路径不在允许的目录内: ..." }`（越界与禁区**不区分**，不泄漏到底撞了哪道） |
 | 文件不存在 | `404 { ok: false, error: "文件不存在: ..." }`（只在根内、非禁区时才可能出现） |
@@ -54,7 +55,8 @@ App 壳的 `127.0.0.1:3081/open` 桥（会被 401 挡成「连不上」）。实
 
 根内禁区（同样回 `400 路径不在允许的目录内`）：
 
-- `$F/payload` —— 引擎本体
+- `$F/payload` —— 引擎本体（**例外**：`payload/dshhome/attachments` 这棵子树放行，见下）
+- `$F/keys` —— 签名密钥（`dist.keystore` / `dist.keystore.pass` / `pkcs12.keystore`，不能经「打开 / 分享」外泄）
 - `$F/sessions` —— 会话记录
 - `$F/memory` —— 记忆库
 - `$F/.claude` —— Claude Code 目录整块（`sessions` / `projects` / `session-env` / `settings.json` 都是内部数据）
@@ -63,6 +65,11 @@ App 壳的 `127.0.0.1:3081/open` 桥（会被 401 挡成「连不上」）。实
 - `/sdcard/DeepSeekHarness/memory` —— 记忆库真身（`mem.db` 在 `/sdcard` 上）
 
 `$F` 整体保留（App 自己产出的东西还要能打开），只排这几块引擎内部数据：它们不该有「打开 / 分享」的入口。
+
+唯一开口的子树是 `$F/payload/dshhome/attachments`（对话里的图片 / 文件附件）：它们本来就是用户
+在预览里要「打开 / 文件夹 / 分享」的对象，不能因为整棵 `payload` 属于禁区就连它们一起挡掉。
+只放行这一棵，`payload/gen`、`payload/dshroot` 以及 `payload` 里其它任何路径照旧拒绝；
+例外子树同样按 `/data/user/0` ↔ `/data/data`、词法与 realpath 几种写法判定，软链指向禁区外仍会被拦。
 
 要收紧就设 `DSH_DOC_ACTIONS_ROOTS`（冒号分隔），**整组替换**默认根，例如：
 
@@ -75,6 +82,19 @@ DSH_DOC_ACTIONS_ROOTS=/sdcard/DeepSeekHarness:/data/user/0/com.deepseek.harness/
 根设成 `/` 也成立（前缀会按原样处理，不会拼出 `//`），只是等于放行整个文件系统，一般别这么用。
 
 `DSH_OPEN_BRIDGE_PORT` 可改桥端口（默认 `3081`），只对本地测试有用。
+
+## 与 App 壳 `/open` 的契约
+
+引擎在 `guardPath` 通过后带 `x-dsh-token` 向 `127.0.0.1:3081/open` POST
+`{ path, action }`（`path` 是校验后的 realpath，`action` 为 `view | reveal | share`）。壳的响应：
+
+- 成功：`200 { ok: true }`（可带 `action`、`fallback`）
+- 业务拒绝：`200 { ok: false, error: "..." }`（旧壳）/ 任意非 2xx 状态 + JSON `{ ok: false, error }`
+- 404/405（壳上没有 `/open` 路由）、401（密钥不对）、「只支持共享存储」这几类，引擎会
+  改写成页面能看懂的原因返回
+
+App 私有目录里的附件需要壳这一侧接受非 `/sdcard` 的文件路径；只认共享存储的壳会回
+「只支持共享存储」，页面会显示对应说明而不是静默失败。
 
 ## 浏览器半边
 

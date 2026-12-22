@@ -1,0 +1,43 @@
+--- a/@deepseek-ai/dsh-fs-local/lib/index.js
++++ b/@deepseek-ai/dsh-fs-local/lib/index.js
+@@ -133,6 +133,7 @@
+ 				tempName: stagingFileName,
+ 				copyFileDacl: copyFileDaclWin32,
+ 				replaceFile: replaceFileWin32,
++				linkFile: linkFileAndroid,
+ 				...hooks
+ 			},
+ 			...signal === void 0 ? {} : { signal }
+@@ -142,6 +143,32 @@
+ 	}
+ }
+ /**
++* Android 适配：app 私有的 f2fs + SELinux、以及 FUSE 外部存储上的 `link()`
++* 会直接给 EACCES/EPERM/ENOTSUP/EXDEV/EMLINK，而同目录 `rename()` 可用；不兜底
++* 会让所有“新建文件”的写入失败。这些 errno 不是 `EEXIST`，后者仍表示“并发创建者赢了”，
++* 必须留给上层按 `FS_NOT_OBSERVED` 处理。`rename()` 在 POSIX 上无法表达 no-replace，
++* 所以发布前再探一次目标：已存在就抛回 link 的原始错误，让上层给出同样的失败语义。
++* @param source - 已同步并关闭的暂存文件。
++* @param target - 必须不存在的新文件路径。
++*/
++async function linkFileAndroid(source, target) {
++	try {
++		await fs.link(source, target);
++	} catch (error) {
++		const code = error instanceof Error && "code" in error ? error.code : void 0;
++		if (code !== "EACCES" && code !== "EPERM" && code !== "ENOTSUP" && code !== "EOPNOTSUPP" && code !== "EXDEV" && code !== "EMLINK") throw error;
++		let existing;
++		try {
++			existing = await fs.lstat(target);
++		} catch (metadataError) {
++			const metadataCode = metadataError instanceof Error && "code" in metadataError ? metadataError.code : void 0;
++			if (metadataCode !== "ENOENT" && metadataCode !== "ENOTDIR") throw metadataError;
++		}
++		if (existing !== void 0) throw error;
++		await fs.rename(source, target);
++	}
++}
++/**
+ * Replace a leading `~` with the host user's home directory in a caller-supplied path.
+ * `~/` is recognized on every platform and `~\` only on Windows; `~user` and later `~`
+ * segments stay literal. The rest of the spelling is kept so parent traversal still resolves physically.

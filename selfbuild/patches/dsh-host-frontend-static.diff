@@ -1,0 +1,19 @@
+--- a/@deepseek-ai/dsh-host-frontend-static/lib/index.js
++++ b/@deepseek-ai/dsh-host-frontend-static/lib/index.js
+@@ -111,10 +111,12 @@
+ 	const distIndex = config.distIndex;
+ 	const distRoot = dirname(distIndex);
+ 	ctx.effect(() => ctx.webServer.registerFallback({
+-		auth: (request) => {
+-			const target = resolve(normalize(join(distRoot, decodeURIComponent(request.url.pathname))));
+-			return target === distRoot || target === distIndex ? "required" : "anonymous";
+-		},
++		/*
++		 * 装机版：非 index 资产（/assets/*、/mobile.css、注入的壁纸）同样要求浏览器会话鉴权。
++		 * 上游把它们标成 anonymous，未鉴权的读取会绕过 token→cookie 那套；这里全部走 required，
++		 * 由 webserver 路由层统一做 Host/Origin 围栏和凭据校验（未鉴权 401，跨源 403）。
++		 */
++		auth: "required",
+ 		resource: (request, peer) => {
+ 			request.signal.throwIfAborted();
+ 			const target = resolve(normalize(join(distRoot, decodeURIComponent(new URL(request.url).pathname))));

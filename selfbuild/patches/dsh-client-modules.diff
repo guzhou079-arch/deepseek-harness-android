@@ -1,0 +1,12 @@
+--- a/@deepseek-ai/dsh-client-modules/lib/index.js
++++ b/@deepseek-ai/dsh-client-modules/lib/index.js
+@@ -943,7 +943,8 @@
+ 			webCtx.effect(() => webCtx.webServer.register({
+ 				kind: "prefix",
+ 				path: PLUGIN_ROUTE,
+-				auth: "anonymous",
++				// 装机版：/plugins 下是自有业务 bundle，不按公开资产放行，与 index 一致要求浏览器鉴权。
++				auth: "required",
+ 				resource: (request) => this.fetchBundle(request)
+ 			}), "client-modules: bundle route");
+ 		};

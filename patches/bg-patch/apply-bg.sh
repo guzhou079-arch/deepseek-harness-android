@@ -127,8 +127,8 @@ cp "$TARGET" "$TARGET.dshbg.bak"
 awk -v snip="$SNIP" '
   BEGIN { while ((getline l < snip) > 0) s = s l "\n" }
   { print }
-  /id: "@deepseek-ai\/dsh-client-ui-open-in-app"/ { seen = 1 }
-  seen && !done && /factory: \(require\) => \{/ { printf "%s", s; done = 1 }
+  index($0, "dsh-client-ui-open-in-app") > 0 && index($0, "factory:") > 0 { seen = 1 }
+  seen && !done && index($0, "factory:") > 0 { printf "%s", s; done = 1 }
 ' "$TARGET" > "$TARGET.tmp"
 
 if ! grep -q "deepdive 背景图注入" "$TARGET.tmp"; then

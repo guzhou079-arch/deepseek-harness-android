@@ -1,0 +1,36 @@
+--- a/@deepseek-ai/dsh-agent-preset-registry/lib/index.js
++++ b/@deepseek-ai/dsh-agent-preset-registry/lib/index.js
+@@ -159,7 +159,11 @@
+ 		if (entry.disabled) continue;
+ 		const fiber = entry.fiber;
+ 		if (fiber === void 0) {
+-			failed.push(`${entry.options.id} (${entry.options.name}): never started`);
++			const label = typeof entry.options.name === "string" ? `${entry.options.id} (${entry.options.name})` : entry.options.id;
++			const failure = typeof entry.options.name === "string" ? await importFailure(entry) : void 0;
++			failed.push(`${label}: ${
++				failure === void 0 ? "never started" : `failed to import: ${mountDetail(failure)}`
++			}`);
+ 			continue;
+ 		}
+ 		try {
+@@ -203,6 +207,20 @@
+ 	if (branches.length === 0) return error.message;
+ 	return [error.message, ...branches.map((branch) => `- ${mountDetail(branch).replaceAll("\n", "\n  ")}`)].join("\n");
+ }
++/** The error importing an entry's module raises now, which Node returns from its cache for a module that failed before.
++*
++* fiber === undefined 只说明这行的 import 一次都没成功，不等于「没启动」。
++* 早先的文案把它写成 never started，版本错配（子路径不导出）就被报成了运行期症状，
++* 看到「没启动」也不知道该修什么。这里把当初那个错原样捞回来。
++*/
++async function importFailure(entry) {
++	try {
++		await entry.parent.tree.import(entry.options.name);
++		return;
++	} catch (error) {
++		return error;
++	}
++}
+ /** Load and audit one revision under its registry-owned scope.
+ *
+ * Failed rows and root-realm service leaks reject the mount. Rows waiting for

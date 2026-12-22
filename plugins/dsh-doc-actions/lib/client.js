@@ -56,6 +56,10 @@ window.__ModuleLoader__.load({
       bridgeNoRoute: '引擎侧没有转发路由（HTTP {status}；插件比引擎新，重装一次即可）',
       bridgeBad: 'App 桥返回了无法解析的内容',
       openFailed: '打开失败',
+      'view.done': '已交给系统打开',
+      'reveal.done': '已打开所在文件夹',
+      'share.done': '已调起系统分享',
+      'reveal.fallback': '系统没认文件夹，已改为直接打开文件',
     }
     const en = {
       'view.label': 'Open', 'view.title': 'Open with a system app',
@@ -66,6 +70,10 @@ window.__ModuleLoader__.load({
       bridgeNoRoute: 'The engine has no forwarding route (HTTP {status}; the plugin is newer than the engine — reinstall to fix)',
       bridgeBad: 'App bridge returned an unparseable response',
       openFailed: 'Open failed',
+      'view.done': 'Opened with a system app',
+      'reveal.done': 'Opened the containing folder',
+      'share.done': 'Share sheet opened',
+      'reveal.fallback': 'The folder was not recognized; the file was opened directly',
     }
     let T = (key, params) => {
       const template = zh[key] === undefined ? key : zh[key];
@@ -82,9 +90,9 @@ window.__ModuleLoader__.load({
       },
       button: {
         appearance: 'none',
-        border: '1px solid var(--dsw-alias-border-subtle, rgba(127,127,127,0.28))',
+        border: '1px solid var(--dsw-alias-border-l3, rgba(127,127,127,0.28))',
         background: 'transparent',
-        color: 'var(--dsw-alias-text-secondary, #8b949e)',
+        color: 'var(--dsw-alias-label-secondary, #8b949e)',
         borderRadius: '999px',
         padding: '3px 9px',
         fontSize: '12px',
@@ -94,14 +102,6 @@ window.__ModuleLoader__.load({
       },
       buttonBusy: {
         opacity: 0.5,
-      },
-      error: {
-        maxWidth: '220px',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        color: '#e5534b',
-        fontSize: '12px',
       },
     };
 
@@ -136,6 +136,12 @@ window.__ModuleLoader__.load({
       if (viaServer.status === 404 || viaServer.status === 405) {
         return { ok: false, error: T('bridgeNoRoute', { status: viaServer.status }) };
       }
+      // 400 这类校验失败，原因在 JSON 里（例如「路径不在允许的目录内」）；只报状态码会把
+      // 用户能照着改的信息丢掉。
+      const rejected = await readResult(viaServer);
+      if (rejected !== undefined && rejected !== null && typeof rejected.error === 'string' && rejected.error !== '') {
+        return { ok: false, error: rejected.error };
+      }
       return { ok: false, error: T('bridgeHttp', { status: viaServer.status }) };
     }
 
@@ -146,24 +152,85 @@ window.__ModuleLoader__.load({
     function DocActions(props) {
       const path = props === undefined ? undefined : props.absolutePath;
       const [busy, setBusy] = React.useState('');
-      const [failure, setFailure] = React.useState('');
+      // { tone: 'error' | 'ok', text }。提示挂到 body 上：预览头部很窄，内联文案会被挤出去，
+      // 看起来就跟点了没反应一样。
+      const [notice, setNotice] = React.useState(undefined);
 
       const timer = React.useRef(undefined);
       React.useEffect(() => () => {
         if (timer.current !== undefined) clearTimeout(timer.current);
       }, []);
 
+      const clearTimer = () => {
+        if (timer.current !== undefined) {
+          clearTimeout(timer.current);
+          timer.current = undefined;
+        }
+      };
+      const dismissNotice = () => {
+        clearTimer();
+        setNotice(undefined);
+      };
+
+      React.useEffect(() => {
+        if (notice === undefined || typeof document === 'undefined' || !document.body) return undefined;
+        const el = document.createElement('div');
+        el.setAttribute('role', notice.tone === 'error' ? 'alert' : 'status');
+        el.setAttribute('aria-live', notice.tone === 'error' ? 'assertive' : 'polite');
+        el.setAttribute('data-doc-actions-toast', notice.tone);
+        el.textContent = notice.text;
+        el.style.cssText = [
+          'position:fixed',
+          'left:50%',
+          'bottom:calc(env(safe-area-inset-bottom, 0px) + 28px)',
+          'transform:translateX(-50%)',
+          'z-index:2147483647',
+          'max-width:min(92vw, 440px)',
+          'box-sizing:border-box',
+          'padding:10px 14px',
+          'border-radius:10px',
+          'background:rgba(32,33,36,0.96)',
+          'color:#fff',
+          'font-size:13px',
+          'line-height:18px',
+          'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
+          'text-align:center',
+          'box-shadow:0 6px 24px rgba(0,0,0,0.32)',
+          'border-left:3px solid ' + (notice.tone === 'error' ? '#f85149' : '#3fb950'),
+          'overflow-wrap:anywhere',
+          'cursor:pointer',
+        ].join(';');
+        const dismiss = () => dismissNotice();
+        el.addEventListener('click', dismiss);
+        document.body.appendChild(el);
+        return () => {
+          el.removeEventListener('click', dismiss);
+          el.remove();
+        };
+      }, [notice]);
+
+      const showNotice = (tone, text) => {
+        clearTimer();
+        setNotice({ tone, text });
+        timer.current = setTimeout(() => {
+          timer.current = undefined;
+          setNotice(undefined);
+        }, tone === 'error' ? 8000 : 2500);
+      };
+
       const run = (action) => {
         if (path === undefined || path === '' || busy !== '') return;
         setBusy(action);
-        setFailure('');
+        dismissNotice();
         runOpen(path, action).then((result) => {
           setBusy('');
-          if (result !== undefined && result !== null && result.ok === true) return;
+          if (result !== undefined && result !== null && result.ok === true) {
+            const doneKey = action === 'reveal' && result.fallback === true ? 'reveal.fallback' : action + '.done';
+            showNotice('ok', T(doneKey));
+            return;
+          }
           const reason = result !== undefined && result !== null && result.error ? result.error : T('openFailed');
-          setFailure(reason);
-          if (timer.current !== undefined) clearTimeout(timer.current);
-          timer.current = setTimeout(() => setFailure(''), 4000);
+          showNotice('error', reason);
         });
       };
 
@@ -172,7 +239,6 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { style: styles.row, 'data-doc-actions': true },
-        failure !== '' ? h('span', { style: styles.error, title: failure }, failure) : null,
         ...ACTIONS.map((action) =>
           h(
             'button',

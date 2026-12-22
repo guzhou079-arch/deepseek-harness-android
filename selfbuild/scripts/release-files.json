@@ -1,33 +1,5 @@
 [
   {
-    "repo": "android-app/src/com/deepseek/harness/ScheduledTaskStore.java",
-    "local": "v118/android-app/src/com/deepseek/harness/ScheduledTaskStore.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/ScheduleAlarms.java",
-    "local": "v118/android-app/src/com/deepseek/harness/ScheduleAlarms.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/ScheduleBridge.java",
-    "local": "v118/android-app/src/com/deepseek/harness/ScheduleBridge.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/ShareInbox.java",
-    "local": "v118/android-app/src/com/deepseek/harness/ShareInbox.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/DraftInputBridge.java",
-    "local": "v118/android-app/src/com/deepseek/harness/DraftInputBridge.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/RootShell.java",
-    "local": "v118/android-app/src/com/deepseek/harness/RootShell.java"
-  },
-  {
-    "repo": "android-app/src/com/deepseek/harness/KernelStore.java",
-    "local": "v118/android-app/src/com/deepseek/harness/KernelStore.java"
-  },
-  {
     "repo": "selfbuild/scripts/release.sh",
     "local": "selfbuild/scripts/release.sh"
   },
@@ -236,10 +208,6 @@
     "local": "selfbuild/build-overlay/dshhome/tools/browser.js"
   },
   {
-    "repo": "android-app/src/com/deepseek/harness/VoiceCapture.java",
-    "local": "v118/android-app/src/com/deepseek/harness/VoiceCapture.java"
-  },
-  {
     "repo": "plugins/dsh-android-console/lib/client.js",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-android-console/lib/client.js"
   },
@@ -412,22 +380,6 @@
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-plugin-roundtable/lib/multi.js"
   },
   {
-    "repo": "plugins/dsh-codex-power-slider/package.json",
-    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-codex-power-slider/package.json"
-  },
-  {
-    "repo": "plugins/dsh-codex-power-slider/cordis.patch.yml",
-    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-codex-power-slider/cordis.patch.yml"
-  },
-  {
-    "repo": "plugins/dsh-codex-power-slider/lib/index.js",
-    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-codex-power-slider/lib/index.js"
-  },
-  {
-    "repo": "plugins/dsh-codex-power-slider/lib/client.js",
-    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-codex-power-slider/lib/client.js"
-  },
-  {
     "repo": "plugins/dsh-tool-gate/package.json",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-tool-gate/package.json"
   },
@@ -438,5 +390,1717 @@
   {
     "repo": "plugins/dsh-tool-gate/lib/index.js",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-tool-gate/lib/index.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/README.md"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/package.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/lib/bridge.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/bridge.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/lib/channel.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/channel.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/lib/guidance.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/guidance.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/index.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/lib/methods.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/methods.js"
+  },
+  {
+    "repo": "shell-v2/adapters/node-addon-system/lib/flock.js",
+    "local": "shell-v2/adapters/node-addon-system/lib/flock.js"
+  },
+  {
+    "repo": "shell-v2/adapters/node-addon-system/package.json",
+    "local": "shell-v2/adapters/node-addon-system/package.json"
+  },
+  {
+    "repo": "shell-v2/adapters/node-addon-system/README.md",
+    "local": "shell-v2/adapters/node-addon-system/README.md"
+  },
+  {
+    "repo": "shell-v2/adapters/node-addon-system/test/flock-adapter-test.mjs",
+    "local": "shell-v2/adapters/node-addon-system/test/flock-adapter-test.mjs"
+  },
+  {
+    "repo": "shell-v2/adapters/node-pty/lib/index.js",
+    "local": "shell-v2/adapters/node-pty/lib/index.js"
+  },
+  {
+    "repo": "shell-v2/adapters/node-pty/lib/pty_broker.py",
+    "local": "shell-v2/adapters/node-pty/lib/pty_broker.py"
+  },
+  {
+    "repo": "shell-v2/adapters/node-pty/README.md",
+    "local": "shell-v2/adapters/node-pty/README.md"
+  },
+  {
+    "repo": "shell-v2/adapters/node-pty/test/pty-adapter-test.mjs",
+    "local": "shell-v2/adapters/node-pty/test/pty-adapter-test.mjs"
+  },
+  {
+    "repo": "shell-v2/adapters/sharp/lib/index.cjs",
+    "local": "shell-v2/adapters/sharp/lib/index.cjs"
+  },
+  {
+    "repo": "shell-v2/adapters/sharp/package.json",
+    "local": "shell-v2/adapters/sharp/package.json"
+  },
+  {
+    "repo": "shell-v2/adapters/sharp/README.md",
+    "local": "shell-v2/adapters/sharp/README.md"
+  },
+  {
+    "repo": "shell-v2/adapters/sharp/test/sharp-adapter-test.mjs",
+    "local": "shell-v2/adapters/sharp/test/sharp-adapter-test.mjs"
+  },
+  {
+    "repo": "shell-v2/AndroidManifest.xml",
+    "local": "shell-v2/AndroidManifest.xml"
+  },
+  {
+    "repo": "shell-v2/assets/fallback.html",
+    "local": "shell-v2/assets/fallback.html"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0001.bin",
+    "local": "shell-v2/assets/h12-seed/res-0001.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0002.bin",
+    "local": "shell-v2/assets/h12-seed/res-0002.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0003.bin",
+    "local": "shell-v2/assets/h12-seed/res-0003.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0004.bin",
+    "local": "shell-v2/assets/h12-seed/res-0004.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0005.bin",
+    "local": "shell-v2/assets/h12-seed/res-0005.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0006.bin",
+    "local": "shell-v2/assets/h12-seed/res-0006.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0007.bin",
+    "local": "shell-v2/assets/h12-seed/res-0007.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0008.bin",
+    "local": "shell-v2/assets/h12-seed/res-0008.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0009.bin",
+    "local": "shell-v2/assets/h12-seed/res-0009.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0010.bin",
+    "local": "shell-v2/assets/h12-seed/res-0010.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0011.bin",
+    "local": "shell-v2/assets/h12-seed/res-0011.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0012.bin",
+    "local": "shell-v2/assets/h12-seed/res-0012.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0013.bin",
+    "local": "shell-v2/assets/h12-seed/res-0013.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0014.bin",
+    "local": "shell-v2/assets/h12-seed/res-0014.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0015.bin",
+    "local": "shell-v2/assets/h12-seed/res-0015.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0016.bin",
+    "local": "shell-v2/assets/h12-seed/res-0016.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0017.bin",
+    "local": "shell-v2/assets/h12-seed/res-0017.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0018.bin",
+    "local": "shell-v2/assets/h12-seed/res-0018.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0019.bin",
+    "local": "shell-v2/assets/h12-seed/res-0019.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0020.bin",
+    "local": "shell-v2/assets/h12-seed/res-0020.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0021.bin",
+    "local": "shell-v2/assets/h12-seed/res-0021.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0022.bin",
+    "local": "shell-v2/assets/h12-seed/res-0022.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0023.bin",
+    "local": "shell-v2/assets/h12-seed/res-0023.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0024.bin",
+    "local": "shell-v2/assets/h12-seed/res-0024.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0025.bin",
+    "local": "shell-v2/assets/h12-seed/res-0025.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0026.bin",
+    "local": "shell-v2/assets/h12-seed/res-0026.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0027.bin",
+    "local": "shell-v2/assets/h12-seed/res-0027.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0028.bin",
+    "local": "shell-v2/assets/h12-seed/res-0028.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0029.bin",
+    "local": "shell-v2/assets/h12-seed/res-0029.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0030.bin",
+    "local": "shell-v2/assets/h12-seed/res-0030.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0031.bin",
+    "local": "shell-v2/assets/h12-seed/res-0031.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0032.bin",
+    "local": "shell-v2/assets/h12-seed/res-0032.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0033.bin",
+    "local": "shell-v2/assets/h12-seed/res-0033.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0034.bin",
+    "local": "shell-v2/assets/h12-seed/res-0034.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0035.bin",
+    "local": "shell-v2/assets/h12-seed/res-0035.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0036.bin",
+    "local": "shell-v2/assets/h12-seed/res-0036.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0037.bin",
+    "local": "shell-v2/assets/h12-seed/res-0037.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0038.bin",
+    "local": "shell-v2/assets/h12-seed/res-0038.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0039.bin",
+    "local": "shell-v2/assets/h12-seed/res-0039.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0040.bin",
+    "local": "shell-v2/assets/h12-seed/res-0040.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0041.bin",
+    "local": "shell-v2/assets/h12-seed/res-0041.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0042.bin",
+    "local": "shell-v2/assets/h12-seed/res-0042.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0043.bin",
+    "local": "shell-v2/assets/h12-seed/res-0043.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0044.bin",
+    "local": "shell-v2/assets/h12-seed/res-0044.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0045.bin",
+    "local": "shell-v2/assets/h12-seed/res-0045.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0046.bin",
+    "local": "shell-v2/assets/h12-seed/res-0046.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0047.bin",
+    "local": "shell-v2/assets/h12-seed/res-0047.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0048.bin",
+    "local": "shell-v2/assets/h12-seed/res-0048.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0049.bin",
+    "local": "shell-v2/assets/h12-seed/res-0049.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0050.bin",
+    "local": "shell-v2/assets/h12-seed/res-0050.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0051.bin",
+    "local": "shell-v2/assets/h12-seed/res-0051.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0052.bin",
+    "local": "shell-v2/assets/h12-seed/res-0052.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0053.bin",
+    "local": "shell-v2/assets/h12-seed/res-0053.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0054.bin",
+    "local": "shell-v2/assets/h12-seed/res-0054.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0055.bin",
+    "local": "shell-v2/assets/h12-seed/res-0055.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0056.bin",
+    "local": "shell-v2/assets/h12-seed/res-0056.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0057.bin",
+    "local": "shell-v2/assets/h12-seed/res-0057.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0058.bin",
+    "local": "shell-v2/assets/h12-seed/res-0058.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0059.bin",
+    "local": "shell-v2/assets/h12-seed/res-0059.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0060.bin",
+    "local": "shell-v2/assets/h12-seed/res-0060.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0061.bin",
+    "local": "shell-v2/assets/h12-seed/res-0061.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0062.bin",
+    "local": "shell-v2/assets/h12-seed/res-0062.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0063.bin",
+    "local": "shell-v2/assets/h12-seed/res-0063.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0064.bin",
+    "local": "shell-v2/assets/h12-seed/res-0064.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0065.bin",
+    "local": "shell-v2/assets/h12-seed/res-0065.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0066.bin",
+    "local": "shell-v2/assets/h12-seed/res-0066.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0067.bin",
+    "local": "shell-v2/assets/h12-seed/res-0067.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0068.bin",
+    "local": "shell-v2/assets/h12-seed/res-0068.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0069.bin",
+    "local": "shell-v2/assets/h12-seed/res-0069.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0070.bin",
+    "local": "shell-v2/assets/h12-seed/res-0070.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0071.bin",
+    "local": "shell-v2/assets/h12-seed/res-0071.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0072.bin",
+    "local": "shell-v2/assets/h12-seed/res-0072.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0073.bin",
+    "local": "shell-v2/assets/h12-seed/res-0073.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0074.bin",
+    "local": "shell-v2/assets/h12-seed/res-0074.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0075.bin",
+    "local": "shell-v2/assets/h12-seed/res-0075.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0076.bin",
+    "local": "shell-v2/assets/h12-seed/res-0076.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0077.bin",
+    "local": "shell-v2/assets/h12-seed/res-0077.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0078.bin",
+    "local": "shell-v2/assets/h12-seed/res-0078.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0079.bin",
+    "local": "shell-v2/assets/h12-seed/res-0079.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0080.bin",
+    "local": "shell-v2/assets/h12-seed/res-0080.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0081.bin",
+    "local": "shell-v2/assets/h12-seed/res-0081.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0082.bin",
+    "local": "shell-v2/assets/h12-seed/res-0082.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0083.bin",
+    "local": "shell-v2/assets/h12-seed/res-0083.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0084.bin",
+    "local": "shell-v2/assets/h12-seed/res-0084.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0085.bin",
+    "local": "shell-v2/assets/h12-seed/res-0085.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0086.bin",
+    "local": "shell-v2/assets/h12-seed/res-0086.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0087.bin",
+    "local": "shell-v2/assets/h12-seed/res-0087.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/res-0088.bin",
+    "local": "shell-v2/assets/h12-seed/res-0088.bin"
+  },
+  {
+    "repo": "shell-v2/assets/h12-seed/seed-manifest.json",
+    "local": "shell-v2/assets/h12-seed/seed-manifest.json"
+  },
+  {
+    "repo": "shell-v2/assets/icons/camera.png",
+    "local": "shell-v2/assets/icons/camera.png"
+  },
+  {
+    "repo": "shell-v2/assets/icons/clipboard.png",
+    "local": "shell-v2/assets/icons/clipboard.png"
+  },
+  {
+    "repo": "shell-v2/assets/icons/database-backup.png",
+    "local": "shell-v2/assets/icons/database-backup.png"
+  },
+  {
+    "repo": "shell-v2/assets/icons/languages.png",
+    "local": "shell-v2/assets/icons/languages.png"
+  },
+  {
+    "repo": "shell-v2/assets/icons/stethoscope.png",
+    "local": "shell-v2/assets/icons/stethoscope.png"
+  },
+  {
+    "repo": "shell-v2/assets/icons/volume-2.png",
+    "local": "shell-v2/assets/icons/volume-2.png"
+  },
+  {
+    "repo": "shell-v2/assets/orca.png",
+    "local": "shell-v2/assets/orca.png"
+  },
+  {
+    "repo": "shell-v2/assets/rish_shizuku.dex",
+    "local": "shell-v2/assets/rish_shizuku.dex"
+  },
+  {
+    "repo": "shell-v2/assets/vscreen_shizuku.jar",
+    "local": "shell-v2/assets/vscreen_shizuku.jar"
+  },
+  {
+    "repo": "shell-v2/README.md",
+    "local": "shell-v2/README.md"
+  },
+  {
+    "repo": "shell-v2/res/anim/attach_sheet_in.xml",
+    "local": "shell-v2/res/anim/attach_sheet_in.xml"
+  },
+  {
+    "repo": "shell-v2/res/anim/attach_sheet_out.xml",
+    "local": "shell-v2/res/anim/attach_sheet_out.xml"
+  },
+  {
+    "repo": "shell-v2/res/drawable/ic_launcher_background.xml",
+    "local": "shell-v2/res/drawable/ic_launcher_background.xml"
+  },
+  {
+    "repo": "shell-v2/res/drawable/ic_launcher_foreground.xml",
+    "local": "shell-v2/res/drawable/ic_launcher_foreground.xml"
+  },
+  {
+    "repo": "shell-v2/res/drawable/ic_stat_engine.xml",
+    "local": "shell-v2/res/drawable/ic_stat_engine.xml"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "local": "shell-v2/res/mipmap-anydpi-v26/ic_launcher.xml"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-hdpi-v4/ic_launcher.png",
+    "local": "shell-v2/res/mipmap-hdpi-v4/ic_launcher.png"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-mdpi-v4/ic_launcher.png",
+    "local": "shell-v2/res/mipmap-mdpi-v4/ic_launcher.png"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-xhdpi-v4/ic_launcher.png",
+    "local": "shell-v2/res/mipmap-xhdpi-v4/ic_launcher.png"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-xxhdpi-v4/ic_launcher.png",
+    "local": "shell-v2/res/mipmap-xxhdpi-v4/ic_launcher.png"
+  },
+  {
+    "repo": "shell-v2/res/mipmap-xxxhdpi-v4/ic_launcher.png",
+    "local": "shell-v2/res/mipmap-xxxhdpi-v4/ic_launcher.png"
+  },
+  {
+    "repo": "shell-v2/res/values/colors_onboarding.xml",
+    "local": "shell-v2/res/values/colors_onboarding.xml"
+  },
+  {
+    "repo": "shell-v2/res/values/strings.xml",
+    "local": "shell-v2/res/values/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values/styles.xml",
+    "local": "shell-v2/res/values/styles.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-night/colors_onboarding.xml",
+    "local": "shell-v2/res/values-night/colors_onboarding.xml"
+  },
+  {
+    "repo": "shell-v2/res/xml/accessibility_config.xml",
+    "local": "shell-v2/res/xml/accessibility_config.xml"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/BridgeHost.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/BridgeHost.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/BuildEnvInstaller.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/BuildEnvInstaller.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/CoreService.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/CoreService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineEnvironment.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineEnvironment.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineHealthProbe.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineHealthProbe.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EnginePolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EnginePolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EnginePorts.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EnginePorts.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineProcess.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineProcess.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineStateStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineStateStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineSupervisor.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineSupervisor.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/EngineWatchdog.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/EngineWatchdog.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/LegacyAliasPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/LegacyAliasPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/LocalToken.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/LocalToken.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/PrivilegeStatus.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/PrivilegeStatus.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/ShellUpgrade.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/ShellUpgrade.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/StatusView.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/StatusView.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/SupportAssets.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/SupportAssets.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/backup/BackupOps.java",
+    "local": "shell-v2/src/com/deepseek/harness/backup/BackupOps.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/BridgeAuth.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/BridgeAuth.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/BridgeFence.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/BridgeFence.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/BridgeLog.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/BridgeLog.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/BridgeRequest.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/BridgeRequest.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/BridgeResponse.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/BridgeResponse.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/MiniJson.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/MiniJson.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/bridge/SystemBridge.java",
+    "local": "shell-v2/src/com/deepseek/harness/bridge/SystemBridge.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/diag/FaultRecorder.java",
+    "local": "shell-v2/src/com/deepseek/harness/diag/FaultRecorder.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/diag/FaultRecorderCore.java",
+    "local": "shell-v2/src/com/deepseek/harness/diag/FaultRecorderCore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/diag/StartupTrace.java",
+    "local": "shell-v2/src/com/deepseek/harness/diag/StartupTrace.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/lock/LockRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/lock/LockRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/lock/LockService.java",
+    "local": "shell-v2/src/com/deepseek/harness/lock/LockService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/lock/ProcessLiveness.java",
+    "local": "shell-v2/src/com/deepseek/harness/lock/ProcessLiveness.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/AndroidMediaEngine.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/AndroidMediaEngine.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaCache.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaCache.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaEngine.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaEngine.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaError.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaError.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaParams.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaParams.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaService.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/media/MediaSniff.java",
+    "local": "shell-v2/src/com/deepseek/harness/media/MediaSniff.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AccessibilityRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AccessibilityRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AccessibilityService.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AccessibilityService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AlarmReceiver.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AlarmReceiver.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AndroidFileLauncher.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AndroidFileLauncher.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AndroidNotifySender.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AndroidNotifySender.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AndroidShellExecutor.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AndroidShellExecutor.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/AppForeground.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/AppForeground.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ChangelogRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ChangelogRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ClipboardRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ClipboardRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ConfigDocumentPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ConfigDocumentPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaApps.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaApps.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaIdentity.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaIdentity.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaParams.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaParams.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaSnapshotStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaSnapshotStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaTreeBuilder.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaTreeBuilder.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/DraftInputBridge.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/DraftInputBridge.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/DraftInputToken.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/DraftInputToken.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/DumpDisplayQuery.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/DumpDisplayQuery.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/EngineRpc.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/EngineRpc.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/LifeDb.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/LifeDb.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/LocalAsr.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/LocalAsr.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/LocalSttRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/LocalSttRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/LogShareProvider.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/LogShareProvider.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/MediaButtonPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/MediaButtonPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NfcController.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NfcController.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NfcRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NfcRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NfcState.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NfcState.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NotifyArchive.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NotifyArchive.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NotifyIntentTag.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NotifyIntentTag.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NotifyListenerService.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NotifyListenerService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NotifyRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NotifyRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/NotifyStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/NotifyStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OpenFileProvider.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OpenFileProvider.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OpenMime.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OpenMime.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OpenPathPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OpenPathPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OpenRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OpenRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OrcaMotion.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OrcaMotion.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OrcaView.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OrcaView.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OverlayPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OverlayPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OverlayReplyScript.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OverlayReplyScript.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OverlayRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OverlayRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/OverlayService.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/OverlayService.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/PlatformHost.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/PlatformHost.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/RestrictedPathPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/RestrictedPathPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduleAlarms.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduleAlarms.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduledStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduledStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduleLog.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduleLog.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduleRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduleRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduleRunner.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduleRunner.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScheduleTime.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScheduleTime.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ScreenOpsBar.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ScreenOpsBar.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/SettingKeyPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/SettingKeyPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/SettingRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/SettingRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShareInbox.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShareInbox.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShareRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShareRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShareStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShareStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShellExecutor.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShellExecutor.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShellOps.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShellOps.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/ShellRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/ShellRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/UsageRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/UsageRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VoiceCapture.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VoiceCapture.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VoiceController.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VoiceController.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VoiceRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VoiceRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VoiceRoutePolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VoiceRoutePolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VoiceWakePolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VoiceWakePolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VscreenCore.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VscreenCore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VscreenCoreSpec.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VscreenCoreSpec.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VscreenPreviewController.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VscreenPreviewController.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VscreenRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VscreenRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/WakeWordMatcher.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/WakeWordMatcher.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/pty/PtyRoute.java",
+    "local": "shell-v2/src/com/deepseek/harness/pty/PtyRoute.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/schedule/WakeReceiver.java",
+    "local": "shell-v2/src/com/deepseek/harness/schedule/WakeReceiver.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/DshHomeOverlay.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/DshHomeOverlay.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/FileJournal.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/FileJournal.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/JsonPretty.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/JsonPretty.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/LinkOps.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/LinkOps.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/PayloadInstaller.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/PayloadInstaller.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/PayloadLayout.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/PayloadLayout.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/PayloadManifest.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/PayloadManifest.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/ProfileLinkRepair.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/ProfileLinkRepair.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/ProfileMigrator.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/ProfileMigrator.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/RuntimeLinks.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/RuntimeLinks.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeCoordinator.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeCoordinator.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeFiles.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeFiles.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeStateStore.java",
+    "local": "shell-v2/src/com/deepseek/harness/upgrade/UpgradeStateStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/AttachChooserDialog.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/AttachChooserDialog.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/BootSkeletonView.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/BootSkeletonView.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/ConfigEditorActivity.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/ConfigEditorActivity.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/CtlExtras.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/CtlExtras.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/FileChooserAcceptPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/FileChooserAcceptPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/H12Seed.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/H12Seed.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/H12SeedPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/H12SeedPolicy.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/OnboardingActivity.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/OnboardingActivity.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/OnboardingFlow.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/OnboardingFlow.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/OnboardingProbe.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/OnboardingProbe.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/OnboardingState.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/OnboardingState.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/SettingsActivity.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/SettingsActivity.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/ShellActivity.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/ShellActivity.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/ShellCardDialog.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/ShellCardDialog.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/UpdateChecker.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/UpdateChecker.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/web/WebOriginPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/web/WebOriginPolicy.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/app/EnginePolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/app/EnginePolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/app/EngineStateStoreTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/app/EngineStateStoreTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/app/EngineWatchdogTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/app/EngineWatchdogTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/diag/FaultRecorderCoreTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/diag/FaultRecorderCoreTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/platform/OrcaMotionTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/platform/OrcaMotionTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/BridgeE2EMain.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/BridgeE2EMain.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/BridgeTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/BridgeTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/ContractMigrationTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/ContractMigrationTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/CuaPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/CuaPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/FlockProbeMain.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/FlockProbeMain.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/LockHolderMain.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/LockHolderMain.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/LockTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/LockTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/MediaServiceTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/MediaServiceTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/NotifyArchiveTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/NotifyArchiveTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/OpenRouteTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/OpenRouteTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/OverlayPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/OverlayPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/OverlayReplyScriptTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/OverlayReplyScriptTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/PathBoundaryTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/PathBoundaryTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/PlatformTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/PlatformTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/PtyRouteTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/PtyRouteTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/ShellHardeningTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/ShellHardeningTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/TestHttp.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/TestHttp.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/VoicePolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/VoicePolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/upgrade/UpgradeTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/upgrade/UpgradeTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/web/FileChooserAcceptPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/web/FileChooserAcceptPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/web/H12SeedPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/web/H12SeedPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/web/OnboardingFlowTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/web/OnboardingFlowTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/web/WebOriginPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/web/WebOriginPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/EngineHistoryLoadRegression.mjs",
+    "local": "shell-v2/tests/EngineHistoryLoadRegression.mjs"
+  },
+  {
+    "repo": "shell-v2/tests/gen-fixtures.sh",
+    "local": "shell-v2/tests/gen-fixtures.sh"
+  },
+  {
+    "repo": "shell-v2/tests/image-loop-regression.mjs",
+    "local": "shell-v2/tests/image-loop-regression.mjs"
+  },
+  {
+    "repo": "shell-v2/tests/overlay-reply-reader.test.mjs",
+    "local": "shell-v2/tests/overlay-reply-reader.test.mjs"
+  },
+  {
+    "repo": "shell-v2/tests/run-compile-check.sh",
+    "local": "shell-v2/tests/run-compile-check.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-device-e2e.sh",
+    "local": "shell-v2/tests/run-device-e2e.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-overlay-reply-test.sh",
+    "local": "shell-v2/tests/run-overlay-reply-test.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-platform-tests.sh",
+    "local": "shell-v2/tests/run-platform-tests.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-policy-tests.sh",
+    "local": "shell-v2/tests/run-policy-tests.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-pure-tests.sh",
+    "local": "shell-v2/tests/run-pure-tests.sh"
+  },
+  {
+    "repo": "shell-v2/tests/run-upgrade-tests.sh",
+    "local": "shell-v2/tests/run-upgrade-tests.sh"
+  },
+  {
+    "repo": "shell-v2/tools/coldstart-report.mjs",
+    "local": "shell-v2/tools/coldstart-report.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/assemble.mjs",
+    "local": "shell-v2/tools/h12/assemble.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/build-seed.mjs",
+    "local": "shell-v2/tools/h12/build-seed.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/inventory.mjs",
+    "local": "shell-v2/tools/h12/inventory.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/offline.mjs",
+    "local": "shell-v2/tools/h12/offline.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/page.mjs",
+    "local": "shell-v2/tools/h12/page.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/README.md",
+    "local": "shell-v2/tools/h12/README.md"
+  },
+  {
+    "repo": "shell-v2/tools/h12/verify-trace.mjs",
+    "local": "shell-v2/tools/h12/verify-trace.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/pack-orca.mjs",
+    "local": "shell-v2/tools/pack-orca.mjs"
+  },
+  {
+    "repo": "selfbuild/patches/cordis-plugin-loader.diff",
+    "local": "selfbuild/patches/cordis-plugin-loader.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-agent-preset-registry.diff",
+    "local": "selfbuild/patches/dsh-agent-preset-registry.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-app-boot.diff",
+    "local": "selfbuild/patches/dsh-app-boot.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-attachment-local.diff",
+    "local": "selfbuild/patches/dsh-attachment-local.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-bash-local.diff",
+    "local": "selfbuild/patches/dsh-bash-local.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-client-modules.diff",
+    "local": "selfbuild/patches/dsh-client-modules.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-client-ui-primitives-render-cache.js",
+    "local": "selfbuild/patches/dsh-client-ui-primitives-render-cache.js"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-config-editor.diff",
+    "local": "selfbuild/patches/dsh-config-editor.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-deepseek-account.diff",
+    "local": "selfbuild/patches/dsh-deepseek-account.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-fs-local.diff",
+    "local": "selfbuild/patches/dsh-fs-local.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-host-directory-picker-browse.diff",
+    "local": "selfbuild/patches/dsh-host-directory-picker-browse.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-host-frontend-static.diff",
+    "local": "selfbuild/patches/dsh-host-frontend-static.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-host-webserver.diff",
+    "local": "selfbuild/patches/dsh-host-webserver.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-llm-deepseek.diff",
+    "local": "selfbuild/patches/dsh-llm-deepseek.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-mcp-client.diff",
+    "local": "selfbuild/patches/dsh-mcp-client.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-message-feedback.diff",
+    "local": "selfbuild/patches/dsh-message-feedback.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-native-command.diff",
+    "local": "selfbuild/patches/dsh-native-command.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-ptc-runtime-node.diff",
+    "local": "selfbuild/patches/dsh-ptc-runtime-node.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-session-persistence-dotdirs.diff",
+    "local": "selfbuild/patches/dsh-session-persistence-dotdirs.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-session-persistence-jsonl.diff",
+    "local": "selfbuild/patches/dsh-session-persistence-jsonl.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-spill-local.diff",
+    "local": "selfbuild/patches/dsh-spill-local.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-terminal-bash.diff",
+    "local": "selfbuild/patches/dsh-terminal-bash.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-tool-fs-search.diff",
+    "local": "selfbuild/patches/dsh-tool-fs-search.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-util-ripgrep.diff",
+    "local": "selfbuild/patches/dsh-util-ripgrep.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-web-app.diff",
+    "local": "selfbuild/patches/dsh-web-app.diff"
+  },
+  {
+    "repo": "selfbuild/patches/dsh-workspace.diff",
+    "local": "selfbuild/patches/dsh-workspace.diff"
+  },
+  {
+    "repo": "selfbuild/patches/nodepty-shim-android.cjs",
+    "local": "selfbuild/patches/nodepty-shim-android.cjs"
+  },
+  {
+    "repo": "selfbuild/patches/pi-ai-openai-completions.diff",
+    "local": "selfbuild/patches/pi-ai-openai-completions.diff"
+  },
+  {
+    "repo": "selfbuild/patches/retired/dsh-client-hmr.diff",
+    "local": "selfbuild/patches/retired/dsh-client-hmr.diff"
+  },
+  {
+    "repo": "selfbuild/patches/retired/dsh-client-hmr.dropped.md",
+    "local": "selfbuild/patches/retired/dsh-client-hmr.dropped.md"
+  },
+  {
+    "repo": "selfbuild/patches/retired/dsh-deepseek-account-platform.diff",
+    "local": "selfbuild/patches/retired/dsh-deepseek-account-platform.diff"
+  },
+  {
+    "repo": "selfbuild/patches/retired/dsh-experimental-agent-team.diff",
+    "local": "selfbuild/patches/retired/dsh-experimental-agent-team.diff"
+  },
+  {
+    "repo": "selfbuild/patches/retired/dsh-experimental-tool-agent-team.diff",
+    "local": "selfbuild/patches/retired/dsh-experimental-tool-agent-team.diff"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/lib/client.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/lib/client.js"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/lib/collector.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/lib/collector.js"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/lib/index.js"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/lib/timeline.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/lib/timeline.js"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/package.json"
+  },
+  {
+    "repo": "plugins/t085-perf-trace/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t085-perf-trace/README.md"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/lib/chain.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/lib/chain.js"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/lib/controller.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/lib/controller.js"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/lib/index.js"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/package.json"
+  },
+  {
+    "repo": "plugins/t086-agent-chain/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t086-agent-chain/README.md"
+  },
+  {
+    "repo": "plugins/t089-longtask/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/t089-longtask/lib/core.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/lib/core.js"
+  },
+  {
+    "repo": "plugins/t089-longtask/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/lib/index.js"
+  },
+  {
+    "repo": "plugins/t089-longtask/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/package.json"
+  },
+  {
+    "repo": "plugins/t089-longtask/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/README.md"
+  },
+  {
+    "repo": "plugins/t093-app-skills/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/catalog.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/catalog.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/engine.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/engine.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/errors.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/errors.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/index.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/learner.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/learner.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/runner.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/runner.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/safety.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/safety.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/schema.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/schema.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/selectors.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/selectors.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/store.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/store.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/lib/tree.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/lib/tree.js"
+  },
+  {
+    "repo": "plugins/t093-app-skills/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/package.json"
+  },
+  {
+    "repo": "plugins/t093-app-skills/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/t093-app-skills/README.md"
+  },
+  {
+    "repo": "tools/bridge-token.sh",
+    "local": "selfbuild/build-overlay/dshhome/tools/bridge-token.sh"
+  },
+  {
+    "repo": "tools/console-log.js",
+    "local": "selfbuild/build-overlay/dshhome/tools/console-log.js"
+  },
+  {
+    "repo": "tools/curl.sh",
+    "local": "selfbuild/build-overlay/dshhome/tools/curl.sh"
+  },
+  {
+    "repo": "tools/doctor.mjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/doctor.mjs"
+  },
+  {
+    "repo": "tools/lan-mesh.js",
+    "local": "selfbuild/build-overlay/dshhome/tools/lan-mesh.js"
+  },
+  {
+    "repo": "tools/lib/paths.cjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/lib/paths.cjs"
+  },
+  {
+    "repo": "tools/office.js",
+    "local": "selfbuild/build-overlay/dshhome/tools/office.js"
+  },
+  {
+    "repo": "tools/pngscale.js",
+    "local": "selfbuild/build-overlay/dshhome/tools/pngscale.js"
+  },
+  {
+    "repo": "tools/psh.sh",
+    "local": "selfbuild/build-overlay/dshhome/tools/psh.sh"
+  },
+  {
+    "repo": "tools/rag.mjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/rag.mjs"
+  },
+  {
+    "repo": "tools/rpc-call.mjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/rpc-call.mjs"
+  },
+  {
+    "repo": "tools/tier.mjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/tier.mjs"
+  },
+  {
+    "repo": "tools/voice.js",
+    "local": "selfbuild/build-overlay/dshhome/tools/voice.js"
+  },
+  {
+    "repo": "tools/vs.sh",
+    "local": "selfbuild/build-overlay/dshhome/tools/vs.sh"
+  },
+  {
+    "repo": "tools/work-trace.mjs",
+    "local": "selfbuild/build-overlay/dshhome/tools/work-trace.mjs"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-259-enabled-state.js",
+    "local": "selfbuild/scripts/assert-259-enabled-state.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-h12-patches-in-payload.js",
+    "local": "selfbuild/scripts/assert-h12-patches-in-payload.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-named-exports.js",
+    "local": "selfbuild/scripts/assert-named-exports.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-overlay-patches-intact.js",
+    "local": "selfbuild/scripts/assert-overlay-patches-intact.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-dist-privacy.js",
+    "local": "selfbuild/scripts/assert-dist-privacy.js"
+  },
+  {
+    "repo": "selfbuild/scripts/scan-names.py",
+    "local": "selfbuild/scripts/scan-names.py"
+  },
+  {
+    "repo": "selfbuild/scripts/privacy_skip.py",
+    "local": "selfbuild/scripts/privacy_skip.py"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-required-assets.js",
+    "local": "selfbuild/scripts/assert-required-assets.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-no-hardcoded-paths.js",
+    "local": "selfbuild/scripts/assert-no-hardcoded-paths.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-java-source-list.js",
+    "local": "selfbuild/scripts/assert-java-source-list.js"
+  },
+  {
+    "repo": "selfbuild/scripts/assert-release-evidence.js",
+    "local": "selfbuild/scripts/assert-release-evidence.js"
+  },
+  {
+    "repo": "selfbuild/scripts/build-shell-v2.sh",
+    "local": "selfbuild/scripts/build-shell-v2.sh"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/lib/client.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/lib/client.js"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/lib/core.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/lib/core.js"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/lib/index.js"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/lib/pipeline.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/lib/pipeline.js"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/package.json"
+  },
+  {
+    "repo": "plugins/dsh-smart-search/README.md",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-smart-search/README.md"
+  },
+  {
+    "repo": "plugins/dsh-swipe-back/cordis.patch.yml",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-swipe-back/cordis.patch.yml"
+  },
+  {
+    "repo": "plugins/dsh-swipe-back/lib/client.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-swipe-back/lib/client.js"
+  },
+  {
+    "repo": "plugins/dsh-swipe-back/lib/index.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-swipe-back/lib/index.js"
+  },
+  {
+    "repo": "plugins/dsh-swipe-back/package.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-swipe-back/package.json"
   }
 ]

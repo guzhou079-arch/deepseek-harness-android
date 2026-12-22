@@ -14,7 +14,9 @@ const OUT = path.join(sb, 'out');
 const LEDGER = path.join(OUT, 'EMITTED-CODES.txt');
 
 function readApkVersion(apk) {
-  const entries = readZip(apk);
+  // 只读目录，再按偏移取 AndroidManifest.xml；readZip 默认 load=true 会把每个 APK 的全部条目读进内存，
+  // out 里堆了十几份 168MB 的包时扫描一次要几十秒，release/version 闸门会被拖死。
+  const entries = readZip(apk, { load: false });
   const entry = entries.find(x => x.name === 'AndroidManifest.xml');
   if (!entry) return null;
   const d = describeManifest(readEntry(apk, entry));
@@ -31,14 +33,27 @@ export function scanOut(dir = OUT) {
   }
   return rows;
 }
+// 版本名 = 数字段 + 可选后缀，例：2.1.0 / 2.1.0-测试版。
+// 后缀只进 versionName，给人看的；比较和判重一律只认数字段 —— 否则
+// compareVersion('2.1.0-测试版','2.1.0') 会把后缀当数字段算出 NaN，闸门随机放行或误拦。
+const VERSION_RE = /^([0-9]+(?:\.[0-9]+)*)(-[^\s]+)?$/;
+export function splitVersion(name) {
+  const m = VERSION_RE.exec(name || '');
+  if (!m) return null;
+  return { numeric: m[1], suffix: m[2] || '' };
+}
 export function readDeclared() {
   const lines = fs.readFileSync(VERSION_FILE, 'utf8').split('\n').map(s => s.trim()).filter(Boolean);
   const name = lines[0];
-  if (!/^[0-9]+(\.[0-9]+)*$/.test(name || '')) throw new Error('VERSION 第一行必须是 X.Y[.Z]：' + JSON.stringify(name));
-  return { name };
+  const parts = splitVersion(name);
+  if (!parts) throw new Error('VERSION 第一行必须是 X.Y[.Z] 或 X.Y[.Z]-后缀：' + JSON.stringify(name));
+  return { name, numeric: parts.numeric, suffix: parts.suffix };
 }
+/** 只比数字段；后缀不参与（2.1.0-测试版 与 2.1.0 视为同一版）。 */
 export function compareVersion(a, b) {
-  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+  const na = (splitVersion(a) || { numeric: String(a) }).numeric;
+  const nb = (splitVersion(b) || { numeric: String(b) }).numeric;
+  const pa = na.split('.').map(Number), pb = nb.split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const x = pa[i] || 0, y = pb[i] || 0;
     if (x !== y) return x - y;
@@ -59,7 +74,10 @@ export function readLedger(file = LEDGER) {
     const [codeS, name, status, ...rest] = line.split(/\s+/);
     const code = Number(codeS);
     if (!Number.isInteger(code) || code <= 0) throw new Error(`EMITTED-CODES 行首必须是 versionCode：${line}`);
-    if (!/^[0-9]+(\.[0-9]+)*$/.test(name || '')) throw new Error(`EMITTED-CODES 第二列必须是版本名：${line}`);
+    // 版本名 = 数字段 + 可选后缀（2.1.0 / 2.1.0-测试版）。后缀是给人看的、
+    // 不参与比较，但台账里必须能写 —— 出包链本身允许带后缀的版本名
+    // （见 make-dist-apk.sh 顶部说明），这里卡成纯数字会把整条链堵死。
+    if (!/^[0-9]+(\.[0-9]+)*([-+]\S+)?$/.test(name || '')) throw new Error(`EMITTED-CODES 第二列必须是版本名：${line}`);
     if (!STATUSES.has(status)) throw new Error(`EMITTED-CODES 第三列只能是 已发/未发/作废，实际是「${status}」：${line}`);
     rows.push({ code, name, status, note: rest.join(' ') });
   }
@@ -69,11 +87,11 @@ export function readLedger(file = LEDGER) {
 // dist 出包成功后由 make-dist-apk.sh 调用：把这一版记成「已发」。
 // 台账里已经有同号同名且还是「未发」的就地升级，不重复加行。
 // file 参数只为自测能指向临时台账 —— 上次测试就是漏了它，直接写脏了真台账。
-export function appendShipped(name, code, note, file = LEDGER) {
+export function appendShipped(name, code, note, file = LEDGER, status = '已发') {
   const led = readLedger(file);
   const { rows, maxShipped } = led;
   const hit = rows.find(r => r.code === code && r.name === name);
-  if (hit && hit.status === '已发') return { file: led.file, action: 'already', row: hit };
+  if (hit && hit.status === status) return { file: led.file, action: 'already', row: hit };
   // 记一笔之前先复核：作废号不许升级成已发，低于下界的号不许被记成发过。
   // 这两道不是重复 version-check，是防止绕过闸门的路径把台账写脏 —— 台账一旦脏，下界就废了。
   if (hit && hit.status === '作废') {
@@ -82,15 +100,15 @@ export function appendShipped(name, code, note, file = LEDGER) {
   // 要记的号必须严格大于已发货的最大号 —— 等于也不行（那要么是撞号，要么是同一版重发，
   // 同一版重发在上面 already 那行就返回了）。少了这一条，296 这种「未发」行会被就地升成「已发」，
   // 下界当场被拉低，台账就废了（这条是自测里真抓到的）。
-  if (code <= maxShipped) {
+  if (status === '已发' && code <= maxShipped) {
     const top = rows.filter(r => r.status === '已发').sort((a, b) => b.code - a.code)[0];
     throw new Error(`要记的 ${code}（${name}）不大于已发货下界 ${maxShipped}（${top.code} = ${top.name}）—— 撞号或太低，这个号不可能真发出去，别写进台账`);
   }
   if (hit) {
-    hit.status = '已发';
+    hit.status = status;
     if (note) hit.note = note;
   } else {
-    rows.push({ code, name, status: '已发', note: note || '' });
+    rows.push({ code, name, status, note: note || '' });
   }
   rows.sort((a, b) => b.code - a.code);
   const comments = fs.readFileSync(led.file, 'utf8').split('\n').filter(l => l.trim().startsWith('#'));
@@ -114,7 +132,10 @@ export function gateShippedFloor(code, name, file = LEDGER) {
 }
 function main(argv) {
   const arg = k => { const i = argv.indexOf('--' + k); return i < 0 ? undefined : argv[i + 1]; };
-  const rows = scanOut();
+  let rows = scanOut();
+  // shell-v2 候选包在 out/shell-v2/；不算进来会让 next code 退回旧包的 380 → 撞上已装机 381。
+  const shellOut = path.join(OUT, 'shell-v2');
+  if (fs.existsSync(shellOut)) rows = rows.concat(scanOut(shellOut));
   const maxCode = rows.reduce((m, r) => Math.max(m, r.code), 0);
   const declared = readDeclared();
   // 发行包用 --current：它发的是「已经自用装过的那一版」，号取这个版本名已出的最大值，
@@ -125,7 +146,11 @@ function main(argv) {
     const name = arg('name') || declared.name;
     const code = Number(arg('code') ?? rows.filter(r => r.name === name).reduce((m, r) => Math.max(m, r.code), 0));
     if (!Number.isInteger(code) || code <= 0) throw new Error('--emit-shipped 需要 --code <号>（或本版本名已出过包）');
-    const r = appendShipped(name, code, arg('note'));
+    // --status 默认「已发」，但 dist 链只出了包、没推 GitHub 时必须显式传「未发」：
+  // 「出包成功」和「已上架」是两件事，用同一个词会让发布证据闸对不上账。
+  const st = arg('status') || '已发';
+  if (!STATUSES.has(st)) throw new Error(`--status 只能是 已发/未发/作废，实际是「${st}」`);
+  const r = appendShipped(name, code, arg('note'), undefined, st);
     console.log(`✓ 已记入台账：${name}(${code}) → ${r.action}  ${r.file}`);
     return;
   }

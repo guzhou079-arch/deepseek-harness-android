@@ -15,7 +15,7 @@
     "client": { "inject": [], "platform": "web" }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.1.7-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh": ">=0.1.7-rc.1 <0.4.0-0",
     "@deepseek-ai/cordis": "^4.0.1"
   },
   "files": ["lib/index.js", "lib/client.js", "lib/page.html", "cordis.patch.yml"]

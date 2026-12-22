@@ -3,6 +3,8 @@
 // chunks remain intact; added attributes receive framework resource IDs.
 const NS = 'http://schemas.android.com/apk/res/android';
 const NONE = 0xffffffff;
+// android:launchMode 的取值（framework 的 ActivityInfo 常量）：1=singleTop，2=singleTask。
+const LAUNCH_MODE_SINGLE_TASK = 2;
 const IDS = { name: 0x01010003, exported: 0x01010010, launchMode: 0x0101001d, mimeType: 0x01010026, versionCode: 0x0101021b, versionName: 0x0101021c };
 function invariant(ok, message) { if (!ok) throw new Error(message); }
 function chunks(b, start = b.readUInt16LE(2)) {
@@ -97,7 +99,7 @@ function describeTree(doc) {
 }
 function hasShareTarget(summary, target) {
   const activity = summary.activities.find(a => a.name === target);
-  return activity?.exported === true && activity.launchMode === 1 && ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE'].every(action => activity.intentFilters.some(f => f.actions.length === 1 && f.actions[0] === action && f.categories.includes('android.intent.category.DEFAULT') && f.mimeTypes.includes('*/*') && f.dataRestrictions.length === 0));
+  return activity?.exported === true && activity.launchMode === LAUNCH_MODE_SINGLE_TASK && ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE'].every(action => activity.intentFilters.some(f => f.actions.length === 1 && f.actions[0] === action && f.categories.includes('android.intent.category.DEFAULT') && f.mimeTypes.includes('*/*') && f.dataRestrictions.length === 0));
 }
 function patchManifest(input, { versionName, versionCode, shareTarget, permissions } = {}) {
   const doc = parse(input), replacement = new Map(), before = new Map(), after = new Map();
@@ -148,7 +150,9 @@ function patchManifest(input, { versionName, versionCode, shareTarget, permissio
     const summary = describeTree(doc), app = doc.root.children.find(n => n.name === 'application');
     const candidates = (app?.children || []).filter(n => n.name === 'activity' && fullName(attr(n, 'name')?.value, summary.packageName) === shareTarget);
     invariant(candidates.length === 1 && attr(candidates[0], 'exported')?.value === true, 'Share target must be one exported activity');
-    const activity = candidates[0], existing = summary.activities.find(a => a.name === shareTarget); update(activity, 'launchMode', 1, 0x10);
+    // singleTask(2) 而不是 singleTop(1)：分享器带 NEW_TASK|MULTIPLE_TASK 时 singleTop 会另起
+    // 任务+实例（后台两个 DSH，第二个把活的引擎当孤儿重建、token 换新），singleTask 只留一个。
+    const activity = candidates[0], existing = summary.activities.find(a => a.name === shareTarget); update(activity, 'launchMode', LAUNCH_MODE_SINGLE_TASK, 0x10);
     const line = activity.start.bytes.readUInt32LE(8), additions = [];
     for (const action of ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE']) {
       if (existing.intentFilters.some(f => f.actions.length === 1 && f.actions[0] === action && f.categories.includes('android.intent.category.DEFAULT') && f.mimeTypes.includes('*/*') && f.dataRestrictions.length === 0)) continue;

@@ -3,8 +3,143 @@
 > Chinese original (authoritative and most up to date): [CHANGELOG.md](CHANGELOG.md).
 > This English page mirrors it; if the two ever disagree, the Chinese one wins.
 
-> Current release: `1.48`. Every release installs **straight over the previous one** — same signing key,
-> in-place upgrade, no uninstall (uninstalling wipes all app-private data).
+> Current release: `2.1` (v2.1 official; internal build 2.1.67 / versionCode 436). Every release installs **straight over
+> the previous one** — same signing key, in-place upgrade, no uninstall (uninstalling wipes all
+> app-private data).
+
+---
+
+## v2.1 official (internal 2.1.67 / 436) — Android shell rebuilt, settings, whale pet, voice and smarter search
+
+**This is an official release**
+
+The biggest changes since 2.0: a rebuilt Android shell and compatibility layer, a rebuilt Settings page, the Yin-Yang Fish desktop pet, voice chat, and a new web-search pipeline.
+
+**Android shell and compatibility layer rebuilt**
+
+This release replaces the whole Android shell and compatibility layer with a new set of parts — not an old base with a new coat. It is not a button you press, but three things you should feel day to day: **more stable, more secure, less stutter**.
+
+- **More stable**: the engine has a watchdog — repeated startup failures back off and trip a fuse; when needed it rolls back to the last working version or enters safe mode. A stuck start falls to the rescue page instead of a white screen; critical failures leave a diagnostic record that can be investigated.
+- **More secure**: the local bridge and page layer are tightened; local interfaces require a token, and file, voice and media paths go through a shared whitelist boundary. Share and notification entry points use guarded channels too.
+- **Lighter and faster**: the cold-start path was rebuilt to cut repeated parsing and loading; long chats and the floating overlay no longer read an entire session into memory at once; streaming Markdown parsing is cached, so long replies and code blocks scroll more smoothly.
+- **Capabilities live in the new shell**: notifications use a custom self-drawn card with notification history; the native Yin-Yang Fish pet (blue DeepSeek, black Harness; Split / Merged / Loop); voice uses on-device recognition (SenseVoice) followed by system TTS; first install has a five-step permission guide.
+
+**Settings: 12 sections**
+
+The old single overview is gone. Settings now lists 12 sections directly: Model roles, System permissions, Plugin switches, Voice, Life assistant, Local knowledge base, Backup & migrate, Logs, Notification history, Safe mode, Build environment, and About. Engine & maintenance, Document preview and Desktop pet remain separate entries. Every page was rebuilt for phones: fewer emoji headings, folded explanations, and one primary action at the bottom.
+
+**Yin-Yang Fish desktop pet**
+
+The floating bubble is now a pair of whales: blue for DeepSeek, black for Harness. It loops by default; tap it to greet and open the panel, press and drag to move it. The panel switches between Split / Merged / Loop. Animation stops when the screen is off or the pet is hidden; if the artwork fails to load it falls back to the old bubble. Settings → Desktop pet uses the new artwork and wording.
+
+**Voice chat**
+
+Turn it on under Settings → Voice → Wake (“Voice chat” card). A microphone appears beside the input bar:
+
+- Tap once to start listening, tap again to send.
+- Recognition runs on-device (SenseVoice); the text goes straight into the current chat.
+- Replies are read aloud sentence by sentence with the system TTS, then listening resumes.
+- Tap during playback to interrupt and talk; tap during recognition, sending or waiting to cancel that round; long-press the microphone to leave voice chat.
+- It does not take space in the composer; off by default; microphone permission is required.
+
+**First-install guide**
+
+After a fresh install or clearing data, the first launch shows five steps: Basic setup → Automation permissions → Background permissions → Optional permissions → Self-check. The middle three can be skipped; the first screen has “Just chat for now”. Each step re-reads the live permission state; a failure shows a reason and a fix entry; progress resumes after quitting. Covered installs do not show it automatically; reopen the read-only version from About → Android shell settings.
+
+**Notifications: history and a custom card**
+
+- Settings has a new Notification history page: the latest notifications sent by the app (up to 100), tap for the full text, clear all.
+- Tapping a notification no longer opens the system's grey AlertDialog. It opens a card matching the interface: title, scrollable body (up to half the screen), selectable text, and a full-width Close button, in dark or light.
+
+**Web search: plan first, answer with sources**
+
+The new search pipeline (`web_research`) is on: it splits a question into multiple queries, searches in parallel, removes duplicates, ranks by relevance, authority and freshness, fetches full pages only when needed, then hands the evidence to the model. Complex questions use the multi-step path; simple ones a single `web_search`. Results keep source links and publication time. The cache is in memory (5 minutes, 64 entries by default).
+
+**Startup and engine**
+
+- Three cold-start optimisations (entry-config cache, plugin-loading traversal, config read/write cache) cut repeated parsing and loading. Results vary with the device and background load; we do not promise a fixed number of milliseconds.
+- The bundled engine is now DeepSeek Harness 0.3.0-rc.2: sessions, tools, models and the front-end plugin framework move to the 0.3.0 line.
+
+**Other**
+
+- GIF attachments with transparency are no longer treated as opaque; the transparent area is preserved.
+- The system Back button is layered: it closes the sidebar first; in Settings, a section page returns to the list, then closes Settings instead of leaving the app.
+- Text or files shared from another app appear in the in-tray (attachments over 32 MB are rejected); tapping a notification returns to the app or the matching chat. Shared temporary files are cleaned up after 7 days.
+- LAN collaboration has been retired; the old zip import is disabled; backup/migrate uses the current `.dshbackup` format.
+
+
+**Install / upgrade**
+
+Starting from 2.0, this release installs over the previous one with the same signing key; chats, settings and plugins stay. No uninstall is needed (uninstalling wipes all app-private data). The first launch after upgrading takes a little time to unpack the new build — let the progress bar finish. A backup before upgrading is recommended: Settings → Backup & migrate → Back up now. Requires Android 8.0+.
+
+---
+
+## v2.0 official — no wallpaper in the package
+
+**This was an official release**
+
+The package no longer ships the dark-blue starfield background or the custom-background slot; the interface draws its own gradient. Two visible changes: the package is a bit smaller, and a missing image can no longer expose a white patch. Everything else looks the same.
+
+The log viewer in Settings is new too. Most engine logs are routine chatter — session management, tool registration broadcasts, model-list polling — and one session can produce tens of thousands of lines, burying the few real errors. Routine lines are now filtered out by default; you can search by word or show only error-looking lines.
+
+One long-standing bug is fixed: the “Open / Folder / Share” buttons often did nothing, because they talk to the app over a route that requires a local token the web page cannot see. The engine now relays it, and when the token is unavailable it says so instead of failing silently.
+
+---
+
+## v1.49.6 official — English text in the Chinese UI
+
+**This was an official release**
+
+Some places in the console were half Chinese, half English: desktop-pet settings, sliders, the memory panel, user profile and more, even with Chinese selected. Only the English dictionary had been registered; lookup order is “current language → English fallback”, so Chinese found nothing and fell through to English. Those plugins now include Chinese entries; when the language is unavailable at load time they show the original text instead of defaulting to English. A gate now refuses a package whose plugin dictionaries lack Chinese.
+
+Install robustness: on some devices the app's own directory loses its owner (after switching root managers, restoring a whole tree from backup, or cloning to a new phone). A plugin link becomes unreadable and the engine cannot start, while the UI only says “startup failed”. Startup now checks first, moves unreadable links aside as evidence (not deletes), names the remaining unreadable ones and tells you how to fix them. It reports but does not silently rebuild, since rebuilding would overwrite your plugin configuration.
+
+The wallpaper image is gone from the release package: the built-in dark-blue starfield and the custom-background slot are both removed; the front end supplies its own gradient. The package is smaller and cannot expose a white patch. The splash screen was also replaced: the old 1080×1920 stage layout left too much blank space on narrow phones; the new one is a translucent glass card with a white whale, an occasional diagonal glint, and a progress bar.
+
+---
+
+## v1.49.5 official — three plugins failed to load
+
+**This was an official release**
+
+After the previous version was installed, several places disappeared: “Console” in Settings, the quota slider for models, and the memory panel in the sidebar. A line at the top said `Failed to load plugins / 3 entries did not activate`.
+
+It was not the phone and not a bad install. Those three plugins had their translations declared after the first use: `const`/`function` ordering put the translator after its first call. Front-end plugins execute synchronously at load time, so the plugin deactivated on the spot. Syntax checks, signing and static checks all looked fine; only a real run exposed it. The declarations are moved to the front in four files (the console exists twice in the package). As a gate, the build now really loads every built-in front-end plugin the way a browser would, and refuses to ship if one fails. Version 1.49.4 was skipped because it was an internal build and was not released.
+
+---
+
+## v1.49.3 official — edit a batch of files, roll the whole batch back
+
+**This was an official release**
+
+New: **multi-file transaction editing**. Previously files were edited one at a time; halfway through fifty files there was no way to undo the whole batch, and a bad location was hard to trace. Now a batch is committed at once: every location resolves and every check passes before anything is written; any single failure writes nothing; an error during writing restores from backup; and one command rolls the whole batch back. Locations use symbol names and context rather than line numbers, so inserted or deleted lines do not shift them. Multiple edits to the same file are sorted by range and overlapping ranges are rejected. Renames also check for remaining references to the old name. Hundreds of files fit in one batch on the phone.
+
+Also:
+- **Custom API endpoints work again**: packaging had deleted `openai-completions.js` while a lazy loader still imported it; any OpenAI-compatible custom endpoint crashed. The file is shipped again and the build checks that it is present.
+- **Wallpaper back to default**: the previous build shipped a custom wallpaper; this one uses the default gradient.
+- **Tool gate off by default**: a new-session switch that only exposed `bash` and unlocked tools on demand was on by default and made people think the tools were gone. It is off.
+- **Install**: previous 1.49.2 (code 308), this 1.49.3 (code 310); same-signature in-place upgrade keeps chat history, plugins and settings. In-app update looks at the version name, so a same-name rebuild is not offered.
+
+---
+
+## v1.49.2 official — if startup gets stuck, it can recover
+
+When the progress bar stopped halfway, the page used to stop with it and even the recovery entry was out of reach. It now falls back to the rescue page automatically.
+
+The rescue page has a new “Re-unpack kernel” button: when program files are incomplete and startup keeps failing, it re-extracts the program from the package and starts again. If even the rescue page cannot be reached, long-press the launcher icon and choose “Start in safe mode”. These operations do not delete chats or memory; they only rebuild the program files.
+
+When the engine is actually up but the web layer will not open, the rescue page offers “Open in system browser”: it hands the token-bearing local address (`127.0.0.1`) to the browser. The address contains the local access token; it is only meaningful on the phone — do not screenshot or share it.
+
+The startup log no longer gains `could not open the default browser because spawn xdg-open ENOENT`: Android has no xdg-open, and the engine called it on every start and failed. That call is now disabled. Old lines already in the log stay; they do not affect use.
+
+---
+
+## Internal builds v1.49–v1.49.4 (not publicly released)
+
+- **v1.49.4 (305)**: returning from the background no longer counts as “load failed”. The 90-second watchdog now pauses while the app is in the background and gives a fresh 90 seconds on return; a real stall first tries a quiet page reload before showing the rescue page.
+- **v1.49.3 (301, 304)**: the keyboard Enter key works in chat while the model is replying (newline when idle; queue/interrupt when busy); one corrupt session no longer breaks the workspace module and greys out the whole picker; recycle-bin directories are no longer treated as projects; workspace startup degrades instead of vanishing.
+- **v1.49.2 (300)**: unpacking skips an individual bad file instead of stopping; partial files are removed before reporting; errors state the file index, remaining internal storage, package size and package self-check; less than 200 MB free is reported before unpacking; diagnostics include free space and self-check.
+- **v1.49 test build**: fixes the 82% unpack stall after upgrade (write to a temp file then rename); detects a runtime kernel generation that does not match the UI and falls back to the bundled one; time-machine restore from `.dshbackup` (takes a snapshot of current state first); “Back up now” works end to end and uses the bundled backup script; the terminal falls back to `sh` when `bash` is absent; plugin load failures show the real error; a slow first launch no longer counts as a failed entry; incomplete extraction is reported immediately.
 
 ---
 

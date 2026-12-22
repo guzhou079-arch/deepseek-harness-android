@@ -1,0 +1,166 @@
+--- a/@deepseek-ai/dsh-attachment-local/lib/index.js
++++ b/@deepseek-ai/dsh-attachment-local/lib/index.js
+@@ -4,7 +4,7 @@
+ import { dshCachePath, resolveDshHome } from "@deepseek-ai/dsh-home-paths";
+ import { createHash, randomUUID } from "node:crypto";
+ import { constants, createReadStream } from "node:fs";
+-import { chmod, link, mkdir, open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
++import { chmod, copyFile, link, mkdir, open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+ import { brandString } from "@deepseek-ai/dsh-brand";
+ import { createLazyRequire } from "@deepseek-ai/dsh-lazy-require";
+ //#region lib/types/compression-limiter.js
+@@ -70,7 +70,14 @@
+ 	}) : pipeline.jpeg({ quality })).toBuffer({ resolveWithObject: true });
+ 	return {
+ 		data: new Uint8Array(data),
+-		mediaType,
++		/*
++		 * Android 适配：**按输出字节的真实格式标注**，不回按请求的 mediaType。
++		 * Android 没有可用的 sharp/libvips 原生二进制，改用纯 JS 替身 ./sharp-shim.js；
++		 * 替身能真正编码的只有 PNG，JPEG/WebP 请求会如实透传原始字节并在 info.mediaType
++		 * 报出真实格式。若仍标请求格式，就产出“声明 image/jpeg、实际是 PNG”的结果，
++		 * 上游 verifyNormalizedImage / verifyRequestImage 的“声明 == 真实”断言必然失败。
++		 */
++		mediaType: info.mediaType ?? mediaType,
+ 		width: info.width,
+ 		height: info.height
+ 	};
+@@ -116,7 +123,14 @@
+ //#region lib/types/sharp.js
+ /** Process-realm lazy access to Sharp's CommonJS-compatible entry. */
+ /** Load Sharp on the first raster operation and retain its callable export. */
+-const requireSharp = createLazyRequire("sharp", import.meta.url);
++/*
++ * Android 适配：改用纯 JS 替身（./sharp-shim.js）而不是真正的 sharp。
++ * sharp 依赖 libvips 原生二进制，官方预编译没有 Android（bionic libc）产物，
++ * 而本项目的 payload 按红线不带任何 .node/.so，真加载 sharp 必然失败。
++ * 替身真实解析 PNG/JPEG/WebP/GIF 文件头，并在能力范围内真正解码/缩放/编码 PNG。
++ */
++import sharpShim from "./sharp-shim.js";
++const requireSharp = () => sharpShim;
+ //#endregion
+ //#region lib/types/image.js
+ /** Raster inspection: full decode at admission, header-only probe on verified reads. */
+@@ -359,10 +373,36 @@
+ 	/* v8 ignore next -- Windows cannot open directory handles; NTFS metadata journaling owns entry durability there. */
+ 	if (process.platform === "win32") return;
+ 	/* v8 ignore start -- Windows cannot exercise directory fsync; POSIX behavior tests enforce this peer. */
+-	const handle = await open(path, constants.O_RDONLY);
++	let handle;
+ 	try {
++		handle = await open(path, constants.O_RDONLY);
++	}
++	catch (error) {
++		/*
++		 * Android 适配：附件存储会从 DSH_HOME 逐级向上 fsync 每个祖先目录，最终会
++		 * open("/data/user/0") —— 那个目录对 App 没有 open 权限（EACCES/EPERM/EINVAL），
++		 * 而目录持久化同步本就是尽力而为。不跳过就会让所有附件保存/读取整体失败。
++		 */
++		const code = error instanceof Error && "code" in error ? error.code : void 0;
++		if (code === "EACCES" || code === "EPERM" || code === "EINVAL") {
++			/* v8 ignore next -- Android-only permission boundary; POSIX tests never hit it. */
++			return;
++		}
++		throw error;
++	}
++	try {
+ 		await handle.sync();
+-	} finally {
++	}
++	catch (error) {
++		/*
++		 * Android 适配：只读挂载（/system、/vendor、/product，以及部分 ROM 上的 /）上的
++		 * 目录能 open 但 fsync 返回 EINVAL —— 内核行为，不是权限问题；不捕获就让上传整体 500。
++		 * 目录持久化同步本就是尽力而为，EINVAL 跳过；其它错误码照旧上抛。
++		 */
++		const code = error instanceof Error && "code" in error ? error.code : void 0;
++		if (code !== "EINVAL") throw error;
++	}
++	finally {
+ 		await handle.close();
+ 	}
+ 	/* v8 ignore stop */
+@@ -480,9 +520,18 @@
+ 		try {
+ 			await link(source, target);
+ 		} catch (error) {
+-			/* v8 ignore next -- Private same-filesystem directories make EEXIST the only recoverable link race. */
+-			if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+-			if (await digestFile(target) !== sha256) throw new AttachmentError("Stored attachment failed integrity verification.", "ATTACHMENT_CORRUPT");
++			const code = error instanceof Error && "code" in error ? error.code : void 0;
++			/*
++			 * Android 适配：/data 与 FUSE 外部存储上 hardlink 可能直接 EPERM/EXDEV/ENOSYS/EACCES，
++			 * 不退化为拷贝就会让附件写入整体失败。语义不变：目标存在时仍走 EEXIST 完整性校验。
++			 */
++			if (code === "EPERM" || code === "EXDEV" || code === "ENOSYS" || code === "EACCES") {
++				await copyFile(source, target);
++			} else {
++				/* v8 ignore next -- Private same-filesystem directories make EEXIST the only recoverable link race. */
++				if (code !== "EEXIST") throw error;
++				if (await digestFile(target) !== sha256) throw new AttachmentError("Stored attachment failed integrity verification.", "ATTACHMENT_CORRUPT");
++			}
+ 		}
+ 		await chmod(target, 256);
+ 		const stop = resolve(root);
+@@ -541,9 +590,15 @@
+ 		try {
+ 			await link(staged.path, target);
+ 		} catch (error) {
+-			/* v8 ignore next -- Private same-filesystem directories make EEXIST the only recoverable link race. */
+-			if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+-			if (await digestFile(target) !== staged.sha256) throw new AttachmentError("Stored attachment failed integrity verification.", "ATTACHMENT_CORRUPT");
++			const code = error instanceof Error && "code" in error ? error.code : void 0;
++			/* Android 适配：hardlink 不可用时退化为拷贝（见 publishImmutableAlias 同款说明）。 */
++			if (code === "EPERM" || code === "EXDEV" || code === "ENOSYS" || code === "EACCES") {
++				await copyFile(staged.path, target);
++			} else {
++				/* v8 ignore next -- Private same-filesystem directories make EEXIST the only recoverable link race. */
++				if (code !== "EEXIST") throw error;
++				if (await digestFile(target) !== staged.sha256) throw new AttachmentError("Stored attachment failed integrity verification.", "ATTACHMENT_CORRUPT");
++			}
+ 		}
+ 		await unlink(staged.path);
+ 		await chmod(target, 256);
+@@ -820,6 +875,7 @@
+ 	if (dimensions.width > target.width || dimensions.height > target.height) dimensions = requestImageDimensions(source.width, source.height, Infinity, target.width, target.height);
+ 	for (;;) {
+ 		signal?.throwIfAborted();
++		const previous = dimensions;
+ 		const encoded = await encodeFirstWithinLimit(encodingLadder(pipeline(attachment, dimensions), hasAlpha), target.imageTargetBytes);
+ 		signal?.throwIfAborted();
+ 		const candidate = isExhaustedEncoding(encoded) ? encoded.smallest : encoded;
+@@ -828,7 +884,14 @@
+ 		if (longEdge === 1) throw new AttachmentError(`Image still exceeds the ${target.maxImageBytes}-byte request limit at 1x1 pixels. Increase the image byte limit.`, "IMAGE_REQUEST_TOO_LARGE");
+ 		const divisor = Math.max(policy.minShrinkFactor, Math.sqrt(candidate.data.byteLength / (policy.byteHeadroom * target.maxImageBytes)));
+ 		const nextEdge = Math.max(1, Math.min(longEdge - 1, Math.floor(longEdge / divisor)));
+-		dimensions = longEdgeDimensions(attachment.ref.width, attachment.ref.height, nextEdge);
++		const next = longEdgeDimensions(attachment.ref.width, attachment.ref.height, nextEdge);
++		/*
++		 * Android：这里的缩放器不一定是真正的 sharp。若它无法缩小当前格式，
++		 * 每轮仍会拿回同样的像素与字节，循环就永远等不到收敛条件。
++		 * 没有变小立即失败，让上层按错误处理，而不是把引擎主线程钉死。
++		 */
++		if (next.width * next.height >= previous.width * previous.height) throw new AttachmentError(`Request image resizing made no progress at ${candidate.width}x${candidate.height}; the image decoder cannot shrink this format.`, "IMAGE_REQUEST_TOO_LARGE");
++		dimensions = next;
+ 	}
+ }
+ function cachePath(root, hash) {
+@@ -894,10 +957,14 @@
+ 	const path = cachePath(root, String(variantId).slice(7));
+ 	const cached = await readCached(path, target, source.hasAlpha, signal);
+ 	const created = cached ?? await createRequestImage(attachment, target, source.hasAlpha, policy, signal);
+-	const version = cached ?? (created.data === attachment.data ? {
+-		...created,
+-		hasAlpha: source.hasAlpha
+-	} : await verifyRequestImage(created, source.hasAlpha));
++	/*
++	 * Android 适配：**快路径也要校验**。上游只在“字节变了”时才跑 verifyRequestImage，
++	 * 而 `created.data === attachment.data`（目标尺寸 ≥ 源尺寸时的直通）会直接返回、
++	 * 跳过整道断言；在本项目的纯 JS 替身下，声明格式与真实字节一旦不一致，
++	 * 或字节内部已损坏，都会一路放行到 provider 才被拒，且历史请求反复复现。
++	 * 现在无条件跑 verifyRequestImage，保证发出去的模型请求字节“声明 == 真实”。
++	 */
++	const version = cached ?? await verifyRequestImage(created, source.hasAlpha);
+ 	signal?.throwIfAborted();
+ 	if (cached === void 0 && version.data !== attachment.data) await writeCached(path, version.data);
+ 	return {

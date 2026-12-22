@@ -23,6 +23,7 @@ const { isSkipped } = require('./overlay-skip.js');
 const crypto = require('crypto');
 const { readZip, writeZip } = require('./ziptool.js');
 const { slimDrop, slimEnabled } = require('./slim-payload.js');
+const { EXECUTABLES: PAYLOAD_EXECUTABLES } = require('./payload-manifest-policy.js');
 
 const ASSET = 'assets/payload.zip';
 const KERNEL_PKG = 'dshroot/lib/node_modules/@deepseek-ai/dsh/package.json';
@@ -149,7 +150,14 @@ else if (cmd === 'payload-patch') {
   // 现在只读中央目录，条目按需从源 zip 读**原始压缩字节**（不 inflate）原样搬运；
   // writeZip 见到 raw 就不重压缩、不重算 crc，所以输出与输入逐条等价。
   const es = readZip(zipIn, { load: false });
-  let rep = 0, add = 0, dropped = 0;
+  // 内核换代（overlay 内核版本 ≠ 底包内核版本）：底包 dshroot 旧内核树里新树没有的条目
+  // 必须丢弃，不能靠「overlay 只能覆盖不能删」把上一代的文件带进新包。
+  const { kernelSwapNeeded, KERNEL_SWAP_PREFIX } = require('./kernel-swap.js');
+  const swapInfo = kernelSwapNeeded(zipIn, overlay);
+  const swap = swapInfo.swap;
+  let swapDropped = 0;
+  log(`  ${swapInfo.reason}`);
+  let rep = 0, add = 0, dropped = 0, sameSkip = 0;
   // 默认剥开发期文件；DSH_SLIM_PAYLOAD=0 可整体关掉（排查「某个包少了东西」时用）。
   const slim = slimEnabled();
   const added = [];       // overlay 里 payload 原本没有的路径：必须出声，不许静默追加
@@ -183,9 +191,27 @@ else if (cmd === 'payload-patch') {
         if (slim && slimDrop(e.name)) { dropped++; continue; }
         if (pending.has(e.name)) {
           const buf = pending.get(e.name);
+          // 内容与底包逐字节相同 → 不算补丁，不写回，也不进 rewritten。
+          // 为什么必须在这里判（2026-12-07）：overlay 里放的是整棵内核树（rc.1→rc.5 换代时
+          // 一万六千多个文件），其中大多数与底包一字不差。原实现「overlay 有就覆盖」，
+          // 于是 assets/dshroot_forced.txt 把整棵树都列成「开机必须强刷」—— 上一版 1069 条，
+          // 这一版涨到 16499 条，设备首次开机要白刷一万两千多条（实测内容相同 12492 / 不同 1802）。
+          // 判据落在这里而不是 forced-list-filter：本分支已经把两边的内容都读进内存了（e 与 buf），
+          // 顺手比一次 sha256 几乎不花钱；放到后面单独扫一遍要多花近一分钟重读全树。
+          let baseBuf = null;
+          try {
+            const rawBase = readRawAt(fd, e.csize, e.dataOffset);
+            baseBuf = e.method === 0 ? rawBase : zlib.inflateRawSync(rawBase);
+          } catch { baseBuf = null; }
+          const same = baseBuf !== null && buf.length === baseBuf.length && md5(buf) === md5(baseBuf);
+          pending.delete(e.name);
+          if (same) { sameSkip++; yield { ...e, raw: readRawAt(fd, e.csize, e.dataOffset) }; continue; }
           log(`  替换 ${e.name}（${buf.length} 字节）→ ${md5(buf)}`);
-          pending.delete(e.name); rep++; rewritten.push(e.name);
+          rep++; rewritten.push(e.name);
           yield { name: e.name, data: buf };
+        } else if (swap && e.name.startsWith(KERNEL_SWAP_PREFIX)) {
+          swapDropped++;
+          continue;
         } else {
           yield { ...e, raw: readRawAt(fd, e.csize, e.dataOffset) };
         }
@@ -193,12 +219,23 @@ else if (cmd === 'payload-patch') {
       for (const [name, buf] of pending) {
         add++; added.push(name);
         log(`  新增 ${name}（${buf.length} 字节）`);
+        // Zip 条目的 Unix 权限：overlay 在 /sdcard 上，chmod 被 FUSE 吃掉（chmod 755 读回仍是 660），
+        // 所以执行位只能在这里写进 externalAttrs。设备侧仍以 manifest.executables 为准，这里只是让
+        // 「payload 里这个条目是不是可执行」在 zip 元数据上也说真话。
+        if (PAYLOAD_EXECUTABLES.includes(name)) {
+          yield {
+            name, data: buf, store: false,
+            madeBy: (3 << 8) | 20,                 // Unix host，zip 工具才会按 unix mode 解读
+            externalAttrs: (0o100755 << 16) >>> 0  // 普通文件 0755
+          };
+          continue;
+        }
         yield { name, data: buf, store: false };
       }
     } finally { fs.closeSync(fd); }
   }
   writeZip(entries(), zipOut);
-  log(`✓ 写出 ${zipOut}（替换 ${rep}，新增 ${add}，剥掉开发文件 ${dropped}（底包）+ ${overlayDropped}（overlay 名册），总条目 ${es.length + add - dropped}，${fs.statSync(zipOut).size} 字节）`);
+  log(`✓ 写出 ${zipOut}（替换 ${rep}，新增 ${add}，与底包相同跳过 ${sameSkip}，剥掉开发文件 ${dropped}（底包）+ ${overlayDropped}（overlay 名册），整棵内核换代丢弃旧树残留 ${swapDropped}，总条目 ${es.length + add - dropped - swapDropped}，${fs.statSync(zipOut).size} 字节）`);
   // 2026-11-07：补丁痕迹必须可核对，光看产物不行。
   // 背景：14 个真补丁早就烘进 295 出货包，于是「patch 阶段没跑」和「跑了但结果与底包相同」
   // 在产物上完全看不出区别；哪次漏跑，谁都不会发现。所以两样东西必须留下：
@@ -208,6 +245,27 @@ else if (cmd === 'payload-patch') {
   // 改写过的条目**必须**在里面，否则包内是新的、设备上还是旧的，症状是「改了没生效」。
   const patchedSide = zipOut + '.patched.txt';
   fs.writeFileSync(patchedSide, rewritten.length ? rewritten.join('\n') + '\n' : '');
+  // forced 清单收敛到「本轮真的改过的条目」（2026-12-07）。
+  // forced 清单在 payload-patch 之前由 find 扫 overlay 生成 —— 那时还不知道哪些文件与底包
+  // 一字不差。overlay 里放了整棵内核树时，清单会把一万两千多个没变的文件也列成
+  // 「开机必须强刷」，设备首次开机白白多刷一遍。这里已经知道真改动集合（rewritten + added），
+  // 用它覆盖清单：留下的每一条都保证内容确实变了。
+  const forcedPath = process.env.DSH_FORCED_LIST;
+  if (forcedPath && fs.existsSync(forcedPath)) {
+    const before = fs.readFileSync(forcedPath, 'utf8').split('\n').map((x) => x.trim()).filter(Boolean);
+    // 清单里的名字带 `dshroot/` 前缀（assets/dshroot_forced.txt 是设备端解包后的路径），
+    // 而 rewritten/added 记的是相对 payload 根的路径。两边必须先归一再比：直接拿
+    // 「dshroot/runtime/bin/node」去比「runtime/bin/node」永远不相等，收敛会把整份清单
+    // 砍到只剩恰好同名的那几条，紧接着的反向对账又把被砍掉的真改动判成「不在清单里」
+    // 而让整个 patch 阶段失败 —— 出包卡在「改了等于没改」这一句上，根因却在上一段。
+    const relPath = (n) => String(n).replace(/^dshroot\//, '');
+    const touched = new Set([...rewritten, ...added].map(relPath));
+    const after = before.filter((n) => touched.has(relPath(n)));
+    fs.writeFileSync(forcedPath, after.length ? after.join('\n') + '\n' : '');
+    if (before.length !== after.length) {
+      log(`  forced 清单按真改动收敛：${before.length} → ${after.length} 条（去掉与底包内容相同的白刷条目）`);
+    }
+  }
   // overlay 侧被瘦身剥掉的名字单独留一份：这是 2026-11-20 那次漏口的证据面，
   // 想复核「这条到底是漏了还是有意剥的」不用重跑构建。
   if (overlayDropped) fs.writeFileSync(zipOut + '.slim-overlay-dropped.txt', overlayDroppedNames.join('\n') + '\n');

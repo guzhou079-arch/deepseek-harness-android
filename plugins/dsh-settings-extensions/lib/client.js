@@ -44,7 +44,7 @@ window.__ModuleLoader__.load({
       // 开关开态不用品牌蓝，改中性主色（浅色主题黑底白点、深色主题白底黑点）；只作用于本页
       '.sx-switch[aria-checked="true"]{background:var(--dsw-alias-label-primary)}',
       '.sx-switch[aria-checked="true"]>span{background:var(--dsw-alias-label-primary-foreground)}',
-      '.sx-pre{margin:0;max-height:60vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:18px;font-family:var(--dsw-font-family-mono,monospace);color:var(--dsw-alias-label-primary)}',
+      '.sx-pre{margin:0;max-height:60vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:18px;font-family:var(--dsh-font-family-code-default,monospace);color:var(--dsw-alias-label-primary)}',
     ].join('\n');
 
     function ensureCss() {

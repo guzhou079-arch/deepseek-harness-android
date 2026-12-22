@@ -1,0 +1,17 @@
+{
+  "name": "@deepseek-ai/node-addon-system",
+  "version": "0.1.2",
+  "type": "module",
+  "description": "DSH Android overlay: POSIX flock through the shell LockService (real FileChannel.tryLock held by the app process)",
+  "exports": {
+    "./flock": {
+      "default": "./lib/flock.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib/", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "BSD-3-Clause"
+}

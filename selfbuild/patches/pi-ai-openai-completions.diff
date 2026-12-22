@@ -1,0 +1,21 @@
+--- a/@earendil-works/pi-ai/dist/api/openai-completions.js
++++ b/@earendil-works/pi-ai/dist/api/openai-completions.js
+@@ -229,9 +229,15 @@
+             const ensureToolCallBlock = (toolCall) => {
+                 const streamIndex = typeof toolCall.index === "number" ? toolCall.index : undefined;
+                 const name = toolCall.function?.name ?? toolCall.custom?.name ?? "";
+-                let block = streamIndex !== undefined ? toolCallBlocksByIndex.get(streamIndex) : undefined;
+-                if (!block && toolCall.id) {
+-                    block = toolCallBlocksById.get(toolCall.id);
++                // Identity beats the on-wire index: a gateway that collapses parallel tool
++                // calls onto one index would otherwise merge two argument streams into one and
++                // fail parsing (MALFORMED_RESPONSE). Trust the id when present; fall back to the
++                // index slot only while it holds no different non-empty id.
++                let block = toolCall.id ? toolCallBlocksById.get(toolCall.id) : undefined;
++                if (!block && streamIndex !== undefined) {
++                    const byIndex = toolCallBlocksByIndex.get(streamIndex);
++                    const conflicts = byIndex && toolCall.id && byIndex.id && byIndex.id !== toolCall.id;
++                    if (byIndex && !conflicts) block = byIndex;
+                 }
+                 if (!block) {
+                     // Note: the "input" fallback here should/must not be taken.  in case the LLM makes up

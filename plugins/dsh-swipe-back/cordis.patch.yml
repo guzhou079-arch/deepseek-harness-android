@@ -1,0 +1,5 @@
+# dsh-swipe-back —— bundle patch（挂载声明）
+# name 必须与 package.json 的 name 完全一致，client-modules 才认。
+- insert:
+    - id: dsh-swipe-back
+      name: dsh-swipe-back

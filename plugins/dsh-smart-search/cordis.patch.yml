@@ -1,0 +1,36 @@
+# Smart Search owns fallback; credentials stay in the credentials service.
+- insert:
+    - id: smart-search
+      name: dsh-smart-search
+      config:
+        deepseekProvider: deepseek-official
+        freeEnabled: true
+        tavilyEnabled: true
+        customProviders: ''
+        kimiEnabled: false
+        modelEnabled: false
+        tavilyBaseURL: https://api.tavily.com
+        tavilyApiKeyEnv: TAVILY_API_KEY
+        tavilyTimeoutMs: 20000
+        kimiBaseURL: https://api.moonshot.cn/v1
+        kimiApiKeyEnv: MOONSHOT_API_KEY
+        kimiTimeoutMs: 20000
+        modelBaseURL: ''
+        modelApiKeyEnv: MODEL_SEARCH_API_KEY
+        model: $current
+        modelToolType: builtin_function
+        modelToolName: $web_search
+        modelTimeoutMs: 60000
+        pipelineEnabled: true
+        pipelineMaxQueries: 4
+        pipelineMaxConcurrency: 3
+        pipelineMaxSources: 8
+        pipelineMaxFetch: 3
+        pipelineQueryTimeoutMs: 12000
+        pipelineFetchTimeoutMs: 10000
+        pipelineCacheTtlMs: 300000
+        pipelineCacheMaxEntries: 64
+- id: web
+  name: '@deepseek-ai/dsh-web'
+  config:
+    searchProvider: auto-search

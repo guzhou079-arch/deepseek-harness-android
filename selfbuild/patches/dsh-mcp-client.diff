@@ -1,0 +1,59 @@
+--- a/@deepseek-ai/dsh-mcp-client/lib/index.js
++++ b/@deepseek-ai/dsh-mcp-client/lib/index.js
+@@ -225,7 +225,47 @@
+ 		...extra
+ 	};
+ }
++const MCP_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
++const MAX_MCP_REDIRECTS = 20;
+ /**
++* Follow MCP HTTP redirects only within the configured origin. Fetch already
++* forwards custom request headers (for example X-Api-Key) across a redirect,
++* so an endpoint that redirects off-origin would leak them. Cancel each
++* redirect body before continuing so rejected responses release their sockets
++* without buffering an attacker-controlled response body.
++* @returns a Fetch-compatible function refusing cross-origin redirects.
++*/
++async function sameOriginRedirectFetch(input, init = {}) {
++	let currentUrl = new URL(input instanceof Request ? input.url : input);
++	let requestInit = {
++		...init,
++		redirect: "manual"
++	};
++	for (let redirectCount = 0;; redirectCount++) {
++		const response = await fetch(currentUrl, requestInit);
++		if (!MCP_REDIRECT_STATUSES.has(response.status)) return response;
++		const location = response.headers.get("location");
++		if (location === null) return response;
++		const nextUrl = new URL(location, currentUrl);
++		await response.body?.cancel().catch(() => {});
++		if (nextUrl.origin !== currentUrl.origin) throw new Error(`MCP redirect to a different origin is blocked: ${currentUrl.origin} -> ${nextUrl.origin}`);
++		if (redirectCount >= MAX_MCP_REDIRECTS) throw new Error(`MCP exceeded ${MAX_MCP_REDIRECTS} same-origin redirects`);
++		const method = String(requestInit.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
++		if ((response.status === 303 && method !== "GET" && method !== "HEAD") || ((response.status === 301 || response.status === 302) && method === "POST")) {
++			const headers = new Headers(requestInit.headers ?? (input instanceof Request ? input.headers : void 0));
++			headers.delete("content-type");
++			headers.delete("content-length");
++			requestInit = {
++				...requestInit,
++				method: "GET",
++				headers,
++				body: void 0
++			};
++		}
++		currentUrl = nextUrl;
++	}
++}
++/**
+ * Create an MCP transport from the resolved plugin config.
+ *
+ * @param config - Resolved plugin config discriminated on `transport`.
+@@ -243,7 +283,7 @@
+ 		});
+ 		case "streamable-http": return new StreamableHTTPClientTransport(new URL(config.url), {
+ 			requestInit: { headers: config.headers },
+-			...fetch === void 0 ? {} : { fetch },
++			...fetch === void 0 ? { fetch: sameOriginRedirectFetch } : { fetch },
+ 			...authProvider === void 0 ? {} : {
+ 				authProvider,
+ 				onInsufficientScope: "throw"

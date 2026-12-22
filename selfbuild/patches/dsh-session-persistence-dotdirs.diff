@@ -1,0 +1,27 @@
+--- a/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
++++ b/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js
+@@ -3557,7 +3557,10 @@
+ 			signal?.throwIfAborted();
+ 			const entries = await readdir(this.root, { withFileTypes: true });
+ 			signal?.throwIfAborted();
+-			return entries.filter((e) => e.isDirectory()).map((e) => join(this.root, e.name));
++			/* DSH_PATCH_skip_dot_dirs: a dotted entry under the session root is not a project
++			   directory (recycle folders, half-finished moves, tool scratch dirs), and descending
++			   into it would index sessions that no project owns. */
++			return entries.filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => join(this.root, e.name));
+ 		} catch (error) {
+ 			if (isENOENT(error)) return [];
+ 			throw error;
+@@ -3570,7 +3573,11 @@
+ 		signal?.throwIfAborted();
+ 		const legacy = entries.find((entry) => entry.isFile() && (entry.name.endsWith(".jsonl") || entry.name.endsWith(".jsonl.zstd")));
+ 		if (legacy !== void 0) throw this.legacyLayout(join(project, legacy.name));
+-		return entries.filter((entry) => entry.isDirectory()).map((entry) => join(project, entry.name));
++		/* DSH_PATCH_skip_dot_session_dirs: the dotted-entry rule has to hold one level down as
++		   well. A recycle folder or a half-finished move that lands inside a project directory
++		   would otherwise be listed as a session directory, and one corrupt log among them fails
++		   the whole listing. */
++		return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => join(project, entry.name));
+ 	}
+ 	/** Reject a root that already belongs to the other physical encoding. */
+ 	ensureRootEncoding() {

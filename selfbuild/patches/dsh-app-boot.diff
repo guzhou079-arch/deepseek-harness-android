@@ -1,0 +1,76 @@
+--- a/@deepseek-ai/dsh-app-boot/lib/index.js
++++ b/@deepseek-ai/dsh-app-boot/lib/index.js
+@@ -13,7 +13,7 @@
+ import { dshHomePath, dshPath, resolveDshHome } from "@deepseek-ai/dsh-home-paths";
+ import { createLaunchEnvironmentSnapshot } from "@deepseek-ai/dsh-launch-environment";
+ import { INSTALLATION_OWNED_PROFILE_TUPLES, PROFILE_TEMPLATES, RETIRED_BUNDLES } from "@deepseek-ai/dsh-official-bundles";
+-import { randomUUID } from "node:crypto";
++import { createHash, randomUUID } from "node:crypto";
+ import { isWsl } from "@deepseek-ai/dsh-native-command";
+ import semver, { parse } from "semver";
+ import { withFileLock, writeFileAtomic } from "@deepseek-ai/dsh-atomic-write";
+@@ -703,7 +703,53 @@
+ * @returns the parsed value, or `undefined` for an empty document.
+ * @throws the first parse error, or the first warning such as an unknown tag; {@link entryYamlErrorPosition} reads its location.
+ */
++function entryYamlCacheDir() {
++	const home = process.env.DSH_HOME;
++	if (!home) return null;
++	return join(home, "cache", "entry-yaml", process.env.DSH_PAYLOAD_GEN || "gen");
++}
++function entryYamlJsonSafe(value, depth) {
++	if (depth > 64) return false;
++	if (value === null || typeof value === "string" || typeof value === "boolean") return true;
++	if (typeof value === "number") return Number.isFinite(value);
++	if (Array.isArray(value)) {
++		for (const item of value) if (item === void 0 || !entryYamlJsonSafe(item, depth + 1)) return false;
++		return true;
++	}
++	if (typeof value === "object") {
++		const proto = Object.getPrototypeOf(value);
++		if (proto !== Object.prototype && proto !== null) return false;
++		for (const key of Object.keys(value)) {
++			const item = value[key];
++			if (item === void 0 || !entryYamlJsonSafe(item, depth + 1)) return false;
++		}
++		return true;
++	}
++	return false;
++}
++function parseEntryYamlCached(content) {
++	const dir = entryYamlCacheDir();
++	if (dir === null) return parseEntryYamlUncached(content);
++	let cacheFile = null;
++	try {
++		cacheFile = join(dir, createHash("sha256").update(content).digest("hex") + ".json");
++		const hit = JSON.parse(readFileSync(cacheFile, "utf8"));
++		if (hit !== null && typeof hit === "object" && hit.cache === 1 && "value" in hit) return hit.value;
++	} catch {}
++	const parsed = parseEntryYamlUncached(content);
++	if (cacheFile !== null && parsed !== void 0 && entryYamlJsonSafe(parsed, 0)) try {
++		mkdirSync(dir, { recursive: true });
++		writeFileSync(cacheFile, JSON.stringify({
++			cache: 1,
++			value: parsed
++		}));
++	} catch {}
++	return parsed;
++}
+ function parseEntryYaml(content) {
++	return parseEntryYamlCached(content);
++}
++function parseEntryYamlUncached(content) {
+ 	const lines = new LineCounter();
+ 	const document = parseDocument(content, {
+ 		...yamlOptions$1,
+--- a/@deepseek-ai/dsh-app-boot/lib/index.js
++++ b/@deepseek-ai/dsh-app-boot/lib/index.js
+@@ -3178,7 +3178,7 @@
+ * @returns the composed entry list.
+ */
+ function composeEntries(layers, warn = () => {}) {
+-	return applyPatches([], structuredClone(layers.flat()), (message, ...args) => {
++	return applyPatches([], layers.flat(), (message, ...args) => {
+ 		let index = 0;
+ 		warn(message.replace(/%C/g, () => JSON.stringify(args[index++])));
+ 	}).data;

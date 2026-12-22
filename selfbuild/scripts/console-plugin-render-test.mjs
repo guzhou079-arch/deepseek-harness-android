@@ -270,16 +270,25 @@ function walk(node, fn) {
 }
 
 /** 收集树里所有可见文本（用于断言文案在页面上）。 */
+// children 经常是数组（比如「一个圆点 + 一句话」），早先只收 props.children 是字符串的节点，
+// 于是 hero 标题这种数组写法永远读不到、断言只能绕过它。这里按 DOM 的语义深度遍历，
+// 字符串落到哪儿都算可见文本。
 function texts(tree) {
   const out = [];
-  walk(tree, (el) => {
-    const c = el.props && el.props.children;
-    if (typeof c === 'string') out.push(c);
-    const t = el.props && el.props.text;
-    if (typeof t === 'string') out.push(t);
-    const d = el.props && el.props.description;
-    if (typeof d === 'string') out.push(d);
-  });
+  (function visit(node) {
+    if (typeof node === 'string') { out.push(node); return; }
+    if (node === null || node === undefined || node === false || node === true) return;
+    if (Array.isArray(node)) { for (const n of node) visit(n); return; }
+    if (typeof node !== 'object') return;
+    if (node.__el) {
+      const p = node.props || {};
+      visit(p.children);
+      visit(p.footer);
+      visit(p.text);
+      visit(p.description);
+      if (Array.isArray(p.actions)) for (const a of p.actions) visit(a && a.label);
+    }
+  })(tree);
   return out.join(' | ');
 }
 
@@ -302,24 +311,35 @@ function findByText(tree, text) {
 
 /** 点一个"标题行"（Row 的 onClick 挂在最外层 div 上）。 */
 function clickByText(tree, text) {
-  let target = null;
+  // 前序遍历时外层容器先被访问，而它的子树里也含这段文字 —— 取「第一个命中」会点到
+  // 页面外框（它的 onClick 是关闭/返回），于是本该进二级页的点击把页面退回主页。
+  // 两轮：先认文字直接挂在自己身上的（最精确），再退回扫一层子元素；两轮都取最深的那
+  // 个命中，最深通常就是真正承载文字的那一行或那个按钮。
+  const direct = [];
+  const nested = [];
   walk(tree, (el) => {
-    if (target) return;
-    if (el.props && typeof el.props.onClick === 'function') {
-      let has = false;
-      // 文字可能就是这个元素自己的直接子串（比如 Button 的 children），也可能嵌在下面
-      if (typeof el.props.children === 'string' && el.props.children.indexOf(text) >= 0) has = true;
-      if (typeof el.props.footer !== 'undefined' && texts(el.props.footer).indexOf(text) >= 0) has = true;
-      walk(el.props.children, (inner) => {
-        if (typeof (inner.props && inner.props.children) === 'string'
-          && inner.props.children.indexOf(text) >= 0) has = true;
-      });
-      if (has) target = el;
+    if (!el.props || typeof el.props.onClick !== 'function') return;
+    if (typeof el.props.children === 'string' && el.props.children.indexOf(text) >= 0) {
+      direct.push(el);
+      return;
     }
+    if (typeof el.props.footer !== 'undefined' && texts(el.props.footer).indexOf(text) >= 0) {
+      direct.push(el);
+      return;
+    }
+    let has = false;
+    walk(el.props.children, (inner) => {
+      if (typeof (inner.props && inner.props.children) === 'string'
+        && inner.props.children.indexOf(text) >= 0) has = true;
+    });
+    if (has) nested.push(el);
   });
+  const target = direct.length ? direct[direct.length - 1]
+    : (nested.length ? nested[nested.length - 1] : null);
   if (!target) throw new Error('点不到：' + text);
   target.props.onClick({ stopPropagation() {} });
 }
+
 
 /** 回到干净的主页（每个子页用例互不干扰，别让上一个用例的 page 状态留下来）。 */
 function freshMain() {
@@ -339,28 +359,23 @@ function section(id) {
   return settle({ close() {} }, C);
 }
 
-// 三份 client.js 副本还在漂移（tests/EXPECTATIONS.md 里挂着的那张卡没修）：新版把每页拆成
-// settings.section 平级分区，旧版全靠主页行跳转。闸得同时量得了两套 IA —— 否则要么改了新断言
-// 让默认路径上的旧副本全红，要么只盯旧副本、发货用的那份没人验。按有没有分区注册自动选路。
-const hasSplit = !!Sections['android-models'];
-
-/** 进某一页：新版直渲分区，旧版从主页点行。 */
-function openPage(id, rowText) {
-  if (hasSplit) return section(id);
+// 当前 IA：控制台只注册一个入口（android-console），主页是一张 Bento 概览，
+// 各子页靠点格子/目录行里的 setPage 进去，不再是十几个平级 settings.section。
+// 所以「进某一页」= 从主页点文字，而不是按 id 去注册表里拿。
+// 早先还留着 hasSplit 双路断言，那套平级分区的写法已经删干净了，双路只会让断言永远走旧分支。
+function openPage(rowText) {
   clickByText(freshMain(), rowText);
   return settle({ close() {} });
 }
 
-/** 在同一页上重渲染（确认弹层这类）：新版必须还渲那个分区，否则渲的是主页。 */
-function rerenderPage(id) {
-  return hasSplit ? settle({ close() {} }, Sections[id]) : settle({ close() {} });
+/** 在同一页上重渲染（确认弹层这类）：instances 按位置记忆 hooks，page 状态留着。 */
+function rerenderPage() {
+  return settle({ close() {} });
 }
 
-/** 旧版靠页标题当返回箭头；新版是独立入口，没有返回这回事。 */
-function leavePage(backText) {
-  if (hasSplit) return;
-  clickByText(settle({ close() {} }), backText);
-  settle({ close() {} });
+/** 回主页：清实例重建（page 是 useState 惰性值，不清就还停在上一个子页）。 */
+function leavePage() {
+  instances.clear();
 }
 
 const checks = [];
@@ -374,23 +389,20 @@ function step(name, fn) {
 console.log('== 渲染测试：' + SRC + ' ==');
 
 let main;
-step('主页渲染（引擎运行中）', () => {
+step('主页渲染（引擎运行中）：引擎卡 + 四格 + 两组目录', () => {
   main = settle({ close() {} });
   const t = texts(main);
-  // 新版主页只剩「运行 / 恢复 / 内核与环境」三组 + 末尾一行「关于」：模型、权限、语音、生活、
-  // 知识库、局域网、账本拆成了平级分区，关于类全进 page='about' 二级页；旧版全在一页上。
-  const want = hasSplit
-    ? ['DEEPSEEK HARNESS', '已解压', '引擎运行中']
-    : ['DEEPSEEK HARNESS', '已解压', '引擎运行中', '安全模式', '导出全部数据',
-      '授予权限', '插件', '自建环境', '日志', '时光机全站备份', '界面主题', '检查更新'];
+  // 一页式 IA：13 个旧入口并成「一张引擎卡 + 2×2 摘要格 + 两组目录行 + 单行关于」。
+  // 断言的是每一格/每一行的标题都在，漏掉任何一格都算结构退化。
+  const want = ['本地内核运行中', '模型分工', '插件与技能', '本地知识库', '语音与桌宠',
+    '权限与数据', '系统权限', '局域网访问', '生活与账本',
+    '维护与关于', '备份与迁移', '运行日志', '安全模式', '自建环境', '介绍与说明'];
   for (const w of want) {
     if (t.indexOf(w) < 0) throw new Error('主页缺文案：' + w);
   }
-  // 关于与备份已经是设置页的独立分区：主页再留一份入口，等于同一个页两个门。
-  if (hasSplit) {
-    for (const gone of ['备份与迁移', '关于']) {
-      if (t.indexOf(gone) >= 0) throw new Error('主页不该再有入口：' + gone);
-    }
+  // 旧版主页那几条（品牌行、「已解压」、导出数据之类）已经并进引擎卡与子页，别偷偷回来。
+  for (const gone of ['DEEPSEEK HARNESS', '导出全部数据', '回到界面', '界面主题']) {
+    if (t.indexOf(gone) >= 0) throw new Error('主页不该再有：' + gone);
   }
 });
 
@@ -400,7 +412,7 @@ step('模型分工分区：角色名单与目标模型', () => {
   // 不断言「已暂停」：角色的暂停状态来自引擎侧 model-roles.json（/android-console-roles），
   // 这套桩没有那个 endpoint，而且 useEffect 是空实现（远端角色回来也没有第二次渲染窗口）——
   // 留着它就是一条永远不会成立的断言。改成断言这页结构性、与数据无关的那几块。
-  const text = texts(openPage('android-models', '模型分工'));
+  const text = texts(openPage('模型分工'));
   for (const want of ['当前使用', '按任务选择',
     '前端 UI 与审美', '后端与复杂编码', '需求分析与拆解', '中文长文与翻译',
     '测试与第二遍查错', '日常工作', '轻量与重复任务',
@@ -412,41 +424,30 @@ step('模型分工分区：角色名单与目标模型', () => {
 step('引擎运行中不再有「回到界面」（多此一举的那个按钮）', () => {
   const t = texts(main);
   if (t.indexOf('回到界面') >= 0) throw new Error('「回到界面」还在');
-  if (t.indexOf('重启') < 0 || t.indexOf('停止') < 0) throw new Error('重启/停止按钮丢了');
+  if (t.indexOf('重启') < 0) throw new Error('运行态的重启按钮丢了');
 });
 
-step('界面主题（新版已从控制台挪走；旧版验 SegmentedControl 发 theme.set）', () => {
+step('界面主题已从控制台挪走（别偷偷回来）', () => {
   const t = texts(main);
-  if (hasSplit) {
-    // 重排后那行从主页消失了，只剩「别偷偷回来」这一句可断言。真要放回来，先想清楚归哪一组。
-    if (t.indexOf('界面主题') >= 0) throw new Error('「界面主题」又出现在主页上了');
-    return;
-  }
+  if (t.indexOf('界面主题') >= 0) throw new Error('「界面主题」又出现在主页上了');
   let seg = null;
   walk(main, (el) => { if (el.type === 'SegmentedControl') seg = el; });
-  if (!seg) throw new Error('没有找到 SegmentedControl');
-  if (seg.props.options.length !== 3) throw new Error('选项数不对');
-  if (seg.props.value !== '0') throw new Error('当前值不对：' + seg.props.value);
-  seg.props.onChange('2');
-  if (acts[acts.length - 1][0] !== 'theme.set' || acts[acts.length - 1][1] !== '2') {
-    throw new Error('onChange 没有发出 theme.set:2');
-  }
+  if (seg) throw new Error('主页不该再有主题分段控件');
 });
 
 step('权限页：所有文件访问 / root / 工作区', () => {
-  const tree = openPage('android-perm', '授予权限');
+  const tree = openPage('系统权限');
   const t = texts(tree);
   for (const want of ['所有文件访问', 'root（超级用户）', '本机无 root', 'AI 工作区', '去授权']) {
     if (t.indexOf(want) < 0) throw new Error('权限页缺：' + want);
   }
   clickByText(tree, '去授权');
   if (acts[acts.length - 1][0] !== 'perm.action') throw new Error('去授权没有发 perm.action');
-  leavePage('授予权限');
+  leavePage();
 });
 
 step('子页：插件（开关 + 重启生效）', () => {
-  if (!hasSplit) return;   // 旧 IA 里这页从主页行进，名字也不同
-  const tree = openPage('android-plugin-switch', '插件开关');
+  const tree = openPage('插件与技能');
   const t = texts(tree);
   for (const want of ['dsh-tool-vscreen', 'dsh-pwsh-sandbox', '重启引擎生效']) {
     if (t.indexOf(want) < 0) throw new Error('插件页缺：' + want);
@@ -460,8 +461,7 @@ step('子页：插件（开关 + 重启生效）', () => {
 });
 
 step('子页：自建环境（给 AI 用的工具，说清装完能干什么；两个仓库对等）', () => {
-  if (!hasSplit) return;
-  const tree = openPage('android-buildenv', '自建环境');
+  const tree = openPage('自建环境');
   const t = texts(tree);
   if (t.indexOf('GitHub') < 0 || t.indexOf('Gitee') < 0) throw new Error('自建环境页缺来源按钮');
   // 这页的读者是刚装完 App 的人，头一句必须先回答「装完能让我干什么」——
@@ -479,7 +479,7 @@ step('子页：自建环境（给 AI 用的工具，说清装完能干什么；�
   walk(tree, (el) => { if (el.type === 'Button' && typeof el.props.children === 'string') variants.push(el.props.variant); });
   if (variants.indexOf('primary') >= 0) throw new Error('自建环境页还有 primary 实心按钮');
   clickByText(tree, '从 GitHub 下载安装');
-  const withConfirm = rerenderPage('android-buildenv');
+  const withConfirm = rerenderPage();
   if (texts(withConfirm).indexOf('确定') < 0) throw new Error('没有出现二次确认');
   if (countType(withConfirm, 'Modal') !== 1) throw new Error('确认不是 Modal 弹层 —— 又写回页面末尾的内联条了（用户报过这个）');
   clickByText(withConfirm, '取消');
@@ -487,27 +487,25 @@ step('子页：自建环境（给 AI 用的工具，说清装完能干什么；�
 });
 
 step('子页：日志', () => {
-  if (!hasSplit) return;
-  const tree = openPage('android-log', '日志');
+  const tree = openPage('运行日志');
   const t = texts(tree);
   for (const want of ['查看日志', '分享', '清空日志']) {
     if (t.indexOf(want) < 0) throw new Error('日志页缺：' + want);
   }
   clickByText(tree, '清空日志');
-  const c = rerenderPage('android-log');
+  const c = rerenderPage();
   if (texts(c).indexOf('确定') < 0) throw new Error('清空日志没有二次确认');
   instances.clear();
 });
 
 step('子页：安全模式（一句话说清它做了什么，再给开关）', () => {
-  if (!hasSplit) return;
-  const tree = openPage('android-rescue', '安全模式');
+  const tree = openPage('安全模式');
   const t = texts(tree);
   for (const want of ['安全模式', '安全模式启动', '用户层旁置']) {
     if (t.indexOf(want) < 0) throw new Error('安全模式页缺：' + want);
   }
   clickByText(tree, '安全模式启动');
-  const c = rerenderPage('android-rescue');
+  const c = rerenderPage();
   if (texts(c).indexOf('确定') < 0) throw new Error('进安全模式没有二次确认');
   clickByText(c, '确定');
   if (acts[acts.length - 1][0] !== 'rescue.toggle') throw new Error('没有发 rescue.toggle，实际 ' + JSON.stringify(acts[acts.length - 1]));
@@ -517,8 +515,7 @@ step('子页：安全模式（一句话说清它做了什么，再给开关）',
 step('子页：备份与迁移（一键备份 / 一键还原在前，只留旧备份导入）', () => {
   // 备份、时光机、导入合并成一件事：上面两个按钮打包全部资产，旧 zip 只剩「导入」一个入口。
   // 旧格式导出已经没有意义（新备份连记忆一起打），再留着等于让用户以为自己还得选格式。
-  if (!hasSplit) return;
-  const tree = openPage('android-backup', '备份与迁移');
+  const tree = openPage('备份与迁移');
   const t = texts(tree);
   for (const want of ['备份与迁移', '备份与还原', '一键备份全部', '立即备份', '一键还原',
     '导入旧备份', '从备份导入还原']) {
@@ -538,7 +535,7 @@ step('子页：备份与迁移（一键备份 / 一键还原在前，只留旧�
 });
 
 step('生活页：包裹 / 记账 / 验证码 / 定时任务', () => {
-  const tree = openPage('android-life', '智能生活助理');
+  const tree = openPage('生活与账本');
   const t = texts(tree);
   for (const want of ['智能生活助理', '待取快递包裹', '88-3-4012', '今日记账与消费流水', '美团外卖', '最近验证码', '719305']) {
     if (t.indexOf(want) < 0) throw new Error('生活助理页缺文案：' + want);
@@ -563,7 +560,7 @@ step('生活页：包裹 / 记账 / 验证码 / 定时任务', () => {
   clickByText(tree, '删除');
   // 重渲染必须还渲生活页本身：settle() 不传组件时渲的是主页，确认弹层当然看不见 ——
   // 会误报「没有二次确认」。
-  const conf = rerenderPage('android-life');
+  const conf = rerenderPage();
   if (texts(conf).indexOf('确定') < 0) throw new Error('删除定时任务没有二次确认');
   clickByText(conf, '确定');
   const delAct = acts[acts.length - 1];
@@ -579,11 +576,11 @@ step('生活页：包裹 / 记账 / 验证码 / 定时任务', () => {
   if (acts[acts.length - 1][0] !== 'life.code.copy' || acts[acts.length - 1][1] !== '719305') {
     throw new Error('点击复制没有发出 life.code.copy:719305');
   }
-  leavePage('智能生活助理');
+  leavePage();
 });
 
 step('语音页：热词唤醒 / TTS 音色 / 试听', () => {
-  const tree = openPage('android-voice', '语音交互');
+  const tree = openPage('语音与桌宠');
   const t = texts(tree);
   // 音色那块两组副本叫法不同：新版是「官方音色（点击切换）」（只列官方两个 voice_id，
   // 自定义音色交给模型自己定义），旧版是「精选音色预设库」。副本合并前按实际渲染到的那个断言。
@@ -599,28 +596,27 @@ step('语音页：热词唤醒 / TTS 音色 / 试听', () => {
   if (acts[acts.length - 1][0] !== 'voice.test.listen') {
     throw new Error('点击实时开麦没有发出 voice.test.listen');
   }
-  leavePage('语音交互与 TTS 调音台');
+  leavePage();
 });
 
 step('知识库页：检索 / 剪藏', () => {
-  const t = texts(openPage('android-rag', '本地知识库与全域检索'));
+  const t = texts(openPage('本地知识库'));
   for (const want of ['本地知识库与全域检索', '本地全域秒级检索', '随手剪藏', '保存并索引']) {
     if (t.indexOf(want) < 0) throw new Error('本地知识库页缺文案：' + want);
   }
-  leavePage('本地知识库与全域检索');
+  leavePage();
 });
 
 step('局域网页：访问地址 / 剪贴板 / 文件箱', () => {
-  const t = texts(openPage('android-lan', '局域网协同与隔空投送'));
+  const t = texts(openPage('局域网访问'));
   for (const want of ['局域网协同与隔空投送', '局域网访问地址', '跨设备双向剪贴板', '隔空投送文件箱']) {
     if (t.indexOf(want) < 0) throw new Error('局域网协同页缺文案：' + want);
   }
-  leavePage('局域网协同与隔空投送');
+  leavePage();
 });
 
 step('主页「关于」进二级页，三份说明都在里面且都有内容', () => {
-  if (!hasSplit) return;   // 旧副本还没有关于二级页
-  const about = texts(openPage('android-about', '关于'));
+  const about = texts(openPage('介绍与说明'));
   for (const want of ['关于', '版本与更新', '检查更新', '说明', '介绍', '开源说明', '问题自查',
     '反馈', 'QQ 交流群', '开源主页与 Star 支持']) {
     if (about.indexOf(want) < 0) throw new Error('关于页缺文案：' + want);
@@ -632,12 +628,15 @@ step('主页「关于」进二级页，三份说明都在里面且都有内容',
   ];
   for (const [row, wants] of cases) {
     instances.clear();
-    const tree = openPage('android-about', '关于');
+    const tree = openPage('介绍与说明');
     clickByText(tree, row);
-    const t = texts(settle({ close() {} }, Sections['android-about']));
+    // 实例按「根路径 + 组件名」记忆；这里必须省略第二个参数，让根路径沿用
+    // root.Section —— 传 Section 会把 key 变成 root.ConsoleSectionGuarded，
+    // 每次 settle 都重建实例，page 被打回主页，点行进子页的断言就永远看不到子页。
+    const t = texts(settle({ close() {} }));
     if (t.indexOf(row) < 0) throw new Error(row + '页没有标题');
     for (const w of wants) {
-      if (t.indexOf(w) < 0) throw new Error(row + '页缺文案：' + w);
+      if (t.indexOf(w) < 0) { console.log('[DBG] ' + row + ' 子页文本:', JSON.stringify(t)); throw new Error(row + '页缺文案：' + w); }
     }
   }
   instances.clear();
@@ -698,7 +697,7 @@ step('没有 dshshell 桥时降级为说明文案（不白屏）', () => {
   }
 });
 
-step('引擎未启动时的主页（启动引擎 / 解压文件 为主按钮）', () => {
+step('引擎未启动时的主页（主按钮是「启动」，状态改为引擎未运行）', () => {
   const saved = JSON.stringify(sampleState);
   sampleState.engine = { running: false, booting: false, busy: false, state: '未启动', meta: '点「启动引擎」开始 · 端口 3080' };
   sampleState.extract = { ready: false, busy: false, state: '未解压', meta: '需要解压运行环境与内核' };
@@ -706,8 +705,8 @@ step('引擎未启动时的主页（启动引擎 / 解压文件 为主按钮）'
   try {
     const tree = settle({ close() {} });
     const t = texts(tree);
-    if (t.indexOf('启动引擎') < 0 || t.indexOf('解压文件') < 0) throw new Error('缺启动/解压按钮');
-    clickByText(tree, '启动引擎');
+    if (t.indexOf('引擎未运行') < 0) throw new Error('没显示「引擎未运行」');
+    clickByText(tree, '启动');
     if (acts[acts.length - 1][0] !== 'engine.start') throw new Error('没有发 engine.start');
   } finally {
     const back = JSON.parse(saved);

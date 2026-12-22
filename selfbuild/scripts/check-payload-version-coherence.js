@@ -249,6 +249,10 @@ function checkVersionLine(payload, expectVersion, out) {
     });
   }
   const line = kernelVersion.split('.').slice(0, 2).join('.') + '.'; // 只盯内核这条线（0.2.x）
+  // 版本号是独立编号、不跟内核走的自家包。它们恰好也落在 0.2.x 上，靠 startsWith 分不开，
+  // 会被判成"混世代"。判据不能只看版本号前缀，得看这个包到底是不是内核家族的成员。
+  // libreoffice-kit：后端文档转换引擎，内核与设备运行树里都是 0.2.3，两边一致即正常。
+  const INDEPENDENT_VERSION = new Set(['libreoffice-kit']);
   const fam = [];
   for (const n of payload.names) {
     if (!isOwnPkg(n)) continue;
@@ -256,6 +260,7 @@ function checkVersionLine(payload, expectVersion, out) {
     let v;
     try { v = JSON.parse(payload.read(n).toString('utf8')).version; } catch { v = null; }
     if (!v || !v.startsWith(line)) continue; // 第三方（cordis 4.x）与我们自己的 0.1.x 插件不在同一条线
+    if (INDEPENDENT_VERSION.has(pkg)) continue; // 独立编号，不参与内核世代比对
     fam.push({ pkg, v, n });
     if (v !== kernelVersion) {
       out.violations.push({
@@ -276,7 +281,7 @@ function checkOldGeneration(payload, opts, out) {
     return;
   }
   const allow = allowMatcher(opts.allow);
-  let compared = 0, absent = 0, matched = 0;
+  let compared = 0, absent = 0, matched = 0, unchangedCurrent = 0;
   for (const n of payload.names) {
     if (!KERNEL_RE.test(n)) continue;
     if (allow(n)) { out.allowed.push(n); continue; }
@@ -287,6 +292,15 @@ function checkOldGeneration(payload, opts, out) {
     compared++;
     const hits = opts.old.map((d) => ({ d, st: diskStat(d, n, mine) })).filter((x) => same(mine, x.st));
     if (hits.length) {
+      // 参考树跨世代时（底包 rc.1、本包 rc.5），"与旧世代相同"本身分不清是退化还是没变过：
+      // 第三方依赖（negotiator / path-key）在 rc.1、rc.5、overlay 三处本来就字节相同，
+      // 变的只有底包那份。判据要的是"这个字节到底属于哪个世代"，所以允许显式给一棵
+      // 当前世代的树（--current）当铁证：与它逐字节相同 = 跨世代未变，不是旧版覆盖。
+      // 没给 --current 就仍按老规矩判违规（不因为这条新参数放松默认口径）。
+      if (opts.current) {
+        const curSt = diskStat(opts.current, n, mine);
+        if (same(mine, curSt)) { unchangedCurrent++; continue; }
+      }
       out.violations.push({
         check: 'old-generation',
         path: n,
@@ -322,6 +336,24 @@ function checkOverlay(opts, out) {
   if (!opts.overlay || !fs.existsSync(opts.overlay)) return; // 不在的情况 checkInputs 已提示
   const names = walkDir(opts.overlay);
   const baseline = out.baseline.ran;
+  // 参考树（底包）跟本包不是同一世代时，"与参考树不同"这件事本身就可能是正常的版本演进：
+  // rc.1 的 negotiator 是 1.1.0，rc.5 上游自己降回 0.6.4 —— overlay 跟的是新内核，是对的。
+  // 拿旧世代底包当基准，会把「跟上了新内核」误判成「旧版整文件覆盖」。
+  // 这种情况下 overlay 预检**不判违规也不说通过**，只报无法判定（同 --no-kernel-baseline 的态度：
+  // 判据的作用对象没了，出口不许是绿的）。
+  if (out.refGenerationStale && !opts.current) {
+    out.warnings.push(
+      `overlay 预检未运行：参考树是 ${out.refGenerationStale.refVersion}，本包是 ${out.refGenerationStale.pkgVersion}，` +
+        `跨世代无法区分「旧版覆盖」与「随内核正常演进」（${names.length} 个文件只查了 .bak/.orig）；` +
+        `给 --current <当前世代树> 可恢复逐条比对`
+    );
+    for (const n of names) {
+      if (/\.(bak|orig)([.-]|$)/i.test(n)) {
+        out.warnings.push(`overlay 里有开发备份 ${n}（lib/overlay-skip.js 的 *.bak-* / *.orig 规则会把它挡在包外，进不了 payload；从 overlay 里清掉才干净）`);
+      }
+    }
+    return;
+  }
   let stale = 0;
   for (const n of names) {
     if (!KERNEL_RE.test(n)) continue;
@@ -339,6 +371,24 @@ function checkOverlay(opts, out) {
     if (refSt && same(mine, refSt)) continue;
     const hits = opts.old.map((d) => ({ d, st: diskStat(d, n, mine) })).filter((x) => same(mine, x.st));
     if (hits.length) {
+      // 命中旧世代不等于退化。判据问的是"这份字节属于哪个世代"：
+      //   · 与 --current（当前世代树）逐字节相同 → 跨世代未变，overlay 跟的是新内核，正常；
+      //   · 与参考树（底包）也相同 → 这个文件底包与旧树本来就一致，同样不算退化；
+      //   · 以上都不是 → 确实是旧版被盖回来，报红。
+      // 第三种才是 v1.48 事故的指纹，前两种一刀切成违规会让每次正常出包都卡死，
+      // 最后一定有人加豁免，闸就废了。
+      const curSt = opts.current ? diskStat(opts.current, n, mine) : null;
+      if (curSt && same(mine, curSt)) {
+        out.notes.push(`overlay 跨世代未变：${n}（与当前世代树一致，不是退化）`);
+        continue;
+      }
+      // 参考树是 zip（refTree.stat），不是目录：拿 diskStat 去读 zip 永远得 null，
+      // 那条判断会静默失效，于是每个跨世代未变的包都被判违规。
+      const refSame = refTree ? refTree.stat(n) : diskStat(opts.ref, n, hits[0].st);
+      if (refSame && same(refSame, hits[0].st)) {
+        out.notes.push(`overlay 跨世代未变：${n}（旧树与参考树字节相同，不是退化）`);
+        continue;
+      }
       stale++;
       out.violations.push({
         check: 'overlay-stale',
@@ -452,6 +502,7 @@ function runChecks(opts) {
     if (out.baseline.ref) {
       const rv = JSON.parse(refTree.read(KERNEL_JSON).toString('utf8')).version;
       if (out.kernelVersion && rv !== out.kernelVersion) {
+        out.refGenerationStale = { refVersion: rv, pkgVersion: out.kernelVersion };
         out.warnings.push(`参考树内核版本 ${rv} ≠ 本包 ${out.kernelVersion} → 世代比对基准过期，old-generation 结果只作参考`);
       }
     }
@@ -628,6 +679,7 @@ function selfTest() {
 // ── 入口 ──────────────────────────────────────────────────────────────────
 function main(argv) {
   const opts = { payload: null, ref: null, old: [], overlay: null, expectVersion: null, allow: [], json: null, selfTest: false,
+    current: null,
     noKernelBaseline: process.env.DSH_NO_KERNEL_BASELINE === '1' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -635,6 +687,7 @@ function main(argv) {
     switch (a) {
       case '--payload': opts.payload = val(); break;
       case '--ref': opts.ref = val(); break;
+      case '--current': opts.current = val(); break;
       case '--old': opts.old.push(val()); break;
       case '--overlay': opts.overlay = val(); break;
       case '--expect-version': opts.expectVersion = val(); break;

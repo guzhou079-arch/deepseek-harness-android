@@ -1,0 +1,15 @@
+# t089-longtask —— 长任务生产力护栏（外部影响幂等账本 / 持久计划 / 文件所有权 / 超时 / 重复错误）
+#
+# 激活方式（需要重启引擎生效；出包源唯一 selfbuild/build-overlay）：
+#   1) 把本目录复制到 $DSH_HOME/profiles/web/node_modules/t089-longtask/
+#      （出包时同时复制到 selfbuild/build-overlay/dshhome/profiles/web/node_modules/t089-longtask/）
+#   2) 在 profile 的 cordis.patch.yml（出包源为 selfbuild/build-overlay/dshhome/cordis.patch.yml）追加下面这段 insert
+#   3) 重启引擎；状态默认写在 $DSH_HOME/t089/（effects.jsonl / plans/ / scopes.jsonl）
+#   4) 依赖：profile 的 node_modules/@deepseek-ai/dsh-tools 软链（PROFILE-KERNEL-LINKS.txt 已有）
+# 开关：$DSH_HOME/t089/config.json（enabled:false 整体关闭；timeout.enabled / duplicateError.enabled 分组关闭）
+# 回滚：删掉 insert 段与 node_modules/t089-longtask/，重启引擎；账本/计划文件可保留也可整目录删除。
+- insert:
+    - id: t089-longtask
+      name: 't089-longtask'
+      config:
+        enabled: true

@@ -1,0 +1,16 @@
+--- a/@deepseek-ai/dsh-bash-local/lib/index.js
++++ b/@deepseek-ai/dsh-bash-local/lib/index.js
+@@ -64,6 +64,13 @@
+ * composition teardown) even across an executor reload.
+ */
+ var LocalBashExecutor = class LocalBashExecutor extends ShellExecutor {
++	// dsh-android-patch (bash-local sandboxMode)：Android 没有原生沙箱（bash-sandbox 已停用，
++	// 由本插件提供 ctx.shell），必须**显式**报告 sandboxMode，否则 dsh-permission-presets
++	// 构造时抛 "the mounted bash executor does not confine (no sandboxMode)" → permission 不激活
++	// → 所有会话 prompt 被拒（session/agent-busy / prompt rejected）。取值与 rc.1 时期的补丁一致。
++	get sandboxMode() {
++		return "workspace-write";
++	}
+ 	config;
+ 	static inject = ["subprocess"];
+ 	static Config = z.object({

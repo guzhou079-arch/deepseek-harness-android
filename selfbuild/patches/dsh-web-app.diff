@@ -1,0 +1,25 @@
+--- a/@deepseek-ai/dsh-web-app/cordis.patch.yml
++++ b/@deepseek-ai/dsh-web-app/cordis.patch.yml
+@@ -423,11 +423,6 @@
+     - id: ui-agent-preset
+       name: '@deepseek-ai/dsh-client-ui-agent-preset'
+ 
+-    # Region-local More menus: pin or unpin plugin launchers and start a
+-    # plugin draft.
+-    - id: entry-customization
+-      name: '@deepseek-ai/dsh-client-ui-entry-customization'
+-
+     - id: ui-settings-session-log
+       name: '@deepseek-ai/dsh-client-ui-settings-session-log'
+ 
+--- a/@deepseek-ai/dsh-web-app/lib/startup.js
++++ b/@deepseek-ai/dsh-web-app/lib/startup.js
+@@ -45,7 +45,7 @@
+ 	const program = webCommand();
+ 	program.action(() => {
+ 		const options = program.opts();
+-		if (options.host !== void 0 && isWildcardHost(options.host)) program.error(`error: --host ${options.host} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address instead`);
++		if (options.host !== void 0 && isWildcardHost(options.host) && process.env.DSH_ALLOW_LAN !== "1") program.error(`error: --host ${options.host} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address instead`);
+ 		if (options.port !== void 0 && !/^\d+$/.test(options.port)) program.error(`error: --port must be a number, got ${JSON.stringify(options.port)}`);
+ 		let tls;
+ 		if (options.tlsCert !== void 0 && options.tlsKey !== void 0) tls = {

@@ -151,7 +151,7 @@ async function handle(req, res, cfg) {
 
 export function apply(ctx, config) {
   const cfg = settings(config);
-  ctx.inject(['webServer'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: cfg.prefix,

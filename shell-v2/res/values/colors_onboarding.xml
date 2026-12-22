@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与引导页浅色底色（bay-base 色值）一致，冷启动首帧不出现深色闪烁。 -->
+    <color name="onboarding_window_bg">#EAF1F9</color>
+</resources>

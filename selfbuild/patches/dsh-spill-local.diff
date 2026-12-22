@@ -1,0 +1,32 @@
+--- a/@deepseek-ai/dsh-spill-local/lib/index.js
++++ b/@deepseek-ai/dsh-spill-local/lib/index.js
+@@ -128,6 +128,15 @@
+ 		warn(message);
+ 	} catch (_warnSinkFailed) {}
+ }
++/**
++* Whether Android's system-owned directories or the current app's setgid
++* directory prevent other apps from replacing the selected child.
++*/
++function isAndroidProtectedAncestor(stats, currentUid) {
++	if (process.platform !== "android") return false;
++	if ((stats.mode & 2) !== 0) return false;
++	return stats.uid === 1000 || (stats.uid === currentUid && stats.gid === currentUid + 10000);
++}
+ /** Whether another local OS user cannot replace children of this directory. */
+ function isTrustedDirectory(stats) {
+ 	if (!stats.isDirectory()) return false;
+@@ -168,10 +177,11 @@
+ 		if (!stats.isDirectory()) return false;
+ 		const writableByOthers = (stats.mode & 18) !== 0;
+ 		const sticky = (stats.mode & 512) !== 0;
+-		if (writableByOthers && !sticky) return false;
++		const androidProtected = isAndroidProtectedAncestor(stats, currentUid);
++		if (writableByOthers && !sticky && !androidProtected) return false;
+ 		/* v8 ignore next -- requires an ancestor owned by another OS account inside
+ 		a writable sticky parent; ordinary test fixtures cannot change uid. */
+-		if (writableByOthers && childStats.uid !== currentUid) return false;
++		if (writableByOthers && childStats.uid !== currentUid && !androidProtected) return false;
+ 		child = parent;
+ 		childStats = stats;
+ 	}

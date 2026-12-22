@@ -1,0 +1,115 @@
+--- a/@deepseek-ai/dsh-terminal-bash/lib/index.js
++++ b/@deepseek-ai/dsh-terminal-bash/lib/index.js
+@@ -2,6 +2,7 @@
+ import { ENCODING_PREAMBLE, resolvePwshPath } from "@deepseek-ai/dsh-pwsh-local";
+ import z from "@deepseek-ai/schemastery";
+ import { Buffer } from "node:buffer";
++import { closeSync, existsSync, openSync, readSync } from "node:fs";
+ import { createLazyRequire } from "@deepseek-ai/dsh-lazy-require";
+ //#region lib/types/config.js
+ /** Validated configuration for the local PTY backend. */
+@@ -13,6 +14,81 @@
+ 	"--norc",
+ 	"-i"
+ ];
++// dsh-android-patch (terminal-bash posix shell)：Android 上 /bin 只是指向 /system/bin 的软链，
++// 里面没有 bash（只有 sh/mksh），而本插件的 bash 方言默认值是硬编码的 DEFAULT_BASH_SHELL ——
++// 开终端就是 `spawn /bin/bash ENOENT`。随包的 payload/bin/bash 也不是真 bash：它是转发给
++// /system/bin/sh 的脚本，吃不下 --noprofile/--norc（sh: Illegal option）。所以在没有真 bash 的
++// 设备上，path 和 args 必须一起换，单独配 shellPath 不够。
++/** Explicit shell override for hosts whose bash lives somewhere unusual. */
++const POSIX_SHELL_OVERRIDE_ENV = "DSH_TERMINAL_SHELL";
++/** Last-resort interactive posix shell when no bash is installed. */
++const FALLBACK_POSIX_SHELL = "/system/bin/sh";
++/** Arguments the fallback posix shell accepts — bash-only flags are rejected. */
++const FALLBACK_POSIX_ARGS = ["-i"];
++/** Install locations probed after PATH, the platform-specific ones first. */
++const BASH_PROBE_PATHS = [
++	"/system/bin/bash",
++	"/usr/bin/bash",
++	"/data/data/com.termux/files/usr/bin/bash",
++	"/data/user/0/com.termux/files/usr/bin/bash",
++	DEFAULT_BASH_SHELL
++];
++/**
++* Whether a path holds a native executable. A real bash is an ELF binary, while a
++* script named `bash` is a forwarding shim that rejects the bash-only profile-free
++* flags — so existence alone would pick the wrong shell on exactly these devices.
++* @param candidate - absolute path to inspect.
++* @returns true when the file starts with the ELF magic.
++*/
++function isNativeExecutable(candidate) {
++	let fd;
++	try {
++		fd = openSync(candidate, "r");
++		const magic = Buffer.alloc(4);
++		return readSync(fd, magic, 0, 4, 0) === 4 && magic.toString("latin1") === "\u007fELF";
++	} catch {
++		return false;
++	} finally {
++		if (fd !== void 0) try {
++			closeSync(fd);
++		} catch {}
++	}
++}
++/** PATH-ordered `bash` candidates, so an installed bash outranks system directories. */
++function pathBashCandidates(env) {
++	const candidates = [];
++	for (const dir of (env.PATH ?? "").split(":")) if (dir.length > 0) candidates.push(`${dir}${dir.endsWith("/") ? "" : "/"}bash`);
++	return candidates;
++}
++/**
++* Resolve the posix shell the bash dialect should actually spawn: an installed real
++* bash with its profile-free flags when there is one, otherwise the system sh with
++* only `-i` (passing `--noprofile`/`--norc` to sh aborts the shell, so the pair is
++* resolved together).
++* @param env - environment carrying the override and PATH; defaults to the process.
++* @returns the executable and arguments to spawn.
++*/
++function resolvePosixShell(env = process.env) {
++	const override = env[POSIX_SHELL_OVERRIDE_ENV];
++	if (override !== void 0 && override.length > 0) {
++		// 显式覆盖是用户的明确意图，不拿 ELF 检查否决它（脚本型 wrapper 也要能用）。
++		// 但参数必须跟着走：非原生可执行的 wrapper 会把 bash 的 --noprofile 透给 sh，
++		// 变成 Illegal option --noprofile —— 那正是这处修复要消灭的症状。
++		return {
++			shellPath: override,
++			shellArgs: isNativeExecutable(override) ? DEFAULT_BASH_ARGS : FALLBACK_POSIX_ARGS
++		};
++	}
++	const candidates = [...pathBashCandidates(env), ...BASH_PROBE_PATHS];
++	for (const candidate of candidates) if (isNativeExecutable(candidate)) return {
++		shellPath: candidate,
++		shellArgs: DEFAULT_BASH_ARGS
++	};
++	return {
++		shellPath: existsSync(FALLBACK_POSIX_SHELL) ? FALLBACK_POSIX_SHELL : "/bin/sh",
++		shellArgs: FALLBACK_POSIX_ARGS
++	};
++}
+ /** Pwsh dialect default arguments (interactive host, profile-free). */
+ const DEFAULT_PWSH_ARGS = ["-NoLogo", "-NoProfile"];
+ /**
+@@ -26,6 +102,8 @@
+ */
+ function resolveConfig(config) {
+ 	const shellDialect = config.shellDialect ?? "bash";
++	// dsh-android-patch (terminal-bash posix shell)：方言默认值来自运行时解析，不再硬编码 /bin/bash。
++	const dialectDefault = shellDialect === "pwsh" ? void 0 : resolvePosixShell();
+ 	return {
+ 		...config,
+ 		shellDialect,
+@@ -32,5 +110,5 @@
+-		shellPath: config.shellPath !== void 0 && config.shellPath.length > 0 ? config.shellPath : shellDialect === "pwsh" ? resolvePwshPath() : DEFAULT_BASH_SHELL,
+-		shellArgs: config.shellArgs !== void 0 && config.shellArgs.length > 0 ? config.shellArgs : shellDialect === "pwsh" ? DEFAULT_PWSH_ARGS : DEFAULT_BASH_ARGS
++		shellPath: config.shellPath !== void 0 && config.shellPath.length > 0 ? config.shellPath : shellDialect === "pwsh" ? resolvePwshPath() : dialectDefault.shellPath,
++		shellArgs: config.shellArgs !== void 0 && config.shellArgs.length > 0 ? config.shellArgs : shellDialect === "pwsh" ? DEFAULT_PWSH_ARGS : dialectDefault.shellArgs
+ 	};
+ }
+ /** Schemastery config exposed by the plugin. */
+@@ -1079,4 +1157,4 @@
+ 	ctx.terminals.registerBackend(new BashTerminalBackend(ctx, resolved));
+ }
+ //#endregion
+-export { BashTerminalBackend, Config, PWSH_PROMPT_SETUP, apply, inject, name };
++export { BashTerminalBackend, Config, PWSH_PROMPT_SETUP, apply, inject, name, resolvePosixShell };

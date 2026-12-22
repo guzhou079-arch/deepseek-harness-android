@@ -148,7 +148,7 @@ async function handle(req, res) {
 }
 
 export function apply(ctx) {
-  ctx.inject(['webServer'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: '/user-profile',

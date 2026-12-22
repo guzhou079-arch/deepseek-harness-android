@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
       text: 'var(--dsw-alias-label-primary, inherit)',
       muted: 'var(--dsw-alias-label-secondary, rgba(127,127,127,.9))',
       border: 'var(--dsw-alias-border-l2, rgba(127,127,127,.35))',
-      surface: 'var(--dsw-alias-bg-l1, rgba(127,127,127,.06))',
+      surface: 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.06))',
       accent: 'var(--dsw-alias-brand-primary, #4d6bfe)',
     };
 

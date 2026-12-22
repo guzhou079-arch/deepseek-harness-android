@@ -1,0 +1,11 @@
+--- a/@deepseek-ai/dsh-message-feedback/lib/index.js
++++ b/@deepseek-ai/dsh-message-feedback/lib/index.js
+@@ -4,7 +4,7 @@
+ import s from "@deepseek-ai/schemastery";
+ import { z } from "zod";
+ import { FEEDBACK_CATEGORIES } from "@deepseek-ai/dsh-command-feedback";
+-import { deriveEventMessage, isAppendSurfaceEvent } from "@deepseek-ai/dsh-session/types";
++import { deriveEventMessage, isAppendSurfaceEvent } from "@deepseek-ai/dsh-session";
+ import { Remote, RemoteError, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
+ //#region lib/types/message-feedback-projection.js
+ /**

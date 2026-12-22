@@ -1,0 +1,14 @@
+# t085-perf-trace —— 全链路性能追踪（默认只记元数据）
+#
+# 激活方式（需要重启引擎生效）：
+#   1) 把本目录复制到 $DSH_HOME/profiles/web/node_modules/t085-perf-trace/
+#   2) 在 profile 的 cordis.patch.yml 追加下面这段 insert
+#   3) 重启引擎；输出默认在 $DSH_HOME/perf/traces/perf-trace.jsonl
+# 回滚：删掉 insert 段与 node_modules/t085-perf-trace/，重启引擎。
+- insert:
+    - id: t085-perf-trace
+      name: 't085-perf-trace'
+      config:
+        enabled: true
+        # dir: $DSH_HOME/perf/traces
+        # maxFileBytes: 16777216

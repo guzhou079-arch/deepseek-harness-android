@@ -1,0 +1,23 @@
+{
+  "name": "t089-longtask",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TASK-008 long-task productivity guards: external-effect idempotency ledger, persistent plan, advisory file ownership, fallback tool timeout and duplicate-error circuit breaker.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./core": "./lib/core.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2"
+  }
+}

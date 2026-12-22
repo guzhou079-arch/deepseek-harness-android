@@ -1,0 +1,33 @@
+--- a/@deepseek-ai/dsh-deepseek-account-platform/lib/index.js
++++ b/@deepseek-ai/dsh-deepseek-account-platform/lib/index.js
+@@ -860,6 +860,30 @@
+ 			}
+ 		}).then((outcome) => {
+ 			this.update(attempt, { phase: outcome.status === "authorized" ? "succeeded" : "cancelled" });
++
++			//#region dsh-android-patch v4 (bring-to-front)
++			// 登录已在浏览器里完成 → 把 App 拉回前台，免去用户手动切换。
++			// 桥：App 内嵌特权通道，以 shell(uid 2000) 执行 am start；端口/令牌由 env 交来。
++			// ⚠ 必须带 LAUNCHER 的 flags(0x10200000 = NEW_TASK|RESET_TASK_IF_NEEDED)：
++			//   只用 `am start -n` 会**新建一个 MainActivity 实例**（standard 启动模式）→
++			//   表现为「跳回来之后 App 冷启动/重启」。带这套 flags 才会把已有任务提回前台。
++			if (outcome.status === "authorized") try {
++				const __env = process.env;
++				const __port = Number.parseInt(__env.APP_NOTIFY_PORT ?? "", 10);
++				const __token = __env.APP_LOCAL_TOKEN;
++				if (Number.isInteger(__port) && __port > 0 && typeof __token === "string" && __token !== "") {
++					fetch(`http://127.0.0.1:${__port}/shell`, {
++						method: "POST",
++						headers: { "content-type": "application/json" },
++						body: JSON.stringify({
++							command: `am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n ${__env.SHIZUKU_APP_ID || "com.deepseek.harness"}/.MainActivity`,
++							timeout_ms: 15000,
++							token: __token
++						})
++					}).catch(() => void 0);
++				}
++			} catch {}
++			//#endregion
+ 			if (outcome.status === "authorized" && attempt.completionUrl !== void 0) attempt.callback?.writeHead(302, {
+ 				location: attempt.completionUrl,
+ 				"cache-control": "no-store"

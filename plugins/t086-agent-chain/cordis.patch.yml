@@ -1,0 +1,28 @@
+# t086-agent-chain —— 轻量/完整 Agent 执行链路（默认启用，live 可关）
+#
+# 安装（出包源唯一是 selfbuild/build-overlay，不要直接改运行树）：
+#   1) 把本目录复制到 $DSH_HOME/profiles/web/node_modules/t086-agent-chain/
+#   2) 在 profile 的 cordis.patch.yml 追加下面这段 insert
+#   3) 重启引擎；不需要重启内核包，也不依赖内核补丁
+# 运行期开关（改完下一次装配/下一条消息生效，不用重启）：
+#   echo '{"enabled":false}' > $DSH_HOME/agent-chain.json
+# 回滚：删掉 insert 段与 node_modules/t086-agent-chain/，重启引擎；或在 agent-chain.json 里把 enabled 设成 false。
+- insert:
+    - id: t086-agent-chain
+      name: 't086-agent-chain'
+      config:
+        enabled: true
+        fallbackMode: full
+        stickyFull: true
+        lightTools:
+          - web_search
+          - web_fetch
+          - ask_user_question
+        metaTool: agent_chain
+        # 轻量链路下可按需只保留指定小节；keepHeadings 默认空 = 不压缩（找不到匹配就 fail-open 保留全文），
+        # 需要压缩时在用户层 profile 里填入本机指令文档的小节标题。
+        lightInstructions:
+          mode: compact
+          keepHeadings: []
+          maxBytes: 6000
+          fallback: keep

@@ -1,0 +1,17 @@
+{
+  "name": "sharp",
+  "version": "0.35.5",
+  "description": "DSH Android overlay: sharp-compatible client backed by the shell MediaService (BitmapFactory/Bitmap.compress)",
+  "main": "./lib/index.cjs",
+  "exports": {
+    ".": {
+      "require": "./lib/index.cjs",
+      "import": "./lib/index.cjs",
+      "default": "./lib/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["lib/", "README.md"],
+  "sideEffects": false,
+  "license": "Apache-2.0"
+}

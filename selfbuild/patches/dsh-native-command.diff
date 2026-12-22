@@ -1,0 +1,83 @@
+--- a/@deepseek-ai/dsh-native-command/lib/index.js
++++ b/@deepseek-ai/dsh-native-command/lib/index.js
+@@ -166,6 +166,42 @@
+ 	if (windowsPath === "") throw new Error("wslpath returned no Windows path");
+ 	await openWindowsPath(windowsPath, signal, run);
+ }
++/**
++* Android: hand the path to the App process, which is the only place able to fire
++* an Intent. `dsh-bash-local`/`am start` cannot do it — the platform denies
++* START from an app uid ("package=com.android.shell does not belong to uid=...").
++* The App exposes a local HTTP bridge (the accessibility service, default 3181).
++*/
++/** Bridge port: same env var the accessibility plugin uses. */
++function androidBridgePort(internals = {}) {
++	const env = internals.env ?? process.env;
++	const raw = env.APP_A11Y_PORT;
++	const port = raw === void 0 ? NaN : Number.parseInt(raw, 10);
++	return Number.isInteger(port) && port > 0 && port < 65536 ? port : 3181;
++}
++/** POST one path to the App bridge; the App builds the content:// URI and views it. */
++async function androidBridgeOpen(path, signal) {
++	const port = androidBridgePort();
++	let response;
++	try {
++		response = await fetch(`http://127.0.0.1:${port}/open-file`, {
++			method: "POST",
++			headers: {
++				"content-type": "application/json",
++				// 3181 桥校验共享密钥（App 经 env 注入；同机其他应用拿不到）
++				"x-dsh-token": String(process.env.APP_LOCAL_TOKEN || "").trim()
++			},
++			body: JSON.stringify({ path }),
++			signal
++		});
++	} catch (error) {
++		throw new Error(`android open bridge unreachable on 127.0.0.1:${port}: ${error instanceof Error ? error.message : String(error)}`);
++	}
++	const data = await response.json().catch(() => null);
++	if (!response.ok || data === null || data.ok !== true) {
++		throw new Error(`android open failed: ${data && data.error ? data.error : `HTTP ${response.status}`}`);
++	}
++}
+ /** Dispatch one shell-free platform command for the requested open intent. */
+ async function openNativePathWithIntent(path, signal, intent, internals = {}) {
+ 	const platform = internals.platform ?? process.platform;
+@@ -189,6 +225,10 @@
+ 		await run("xdg-open", [path], signal, "hidden");
+ 		return;
+ 	}
++	if (platform === "android") {
++		await androidBridgeOpen(path, signal);
++		return;
++	}
+ 	throw new Error(`native path opener is unsupported on ${platform}`);
+ }
+ /**
+@@ -205,6 +245,7 @@
+ function canOpenNativePath(internals = {}) {
+ 	const platform = internals.platform ?? process.platform;
+ 	if (platform === "darwin" || platform === "win32") return true;
++	if (platform === "android") return true;
+ 	if (platform !== "linux") return false;
+ 	const env = internals.env ?? process.env;
+ 	return isWsl(internals) || present(env.DISPLAY) || present(env.WAYLAND_DISPLAY);
+@@ -247,6 +288,7 @@
+ function nativeFileManager(internals = {}) {
+ 	const platform = internals.platform ?? process.platform;
+ 	if (platform === "darwin") return "finder";
++	if (platform === "android") return "directory";
+ 	if (platform === "win32" || platform === "linux" && isWsl(internals)) return "explorer";
+ 	return platform === "linux" ? "directory" : null;
+ }
+@@ -281,6 +323,10 @@
+ 		return;
+ 	}
+ 	if (manager === "directory") {
++		if (platform === "android") {
++			await androidBridgeOpen(dirname(path), signal);
++			return;
++		}
+ 		await run("xdg-open", [dirname(path)], signal, "hidden");
+ 		return;
+ 	}

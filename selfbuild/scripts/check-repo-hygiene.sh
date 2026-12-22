@@ -86,7 +86,7 @@ $(printf '%s\n' "$H" | sed 's/^/      /')"
 ALLOW="$ROOT/.repo-hygiene-allow"
 ALLOWPAT=""
 if [ -f "$ALLOW" ]; then
-  ALLOWPAT=$(grep -vE '^\s*(#|$)' "$ALLOW" 2>/dev/null | tr '\n' '|' | sed 's/|$//')
+  ALLOWPAT=$(grep -vE '^[[:space:]]*(#|$)' "$ALLOW" 2>/dev/null | tr '\n' '|' | sed 's/|$//')
 fi
 BIN=$(hits '\.(png|jpe?g|webp|gif|bmp|ico|tiff?|mp3|mp4|ogg|wav|flac|zip|apk|aar|jar|so|dylib|ttf|otf|woff2?)$')
 if [ -n "$BIN" ]; then
@@ -105,6 +105,8 @@ fi
 BIG=""
 for f in $FILES; do
   [ -f "$f" ] || continue
+  # H12 种子是随包构建资产（单个最大约 6MB），640KB 阈值不适用；仍在 .gitignore 放行内。
+  case "$f" in shell-v2/assets/h12-seed/res-*.bin) continue;; esac
   SZ=$(wc -c < "$f" 2>/dev/null || echo 0)
   [ "$SZ" -gt 655360 ] && BIG="$BIG      $f ($((SZ / 1024))KB)
 "

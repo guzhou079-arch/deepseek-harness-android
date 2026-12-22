@@ -1,0 +1,19 @@
+--- a/@deepseek-ai/dsh-llm-deepseek/lib/index.js
++++ b/@deepseek-ai/dsh-llm-deepseek/lib/index.js
+@@ -3,7 +3,7 @@
+ import { assertNever, deepEqualJson } from "@deepseek-ai/dsh-util-values";
+ import { APP_IDENTITY, LlmAdapter, LlmError, RetryPolicySchema, attributionHeaders, contentHasImage, errorChain, isContextWindowExceededError, isQuotaExceededError, offloadedImageText, projectOffloadedImages, requestImageHandleText, resolveImageAttachmentAccess, resolveRetryPolicy, textOnlyImageText } from "@deepseek-ai/dsh-llm";
+ import { MAX_TIMER_DELAY_MS, deadline, idleWatchdog, timeoutOf } from "@deepseek-ai/dsh-timeout";
+-import { longEdgeDimensions, requestImageDimensions } from "@deepseek-ai/dsh-attachment";
++import { isAttachmentError, longEdgeDimensions, requestImageDimensions } from "@deepseek-ai/dsh-attachment";
+ import { brandString } from "@deepseek-ai/dsh-brand";
+ import { setTimeout as setTimeout$1 } from "node:timers/promises";
+ import { createHash } from "node:crypto";
+@@ -2303,6 +2303,7 @@
+ 				if (timeoutOf(watchdog.signal, "MESSAGES_IDLE") !== void 0) throw new LlmError("DeepSeek Messages stream idle timeout", "TIMEOUT", { cause: error });
+ 				if (options.signal?.aborted) throw new LlmError("DeepSeek Messages request aborted", "ABORTED", { cause: error });
+ 				if (error instanceof LlmError) throw error;
++				if (isAttachmentError(error)) throw new LlmError(`DeepSeek Messages request rejected by the attachment layer: ${error instanceof Error ? error.message : String(error)}`, "INVALID_REQUEST", { cause: error });
+ 				throw new LlmError("DeepSeek Messages transport failed", "TRANSPORT", { cause: error });
+ 			} finally {
+ 				consumer.abort();

@@ -1,0 +1,22 @@
+--- a/@deepseek-ai/dsh-client-hmr/lib/index.js
++++ b/@deepseek-ai/dsh-client-hmr/lib/index.js
+@@ -142,6 +142,19 @@
+ 			kind: "exact",
+ 			path: EVENTS_ENDPOINT,
+ 			handler: (req, res) => {
++					// v1.30：懒取 connection（不改 inject，避免激活失败）
++					const __conn = typeof ctx.get === "function" ? ctx.get("connection") : void 0;
++					if (__conn !== void 0 && __conn !== null && typeof __conn.admit === "function") {
++						const __verdict = __conn.admit(req);
++						if (__verdict.rejection !== void 0) {
++							res.writeHead(__verdict.rejection, __verdict.rejection === 401 ? {
++								"cache-control": "no-store",
++								"content-type": "text/plain; charset=utf-8"
++							} : void 0);
++							res.end(__verdict.rejection === 401 ? "dsh web authentication required; reopen the URL printed by dsh web.\n" : void 0);
++							return;
++						}
++					} else { console.error("client-hmr: connection service unavailable; request NOT gated"); }
+ 				if (req.method !== "GET" && req.method !== "HEAD") {
+ 					res.writeHead(405);
+ 					res.end();

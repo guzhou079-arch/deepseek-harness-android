@@ -49,10 +49,11 @@ cd <your source directory>            # any writable directory will do
 export DSH_PROJECT="$PWD"             # optional; by default it is derived from the script's own location
 
 sh selfbuild/scripts/javac-app.sh                                  # app-side Java → classes.dex
-sh selfbuild.sh payload && sh selfbuild.sh patch                   # extract the payload + apply the overlay
-sh selfbuild.sh pack --dex work/appbuild/out/classes.dex           # package
-sh selfbuild.sh version 1.29 61                                    # ⚠️ set the version explicitly
-sh selfbuild.sh sign                                               # sign with your own key
+sh selfbuild/selfbuild.sh payload && sh selfbuild/selfbuild.sh patch                   # extract the payload + apply the overlay
+sh selfbuild/selfbuild.sh pack --dex selfbuild/work/appbuild/out/classes.dex           # package
+sh selfbuild/selfbuild.sh mark
+sh selfbuild/selfbuild.sh version                                  # auto: VERSION + local max code + 1; or `version <name> [code]` (name must match VERSION)
+sh selfbuild/selfbuild.sh sign                                     # sign with your own key
 ```
 
 ### ⚠️ Pitfalls you have to know about (all of them cost someone a day)

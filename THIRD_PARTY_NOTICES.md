@@ -9,6 +9,8 @@
 
 ## 0. 上游骨架与引擎内核（本项目的来源）
 
+> **旧壳与现役壳**：旧安卓壳与旧适配层来自 woaiys3 的 deepseek-harness-android-app（MIT，Copyright (c) 2026 woaiys3）这份早期 DSH 安卓移植——壳骨架（WebView + Service 结构、payload 打包、权限引导）与当时的安卓适配都出自那份代码，本项目早期也在其上做过补丁与增强；此后旧壳与旧适配层一直没再专门优化。当前版本的安卓壳（shell-v2）与适配层（统一系统桥，图像、文件锁、PTY、ripgrep、平台桥）已重构，是不再沿用旧壳 MainActivity 的新实现；旧壳 v118 冻结只读、仅作历史参照，不随包发布。旧骨架的 MIT 归属与许可声明继续保留。
+
 | 项 | 内容 |
 |---|---|
 | 安卓壳骨架 | **deepseek-harness-android-app** — 作者 [woaiys3](https://github.com/woaiys3)，仓库 <https://github.com/woaiys3/deepseek-harness-android-app>，**MIT License**，Copyright (c) 2026 woaiys3（本项目在其 WebView + Service 结构、payload 打包、权限引导之上做了大量适配与增强） |
@@ -103,6 +105,24 @@
 
 ---
 
+## 6. 本地语音识别运行时（语音对话 V1）
+
+| 项 | 说明 |
+|---|---|
+| `selfbuild/shell-v2-libs/native/arm64-v8a/libsherpa-onnx-jni.so`、`libonnxruntime.so`、`sherpa-onnx-classes.jar` | 取自 `com.bihe0832.android:lib-sherpa-onnx:6.25.21` 与 `com.bihe0832.android:lib-onnx:6.16.7`（Apache-2.0）；内含 sherpa-onnx（Apache-2.0）与 ONNX Runtime（MIT）的 Android arm64 运行时，按原样随 APK 分发 |
+| `selfbuild/shell-v2-libs/kotlin-stdlib-1.7.22.jar` | JetBrains Kotlin 标准库（Apache-2.0） |
+| SenseVoice 模型（`model.int8.onnx`、`tokens.txt`） | 不随 APK 分发；首次语音输入时由宿主按需下载到 dshhome 缓存，按模型仓库自身许可使用 |
+
+---
+
+## 7. 能力面板图标（Lucide 规格重建）
+
+| 项 | 说明 |
+|---|---|
+| `shell-v2/assets/icons/*.png`（`camera` / `languages` / `volume-2` / `clipboard` / `database-backup` / `stethoscope` 共 6 枚） | 按 Lucide 图标（<https://lucide.dev>，ISC License，版权归 Lucide Contributors 所有；部分源自 Feather，MIT）的规格重绘的 96×96 PNG，随壳源码分发 |
+
+---
+
 ## 5. 摘要
 
 | 范围 | 许可证 |
@@ -110,4 +130,5 @@
 | 本仓库其余全部内容（App 外壳、4 个自研插件、随包技能、补丁面、构建脚本、文档） | **MIT** |
 | `android-app/src/com/deepseek/harness/vscreen/`（虚拟屏） | **LGPL-3.0**（源自 Operit） |
 | `android-app/libs/*.aar`、`assets/rish_shizuku.dex`（Shizuku） | **Apache-2.0** |
+| `shell-v2/assets/icons/*.png`（按 Lucide 规格重建） | **ISC** |
 | APK 内置 Node 运行时、npm 依赖 | 各自原许可 |

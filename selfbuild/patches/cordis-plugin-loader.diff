@@ -1,0 +1,23 @@
+--- a/@deepseek-ai/cordis-plugin-loader/lib/index.js
++++ b/@deepseek-ai/cordis-plugin-loader/lib/index.js
+@@ -434,10 +434,17 @@
+ 	}
+ 	/** Iterate entries in this tree and any nested subtrees. */
+ 	*entries() {
+-		for (const entry of Object.values(this.store)) {
++		const stack = [{ store: this.store, values: null, index: 0 }];
++		while (stack.length) {
++			const top = stack[stack.length - 1];
++			if (top.values === null) top.values = Object.values(top.store);
++			if (top.index >= top.values.length) {
++				stack.pop();
++				continue;
++			}
++			const entry = top.values[top.index++];
+ 			yield entry;
+-			if (!entry.subtree) continue;
+-			yield* entry.subtree.entries();
++			if (entry.subtree) stack.push({ store: entry.subtree.store, values: null, index: 0 });
+ 		}
+ 	}
+ 	/** Return pending import and lifecycle tasks owned by this tree. */

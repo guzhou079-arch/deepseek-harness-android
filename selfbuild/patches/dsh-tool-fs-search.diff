@@ -1,0 +1,39 @@
+--- a/@deepseek-ai/dsh-tool-fs-search/lib/index.js
++++ b/@deepseek-ai/dsh-tool-fs-search/lib/index.js
+@@ -175,7 +175,7 @@
+ /**
+ * Run the packaged ripgrep binary with a plain argv vector and return its
+ * complete raw stdout. The working directory is the calling agent's session
+-* current directory when available, else
++* cwd (`exec.agent.session.header.cwd`) when available, else
+ * `process.cwd()`. `exec.signal` is forwarded so the cooperative tool timeout
+ * (`@deepseek-ai/dsh-tool-call-timeout-policy`) and caller cancellation terminate the
+ * process tree.
+@@ -200,7 +200,7 @@
+ * creation time becomes `SEARCH_ABORTED` instead.
+ *
+ * @param ctx - the plugin context; execution uses its `subprocess` service.
+-* @param exec - the tool-execution context; supplies the owning Agent and the abort signal.
++* @param exec - the tool-execution context; supplies the session cwd and the abort signal.
+ * @param toolName - `glob` or `grep`, used in error messages.
+ * @param argv - the ripgrep arguments (every model value an unquoted argv element; no shell layer exists).
+ * @param rawOutputMaxBytes - cap on the complete raw stdout the tool will parse.
+@@ -210,7 +210,7 @@
+ */
+ async function runRipgrep(ctx, exec, toolName, argv, rawOutputMaxBytes, graceMs, stderrMaxBytes) {
+ 	if (exec.signal.aborted) throw new SearchError(`${toolName} was aborted before completion (tool timeout or caller cancellation)`, "SEARCH_ABORTED");
+-	const workdir = exec.agent === void 0 ? process.cwd() : await ctx.workingDirectory.ensure(exec.agent, exec.signal);
++	const workdir = exec.agent?.session.header.cwd ?? process.cwd();
+ 	let handle;
+ 	try {
+ 		handle = await spawnRipgrep(ctx.subprocess, {
+@@ -1381,8 +1381,7 @@
+ const inject = [
+ 	"tools",
+ 	"systemPrompt",
+-	"subprocess",
+-	"workingDirectory"
++	"subprocess"
+ ];
+ const Config = z.object({
+ 	sampleOverCapGlobResults: z.boolean().required(),

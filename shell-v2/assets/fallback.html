@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080D">
+<title>DeepSeek Harness</title>
+<!--
+  白屏兜底页（打包为 assets/fallback.html）
+  ------------------------------------------------------------------
+  壳里唯一「不经过引擎、不经过前端插件」的页面：主 WebView 连不上
+  127.0.0.1:<port> 或引擎/升级出错时由 ShellActivity 直接加载本文件
+  （file:///android_asset/fallback.html），只有静态 HTML/CSS/JS。
+
+  这一页只做三件事：说清楚在等什么、把诊断一键交出去、给几个出口。
+
+  与壳的契约（dshboot 由 ShellActivity.BootBridge 注入）：
+    dshboot.state()  -> JSON 字符串
+        { status:"booting"|"pluginfailed"|"offline"|"ready",
+          waited:<秒>, version:"<版本> · 内核 <内核>",
+          model:"<机型>", android:"<Android 版本>", webview:"<Chromium 主版本>",
+          engine:"<引擎状态一句话>", lastError:"<最近一次失败原因，可空>",
+          logPath:"<日志绝对路径>",
+          rollbackAnyAvailable:<bool>, backupAvailable:<bool>, blockedGeneration:<字符串> }
+    dshboot.action(id) -> JSON 字符串 {"ok":true,"msg":"..."}
+        id: retry | copy | share | safe | open-log | openinbrowser | enter |
+            rollbackGeneration | restoreProfileBackup | retryUpgrade
+
+  兼容红线：只用 ES5（var / function / JSON.parse / setInterval）。
+  会走到这一页的用户，WebView 往往偏老（实测有 Chromium 97 的机器），
+  绝不能用箭头函数、可选链、模板串、fetch、Promise。
+-->
+<style>
+:root{
+  --bg:#07080D;
+  --panel:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.09);
+  --ink:#F2F3F7;
+  --dim:rgba(242,243,247,.52);
+  --faint:rgba(242,243,247,.30);
+  --blue:#4D6BFE;
+  --ok:#3DDC97;
+  --warn:#F5A524;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,"SF Mono","Roboto Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{position:relative;overflow-x:hidden;
+  padding:calc(env(safe-area-inset-top,0px) + 42px) 22px calc(env(safe-area-inset-bottom,0px) + 28px)}
+
+.amb{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.amb .glow{position:absolute;left:50%;top:-16%;width:150%;height:62%;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(77,107,254,.20),rgba(77,107,254,.05) 58%,transparent 76%);
+  filter:blur(30px)}
+.amb .grid{position:absolute;inset:0;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:72px 72px;
+  -webkit-mask-image:radial-gradient(70% 42% at 50% 22%,#000 0%,rgba(0,0,0,.35) 58%,transparent 82%);
+  mask-image:radial-gradient(70% 42% at 50% 22%,#000 0%,rgba(0,0,0,.35) 58%,transparent 82%)}
+.amb .vig{position:absolute;inset:0;
+  background:radial-gradient(130% 86% at 50% 34%,rgba(0,0,0,0) 40%,rgba(0,0,0,.46) 78%,rgba(0,0,0,.72) 100%)}
+
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto}
+
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--faint);
+  text-transform:uppercase;margin-bottom:30px}
+.brand b{color:var(--dim);font-weight:500}
+
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--blue);display:inline-block;
+  margin-right:9px;vertical-align:1px;box-shadow:0 0 0 0 rgba(77,107,254,.55);
+  animation:bp 1.9s ease-out infinite}
+@keyframes bp{0%{box-shadow:0 0 0 0 rgba(77,107,254,.5)}70%{box-shadow:0 0 0 13px rgba(77,107,254,0)}100%{box-shadow:0 0 0 0 rgba(77,107,254,0)}}
+.pulse.stop{animation:none;background:var(--warn);box-shadow:none}
+.pulse.ok{animation:none;background:var(--ok);box-shadow:none}
+
+.title{font-size:27px;line-height:1.28;font-weight:600;letter-spacing:-.01em;margin-bottom:10px}
+.sub{font-size:13.5px;line-height:1.62;color:var(--dim);min-height:44px}
+
+.card{margin-top:26px;border:1px solid var(--line);border-radius:16px;
+  background:var(--panel);padding:5px 16px}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  padding:12px 0;border-bottom:1px solid rgba(255,255,255,.045)}
+.row:last-child{border-bottom:0}
+.row .k{font-size:12px;color:var(--faint);flex:none}
+.row .v{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;
+  word-break:break-all;line-height:1.5}
+.row .v.s{color:var(--ink)}
+
+.err{margin-top:14px;border:1px solid rgba(255,107,107,.22);border-radius:12px;
+  background:rgba(255,107,107,.06);padding:12px 14px;font-size:12px;line-height:1.6;
+  color:rgba(255,190,190,.92);font-family:var(--mono);word-break:break-all;display:none}
+.err.on{display:block}
+
+.acts{margin-top:26px;display:flex;flex-direction:column;gap:10px}
+button{width:100%;border:0;border-radius:13px;padding:15px 16px;font-size:14.5px;
+  font-family:var(--sans);font-weight:500;color:var(--ink);background:rgba(255,255,255,.06);
+  border:1px solid var(--line);cursor:pointer;transition:transform .12s ease,background .12s ease}
+button:active{transform:scale(.985);background:rgba(255,255,255,.10)}
+button.primary{background:var(--blue);border-color:transparent;
+  box-shadow:0 8px 26px rgba(77,107,254,.28)}
+button.primary:active{background:#3F5BEB}
+button.ghost{background:transparent;color:var(--dim)}
+button[disabled]{opacity:.42;pointer-events:none}
+
+.foot{margin-top:22px;font-size:11px;line-height:1.75;color:var(--faint);font-family:var(--mono);
+  word-break:break-all}
+.foot u{text-decoration:none;color:var(--dim)}
+
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+  transform:translate(-50%,16px);z-index:9;max-width:86%;
+  padding:11px 16px;border-radius:12px;background:rgba(18,20,28,.96);
+  border:1px solid var(--line);font-size:12.5px;color:var(--ink);line-height:1.5;
+  opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
+  box-shadow:0 12px 34px rgba(0,0,0,.46)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacity .3s ease;
+  pointer-events:none}
+
+@media (max-width:360px){
+  .title{font-size:24px}
+  body{padding-left:18px;padding-right:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="amb">
+  <div class="glow"></div>
+  <div class="grid"></div>
+  <div class="vig"></div>
+</div>
+
+<div class="wrap">
+  <div class="brand"><b>DeepSeek</b> Harness</div>
+
+  <div class="title"><span class="pulse" id="dot"></span><span id="titleText">正在连接</span></div>
+  <div class="sub" id="sub">引擎还没应答，正在等它起来…</div>
+
+  <div class="err" id="err"></div>
+
+  <div class="card">
+    <div class="row"><span class="k">版本</span><span class="v s" id="v_version">—</span></div>
+    <div class="row"><span class="k">机型</span><span class="v" id="v_model">—</span></div>
+    <div class="row"><span class="k">系统</span><span class="v" id="v_android">—</span></div>
+    <div class="row"><span class="k">WebView</span><span class="v" id="v_webview">—</span></div>
+    <div class="row"><span class="k">引擎</span><span class="v" id="v_engine">—</span></div>
+    <div class="row"><span class="k">已等待</span><span class="v" id="v_waited">—</span></div>
+  </div>
+
+  <div class="acts">
+    <button class="primary" id="btn-retry">重新连接</button>
+    <button id="btn-copy">复制诊断信息</button>
+    <button id="btn-share">分享日志</button>
+    <button class="ghost" id="btn-browser">用系统浏览器打开</button>
+    <button class="ghost" id="btn-safe">安全模式启动</button>
+    <button class="ghost" id="btn-rollback" style="display:none">回滚上一代</button>
+    <button class="ghost" id="btn-restore" style="display:none">还原数据备份</button>
+    <button class="ghost" id="btn-retry-upgrade" style="display:none">重试新版本</button>
+  </div>
+
+  <div class="foot">日志（点路径可直接把文件发出去）：<u id="v_logpath">/sdcard/DeepSeekHarness/dsh-web.log</u><br>
+    把「复制诊断信息」粘到反馈群，比描述十句话都有用。</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var readyDone = false;
+  var tickTimer = 0;
+  var toastTimer = 0;
+
+  function el(id) { return document.getElementById(id); }
+  function txt(id, v) { var e = el(id); if (e && v != null) e.textContent = v; }
+  function bridge() {
+    return (typeof window.dshboot !== 'undefined' && window.dshboot) ? window.dshboot : null;
+  }
+
+  function toast(msg) {
+    var t = el('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.className = 'toast on';
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { t.className = 'toast'; }, 2600);
+  }
+
+  /* 读壳给的状态。桥不在（老内核 / 注入失败）时也不能白着，用静态文案兜住。 */
+  function readState() {
+    var b = bridge();
+    if (!b || typeof b.state !== 'function') return null;
+    try {
+      var raw = b.state();
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+
+  function paint(s) {
+    if (!s) {
+      txt('v_engine', '壳桥未就绪');
+      txt('sub', '页面已加载，但原生桥没有响应。先点「重新连接」，还不行就长按桌面图标用「安全模式启动」。');
+      return;
+    }
+    txt('v_version', s.version || '—');
+    txt('v_model', s.model || '—');
+    txt('v_android', s.android || '—');
+    txt('v_webview', s.webview || '—');
+    txt('v_engine', s.engine || '—');
+    txt('v_waited', (s.waited != null ? s.waited + ' 秒' : '—'));
+    if (s.logPath) txt('v_logpath', s.logPath);
+
+    var errBox = el('err');
+    if (s.lastError) {
+      errBox.textContent = s.lastError;
+      errBox.className = 'err on';
+    } else {
+      errBox.className = 'err';
+    }
+
+    var rb = el('btn-rollback');
+    var rs = el('btn-restore');
+    var ru = el('btn-retry-upgrade');
+    if (rb) rb.style.display = s.rollbackAnyAvailable ? '' : 'none';
+    if (rs) rs.style.display = s.backupAvailable ? '' : 'none';
+    if (ru) ru.style.display = s.blockedGeneration ? '' : 'none';
+
+    var dot = el('dot');
+    var titleText = el('titleText');
+
+    if (s.status === 'ready') {
+      if (readyDone) return;
+      readyDone = true;
+      dot.className = 'pulse ok';
+      titleText.textContent = '已连接，正在进入';
+      txt('sub', '引擎已经应答，马上切换到主界面…');
+      document.body.className = 'ready';
+      var b = bridge();
+      try { if (b && b.action) b.action('enter'); } catch (e) {}
+      return;
+    }
+
+    /* 状态从 ready 退回去了（引擎在重连、或插件没装配上被拦下）：
+       必须把 ready 时压暗、并把按钮整体 pointer-events:none 掉的那层撤掉。
+       否则这一页只要 ready 过一次就永久灰着、一个按钮都点不动 —— 那才叫真进不来。 */
+    if (document.body.className === 'ready') document.body.className = '';
+
+    if (s.status === 'booting') {
+      dot.className = 'pulse';
+      titleText.textContent = '正在连接';
+      txt('sub', '引擎正在启动，已经等了 ' + (s.waited != null ? s.waited : 0)
+        + ' 秒。第一次启动要解压文件，慢的话 3～5 分钟，先别关。');
+    } else if (s.status === 'pluginfailed') {
+      /* 引擎活着，是前端插件没装配上：再等不会有结果，也不再自动跳回去。 */
+      dot.className = 'pulse stop';
+      titleText.textContent = '插件没装配上';
+      txt('sub', '引擎已经在应答，但前端插件没有全部起来，主界面会停在「Failed to load plugins」。'
+        + '点「重新连接」再试一次；还这样就把「复制诊断信息」发出来。');
+    } else if (s.status === 'offline') {
+      dot.className = 'pulse stop';
+      titleText.textContent = '没连上引擎';
+      if (s.waited != null && s.waited < 20) {
+        txt('sub', '引擎还没监听端口，可能在解压或启动中。再等一会儿，或者点下面的「重新连接」。');
+      } else {
+        txt('sub', '引擎一直没应答。可以点「重新连接」、把诊断发群里，或者长按桌面图标用「安全模式启动」。');
+      }
+    } else {
+      dot.className = 'pulse stop';
+      titleText.textContent = '状态未知';
+      txt('sub', '壳给了个没见过的状态：' + s.status + '。点「重新连接」试试。');
+    }
+  }
+
+  function act(id, okMsg) {
+    var b = bridge();
+    if (!b || typeof b.action !== 'function') { toast('原生桥没就绪，先点「重新连接」'); return; }
+    var res = null;
+    try { res = b.action(id); } catch (e) { toast('动作失败：' + e); return; }
+    var j = null;
+    try { j = JSON.parse(res); } catch (e) {}
+    if (j && j.ok === false) { toast(j.msg || '没成功'); return; }
+    if (okMsg) toast(okMsg);
+    else if (j && j.msg) toast(j.msg);
+  }
+
+  el('btn-retry').onclick = function () {
+    toast('正在重新连接…');
+    readyDone = false;
+    act('retry');
+    window.setTimeout(tick, 900);
+  };
+  el('btn-copy').onclick = function () {
+    act('copy', '诊断信息已复制到剪贴板');
+  };
+  el('btn-share').onclick = function () {
+    act('share', '正在打开分享…');
+  };
+  /* 引擎其实在应答、只是壳里页面打不开时，用系统浏览器接过去；安卓侧走 intent，不靠 xdg-open。 */
+  el('btn-browser').onclick = function () {
+    act('openinbrowser', '已交给系统浏览器');
+  };
+  /* 壳里没有实现 WebChromeClient.onJsConfirm，window.confirm 会静默返回 false ——
+     与其赌它，不如在页面里自己做「再点一次」的二次确认。 */
+  var safeArmed = false;
+  var safeTimer = 0;
+  el('btn-safe').onclick = function () {
+    var b = el('btn-safe');
+    if (!safeArmed) {
+      safeArmed = true;
+      b.textContent = '再点一次确认';
+      toast('安全模式会临时跳过插件与用户配置；会话、密钥、设置都还在');
+      window.clearTimeout(safeTimer);
+      safeTimer = window.setTimeout(function () {
+        safeArmed = false;
+        b.textContent = '安全模式启动';
+      }, 4000);
+      return;
+    }
+    safeArmed = false;
+    window.clearTimeout(safeTimer);
+    b.textContent = '安全模式启动';
+    act('safe', '正在切到安全模式…');
+  };
+
+  el('btn-rollback').onclick = function () { act('rollbackGeneration'); };
+  el('btn-restore').onclick = function () { act('restoreProfileBackup'); };
+  el('btn-retry-upgrade').onclick = function () { act('retryUpgrade'); };
+
+  function tick() {
+    var s = readState();
+    try { paint(s); } catch (e) {}
+  }
+
+  tick();
+  tickTimer = window.setInterval(tick, 1500);
+
+  /* 日志文件本身也能发出去：比截屏清楚，群里排查要看的就是它 */
+  var lp = el('v_logpath');
+  if (lp) {
+    lp.style.cursor = 'pointer';
+    lp.onclick = function () { act('open-log', '正在准备日志文件…'); };
+  }
+
+  /* 页面被系统回收再回来时补一次：WebView 不一定重跑 load */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
+})();
+</script>
+</body>
+</html>

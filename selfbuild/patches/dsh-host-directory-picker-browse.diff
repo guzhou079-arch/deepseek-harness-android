@@ -1,0 +1,176 @@
+--- a/@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js
++++ b/@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js
+@@ -1,3 +1,5 @@
++import { execFile, execFileSync } from "node:child_process";
++import { opendirSync, statSync } from "node:fs";
+ import { mkdir, opendir, stat } from "node:fs/promises";
+ import { homedir } from "node:os";
+ import { basename, dirname, join, posix, resolve, win32 } from "node:path";
+@@ -135,6 +137,116 @@
+ 		hidden: name.startsWith(".")
+ 	};
+ }
++/* ── 本仓库补丁：Android 的真实起点与 root 兜底 ────────────────────────────
++* 上游默认从 homedir() 起步；在 Android 上那等于 App 私有目录，用户看不到任何
++* 真实储存，也没有任何入口走出去。下面把起点换成内部储存，并只对权限类失败
++* （EACCES/EPERM）用 su 补一层目录列举——非 root 设备行为不变。
++* 出包基线闸（scripts/assert-overlay-patches-intact.js）登记了本文件，
++* 内核升级覆盖它时出包会红，别让这份改动再被悄悄换回上游原版。
++*/
++const ANDROID_STORAGE_ROOTS = ["/storage/emulated/0", "/sdcard"];
++
++/** 只探能否打开（列一层）——权限不足与不存在在这里都算不可用。 */
++function probeDirectorySync(target) {
++	try {
++		const level = opendirSync(target);
++		level.closeSync();
++		return true;
++	} catch {
++		return false;
++	}
++}
++
++/** Android 宿主探测：/system/build.prop 只在 Android 上存在。 */
++function isAndroidHost() {
++	try {
++		statSync("/system/build.prop");
++		return true;
++	} catch {
++		return false;
++	}
++}
++
++/** 默认列举起点；内部储存读不到时退回原家目录（与上游一致）。 */
++function defaultHome() {
++	if (isAndroidHost()) for (const candidate of ANDROID_STORAGE_ROOTS) if (probeDirectorySync(candidate)) return candidate;
++	return homedir();
++}
++
++/** su 可用性缓存 30 秒——授权被撤销后不会长期白等，也不会每次失败都弹窗。 */
++let suProbe = { checkedAt: 0, usable: false };
++
++function suUsable() {
++	const now = Date.now();
++	if (now - suProbe.checkedAt < 3e4) return suProbe.usable;
++	let usable = false;
++	try {
++		execFileSync("su", ["-c", "true"], {
++			timeout: 8e3,
++			stdio: "ignore"
++		});
++		usable = true;
++	} catch {
++		usable = false;
++	}
++	suProbe = {
++		checkedAt: now,
++		usable
++	};
++	return usable;
++}
++
++/** 单引号转义：路径只作为参数传入脚本，目录名永不进脚本正文。 */
++function shellQuote(value) {
++	return `'${String(value).replace(/'/g, "'\\''")}'`;
++}
++
++/** 只把权限类失败交给 root 通道；ENOENT/ELOOP/EIO 照原样上报。 */
++function permissionFailure(error) {
++	return typeof error === "object" && error !== null && "code" in error && (error.code === "EACCES" || error.code === "EPERM");
++}
++
++/**
++* 用 su 列一层目录。脚本自带计数上限，NUL 分隔（目录名带换行也不会错行），
++* 跟随指向目录的符号链接，隐藏项一并返回（hidden 标志由调用方补）。
++*/
++function rootLevel(target, maxEntries) {
++	const script = [
++		`cd -- ${shellQuote(target)} 2>/dev/null || exit 71`,
++		"i=0",
++		"for n in .* *; do",
++		"\tcase \"$n\" in .|..) continue;; esac",
++		"\t[ -d \"$n\" ] || continue",
++		"\ti=$((i+1))",
++		`\t[ "$i" -gt ${maxEntries + 1} ] && break`,
++		"\tprintf '%s\\0' \"$n\"",
++		"done"
++	].join("\n");
++	return new Promise((resolveLevel, rejectLevel) => {
++		execFile("su", ["-c", script], {
++			timeout: 15e3,
++			maxBuffer: 4 * 1024 * 1024,
++			encoding: "buffer"
++		}, (error, stdout) => {
++			if (error) rejectLevel(error);
++			else resolveLevel(stdout);
++		});
++	});
++}
++
++/** 把 root 通道的 NUL 清单整理成与上游一致的层级形状。 */
++async function rootListing(target, maxEntries, signal) {
++	const buffer = await raceAbort(rootLevel(target, maxEntries), signal);
++	const names = buffer.toString("utf8").split("\0").filter((name) => name !== "").sort((a, b) => a.localeCompare(b));
++	const truncated = names.length > maxEntries;
++	const entries = names.slice(0, maxEntries).map((name) => ({
++		name,
++		path: join(target, name),
++		hidden: name.startsWith(".")
++	}));
++	return { entries, truncated };
++}
++
+ /** The `ctx.directoryPicker` browse implementation (stable capability object per service life). */
+ var BrowseDirectoryPicker = class extends DirectoryPicker {
+ 	config;
+@@ -163,7 +275,7 @@
+ 		return this.browseCapability;
+ 	}
+ 	async list(path, signal) {
+-		const home = homedir();
++		const home = defaultHome();
+ 		if (path !== void 0 && !fullyQualified(path)) throw new DirectoryPickerError("directory-unreadable", path, `cannot list "${path}": not a fully qualified path`);
+ 		const target = resolve(path ?? home);
+ 		const keep = this.config.maxEntries + 1;
+@@ -194,6 +306,20 @@
+ 			}
+ 		} catch (error) {
+ 			signal?.throwIfAborted();
++			if (permissionFailure(error) && suUsable()) {
++				try {
++					const listed = await rootListing(target, this.config.maxEntries, signal);
++					return {
++						path: target,
++						home,
++						crumbs: ancestryCrumbs(target),
++						entries: listed.entries,
++						truncated: listed.truncated
++					};
++				} catch {
++					/* root 通道没成，落回原本的失败 */
++				}
++			}
+ 			throw new DirectoryPickerError("directory-unreadable", target, `cannot list ${target}: ${messageOf(error)}`);
+ 		}
+ 		const entries = [];
+@@ -226,6 +352,20 @@
+ 			return target;
+ 		} catch (error) {
+ 			if (typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST") throw new DirectoryPickerError("directory-exists", target, `${target} already exists`);
++			if (permissionFailure(error) && suUsable()) {
++				try {
++					/* root 建的目录属 root:root，不放开写权限就是「能选不能用」 */
++					await new Promise((resolveCreated, rejectCreated) => {
++						execFile("su", ["-c", `mkdir ${shellQuote(target)} && chmod 0777 ${shellQuote(target)}`], { timeout: 15e3 }, (failure) => {
++							if (failure) rejectCreated(failure);
++							else resolveCreated();
++						});
++					});
++					return target;
++				} catch {
++					/* root 通道没成，落回原本的失败 */
++				}
++			}
+ 			throw new DirectoryPickerError("directory-create-failed", target, `cannot create ${target}: ${messageOf(error)}`);
+ 		}
+ 	}

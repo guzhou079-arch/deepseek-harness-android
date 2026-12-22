@@ -1,0 +1,42 @@
+--- a/@deepseek-ai/dsh-host-webserver/lib/index.js
++++ b/@deepseek-ai/dsh-host-webserver/lib/index.js
+@@ -304,7 +304,7 @@
+ 		host: z.transform(z.string(), (value) => {
+ 			const parsed = parseIpLiteral(value);
+ 			if (parsed === void 0) throw notLiteralError(value);
+-			if (isWildcardAddress(parsed)) throw new Error(`webserver: host ${JSON.stringify(value)} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address of a local interface instead`);
++			if (isWildcardAddress(parsed) && process.env.DSH_ALLOW_LAN !== "1") throw new Error(`webserver: host ${JSON.stringify(value)} is an unspecified (wildcard) address, which is not supported: binding every interface would expose remote code execution to the network; bind one concrete IPv4 or IPv6 address of a local interface instead`);
+ 			return value;
+ 		}).required(),
+ 		port: z.natural().max(65535).required(),
+@@ -380,7 +380,7 @@
+ 		if (table.has(route.path)) throw new Error(`webserver: duplicate ${route.kind} route "${route.path}"`);
+ 		table.set(route.path, route);
+ 		return () => {
+-			table.delete(route.path);
++			if (table.get(route.path) === route) table.delete(route.path);
+ 		};
+ 	}
+ 	/**
+@@ -393,7 +393,7 @@
+ 		if (this.upgrades.has(route.path)) throw new Error(`webserver: duplicate upgrade route "${route.path}"`);
+ 		this.upgrades.set(route.path, route);
+ 		return () => {
+-			this.upgrades.delete(route.path);
++			if (this.upgrades.get(route.path) === route) this.upgrades.delete(route.path);
+ 		};
+ 	}
+ 	/**
+@@ -407,9 +407,10 @@
+ 	*/
+ 	registerFallback(fallback) {
+ 		if (this.fallback !== void 0) throw new Error("webserver: fallback already registered");
+-		this.fallback = typeof fallback === "function" ? { handler: fallback } : fallback;
++		const registered = typeof fallback === "function" ? { handler: fallback } : fallback;
++		this.fallback = registered;
+ 		return () => {
+-			this.fallback = void 0;
++			if (this.fallback === registered) this.fallback = void 0;
+ 		};
+ 	}
+ 	/**

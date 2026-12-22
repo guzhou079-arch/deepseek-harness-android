@@ -1,8 +1,102 @@
-# 私人称呼词表：只放本地，绝不入库
-# 门禁 check-repo-hygiene.sh 与 scan-dist-privacy.py 都从仓库外找词表：
-#   $DSH_PRIVACY_NAMES_FILE → 本目录 privacy-names.local.json → ~/.dsh/privacy-names.json
-privacy-names.local.json
+# ─────────────────────────────────────────────────────────────
+# 本地 git 仓库：只为本机提供「差异视图」，**永不推送**。
+# 原则：收源码/补丁/审计留痕/文档；排掉几百 MB 的出包中间产物。
+# 注意：plugins 与 build-overlay 里的 node_modules 是**要发货的内容**，不能忽略。
+# ─────────────────────────────────────────────────────────────
 
-# Python 字节码
+# ── 大二进制与出包产物（先写，后面个别目录再放行）──
+*.apk
+*.zip
+*.jar
+*.exe
+*.dex
+*.so
+*.dll
+*.a
+*.bin
+*.keystore
+*.p12
+*.jks
+
+# ── shell-v2 构建资产：H12 种子与随壳二进制是发布源的一部分（构建 APK 必需）──
+# 上面 *.bin / *.dex / *.jar 是默认排除大二进制；这里只放行这 3 类构建资产。
+!shell-v2/assets/h12-seed/res-*.bin
+!shell-v2/assets/rish_shizuku.dex
+!shell-v2/assets/vscreen_shizuku.jar
+
+# ── 构建中转区（2298 MB）与产物目录（870 MB）──
+/selfbuild/work/*
+/selfbuild/out/
+
+# ── 重建 / 参考工作区（payload.zip 上百 MB）──
+/rebuild/
+/ref_src/
+/ref_build/
+
+# ── 历史备份副本 ──
+*.bak-*
+*.bak_*
+*.bak
+*.hold
+/selfbuild/build-overlay.bak-pre-rc2/
+/selfbuild/dshroot/
+
+# ── 需要发货但绝不入库的第三方素材（防误推公开仓库）──
+/whale-shota/
+/_archive_upstream_src/
+
+# ── 系统杂物 ──
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
 __pycache__/
-*.pyc
+
+# ── 排查现场的临时堆积（不是源码，也不是留痕）──
+# selfbuild/tmp 是每轮排查现写的探针与现场输出，写完就该丢；
+# 真要留的结论进 notes/ 或记忆库，不该靠这个目录存档。
+/selfbuild/tmp/
+# 这两处是分卡演练的工作区兜底，archive-block-debt.sh 会把 mktemp 退化到这里
+/work-tmp/
+/selfbuild/work-tmp/
+
+# ── 编辑前的手抄副本（真回滚靠 git，不靠这些）──
+*.pre-builder*
+*.pre-before*
+
+# ── 只留 name 字段的 package.json 存根树（89 个壳，无一处引用）──
+/selfbuild/temporal/
+
+# ── 考古残留与一次性比对快照（不是活输入）──
+# patches/ 是旧补丁层（account-ui-enable / bg-patch），主出包链只做 overlay 整文件
+# 覆盖，从不重放这里的 .sh；.ovl.txt / .repo.txt 是某次插件清单比对的临时快照。
+/.ovl.txt
+/.repo.txt
+/patches/
+
+# ── 备份快照与上游基线（12M / 23M）：可由上游 tag 或旧包重建，不入库 ──
+/selfbuild/attic-overlay-*/
+/selfbuild/upstream-baseline/
+
+# ── 放行：审计留痕（补丁 + 原文副本 + 构建记录）──
+!/selfbuild/work/audit-gpt-20261009-batch1/
+!/selfbuild/work/audit-gpt-20261009-batch2/
+!/selfbuild/work/audit-gpt-20261009-batch3/
+!/selfbuild/work/audit-gpt-20261009-batch4/
+!/selfbuild/work/install-remote.sh
+!/selfbuild/work/rollback-remote.sh
+!/selfbuild/work/last-apk.txt
+# 这些目录里的 originals/ 是改前源码原文，必须留下
+!selfbuild/work/audit-gpt-20261009-batch*/originals/**
+!selfbuild/work/audit-gpt-20261009-batch*/source.patch
+!selfbuild/work/audit-gpt-20261009-batch*/build-result.json
+!selfbuild/work/audit-gpt-20261009-batch*/candidates/**
+
+# ── 运行态构建号：selfbuild.sh 每次 mark/patch 都会重写，跟踪它只会让工作区永远不干净 ──
+/selfbuild/build-overlay/dshroot/REVISION
+
+# ── 平台运行时二进制（node / ffmpeg / ICU 库）：从底包解出，可由底包重建，不是源码 ──
+# 与上面的 *.exe / *.so 同一条线；这里只留差异视图，不把百 MB 二进制塞进对象库。
+/selfbuild/build-overlay/bin/
+/selfbuild/build-overlay/runtime/bin/
+/selfbuild/build-overlay/runtime/lib/*.so*

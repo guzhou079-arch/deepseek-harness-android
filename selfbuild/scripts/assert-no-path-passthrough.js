@@ -1061,4 +1061,61 @@ function main(argv) {
   process.exit(EXIT_OK)
 }
 
+// ── 自测：判据里最会误判的四处，各用「必然坏」的例子撞 ──────────────────────
+// 只在 --self-test 时跑，不碰磁盘。测的是纯函数，不是整条扫描（那需要真源码树）。
+function selfTest() {
+  const results = []
+  const eq = (label, got, want) => {
+    const ok = JSON.stringify(got) === JSON.stringify(want)
+    results.push({ label, ok, got, want })
+  }
+
+  // ① splitTopArgs：按顶层逗号切实参。切错会让 pathArgIndexes 取错位置 ——
+  //    该看 path 的地方去看了 data，于是真洞被放行。嵌套与引号里的逗号都不许切。
+  eq('切分顶层实参', splitTopArgs("f(a, b, c)", 1, 9), ['a', 'b', 'c'])
+  eq('括号内逗号不切', splitTopArgs("f(g(1, 2), 3)", 1, 12), ['g(1, 2)', '3'])
+  eq('字符串里逗号不切', splitTopArgs("f('a,b', c)", 1, 10), ["'a,b'", 'c'])
+
+  // ② pathArgIndexes：哪些位置是路径。
+  //    fs 双参家族 writeFile(path, data) 只看 [0]；copyFile(src, dst) 两处都是路径；
+  //    把 data 当路径判会造出假红，把路径漏掉会放走真洞。
+  eq('writeFile 只认第 0 位', pathArgIndexes('writeFile'), [0])
+  eq('copyFile 两位都认', pathArgIndexes('rename'), [0, 1])
+  eq('readFile 认第 0 位', pathArgIndexes('readFile'), [0])
+  eq('exec 认前两位', pathArgIndexes('execSync'), [0, 1])
+
+  // ③ guardVerdict：「有守卫」的判定。这是本闸的正向放行口，
+  //    认错一个形状就等于开后门。realpath / startsWith(根常量) 都算守卫；
+  //    裸拼路径不算。
+  eq('realpath 算守卫',
+    guardVerdict('x', 'const p = fs.realpathSync(raw)').result, 'guarded')
+  eq('resolve+startsWith 算守卫',
+    guardVerdict('x', 'p = path.resolve(root, raw); if (!p.startsWith(base)) throw 0').result, 'guarded')
+  eq('裸拼不算守卫',
+    guardVerdict('x', 'const p = root + raw').result, 'unguarded')
+
+  // ④ regexConstRejectsTraversal：命名白名单正则挡不挡得住穿越串。
+  //    这是「看着像白名单」里最危险的一类 —— 首字符允许点号又不强制后缀的正则
+  //    会把 `..` 放过。判反了就是替穿越背书。
+  eq('严格白名单挡得住',
+    regexConstRejectsTraversal("const OK_RE = /^[A-Za-z0-9_-]+\\.json$/", 'OK_RE'), true)
+  eq('放行点号的白名单挡不住',
+    regexConstRejectsTraversal("const BAD_RE = /^[A-Za-z0-9._-]+$/", 'BAD_RE'), false)
+
+  const failed = results.filter((r) => !r.ok)
+  for (const r of results) {
+    if (r.ok) { console.log('✓ ' + r.label); continue }
+    console.log('✗ ' + r.label + ': 期望 ' + JSON.stringify(r.want) + '，实得 ' + JSON.stringify(r.got))
+  }
+  if (failed.length) {
+    console.error('\n✗ 自测失败 ' + failed.length + '/' + results.length + ' —— 这道闸咬不住。')
+    return 1
+  }
+  console.log('\n✓ 自测全过 ' + results.length + '/' + results.length)
+  return 0
+}
+
+if (process.argv.includes('--self-test')) process.exit(selfTest())
+
 main(process.argv.slice(2))
+
