@@ -112,8 +112,8 @@ async function main() {
   const hygiene = path.join(clone, 'selfbuild/scripts/check-repo-hygiene.sh');
   insist(fs.existsSync(hygiene), 'Repository hygiene checker missing');
   try { execFileSync('/system/bin/sh', [hygiene], { cwd: clone, stdio: 'inherit' }); } catch { throw new Error('Repository hygiene failed'); }
-  // 发布正文现有两种命名：release-body-v2.1.md / release-body-2.1.md；优先带 v 的，兼容不带 v 的。
-  const bodyCandidates = [path.join(sb, `notes/release-body-v${VERSION}.md`), path.join(sb, `notes/release-body-${VERSION}.md`)];
+  // 发布正文在工程根的 notes/（不是 selfbuild/notes/）；优先带 v 的命名，兼容不带 v 的。
+  const bodyCandidates = [path.join(project, `notes/release-body-v${VERSION}.md`), path.join(project, `notes/release-body-${VERSION}.md`)];
   const bodyFile = arg('body-file', bodyCandidates.find(f => fs.existsSync(f)) || bodyCandidates[0]);
   let body = fs.readFileSync(bodyFile, 'utf8').trim(); insist(body.length > 0, 'Empty release body');
   body = body.replace(/\n?---\n> 安装包 SHA-256：[^\n]*\n?$/u, '').trim() + `\n\n---\n> 安装包 SHA-256：\`${artifact.apkSha256}\`\n`;
