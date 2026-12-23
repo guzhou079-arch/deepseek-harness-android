@@ -62,6 +62,9 @@ public final class EngineSupervisor {
     private final EngineWatchdog watchdog;
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<Listener>();
     private final Object lock = new Object();
+    /** 串行化停止/重启：避免“划掉退出”的后台线程撞上“重开即启动”的线程。 */
+    private final Object controlLock = new Object();
+    private int stopGeneration;
     private final Object spawnLock = new Object();
     private final Object retryLock = new Object();
 
@@ -70,6 +73,8 @@ public final class EngineSupervisor {
     private volatile Process process;
     private volatile String tokenizedUrl;
     private volatile boolean userStopped;
+    /** 最近任务划掉触发的停止：重新打开 App 时按正常冷启动自动恢复，不落兜底页。 */
+    private volatile boolean stoppedByExit;
     private volatile boolean ensureQueued;
     /** 失败处理（取证/清场/升级切换）进行中：不让并发 ensure 抢跑，避免把新拉起的引擎当旧进程清掉。 */
     private volatile boolean failureInProgress;
@@ -112,6 +117,8 @@ public final class EngineSupervisor {
 
     public boolean userStopped() { return userStopped; }
 
+    public boolean stoppedByExit() { return stoppedByExit; }
+
     public boolean halted() { return watchdog.isHalted(); }
 
     public EngineStateStore.Snapshot lastPersistedState() { return stateStore.load(); }
@@ -153,9 +160,39 @@ public final class EngineSupervisor {
 
     /** 用户停止：不再自动拉起。会阻塞最多约 6 秒等旧进程退出，请在后台线程调用。 */
     public void stopByUser() {
-        synchronized (lock) { userStopped = true; }
+        synchronized (controlLock) {
+            synchronized (lock) {
+                userStopped = true;
+                stoppedByExit = false;
+                stopGeneration++;
+            }
+            stopEngine("stop by user", "用户停止了引擎");
+        }
+    }
+
+    /** 最近任务划掉：在主线程同步落停止标记，重开 App 的 onCreate 立刻能看见。 */
+    public int markExitStop() {
+        synchronized (lock) {
+            userStopped = true;
+            stoppedByExit = true;
+            return ++stopGeneration;
+        }
+    }
+
+    /** 真正执行划掉退出：若期间用户已重开/手动恢复（代次变了），放弃这次停止。 */
+    public void finishExitStop(int mark, Runnable afterStop) {
+        synchronized (controlLock) {
+            synchronized (lock) {
+                if (stopGeneration != mark) return;
+            }
+            stopEngine("stop by task removal", "退出应用，引擎已停止");
+            if (afterStop != null) afterStop.run();
+        }
+    }
+
+    private void stopEngine(String event, String detail) {
         cancelScheduledRetry();
-        FaultRecorder.logEvent(ctx, "SUPERVISOR", "stop by user");
+        FaultRecorder.logEvent(ctx, "SUPERVISOR", event);
         try {
             EngineProcess.reap(ctx, enginePort, process);
         } catch (Throwable t) {
@@ -163,26 +200,30 @@ public final class EngineSupervisor {
         }
         process = null;
         tokenizedUrl = null;
-        transition(State.STOPPED, "用户停止了引擎");
+        transition(State.STOPPED, detail);
     }
 
     /** 手动恢复/重启：解除用户停止与熔断，清残留后重新拉起。会阻塞，后台线程调用。 */
     public void restart() {
         FaultRecorder.logEvent(ctx, "SUPERVISOR", "manual restart");
-        synchronized (lock) {
-            userStopped = false;
+        synchronized (controlLock) {
+            synchronized (lock) {
+                userStopped = false;
+                stoppedByExit = false;
+                stopGeneration++;
+            }
+            cancelScheduledRetry();
+            watchdog.resetAll();
+            try {
+                EngineProcess.reap(ctx, enginePort, process);
+            } catch (Throwable t) {
+                FaultRecorder.logEvent(ctx, "SUPERVISOR", "restart reap failed: " + t);
+            }
+            process = null;
+            tokenizedUrl = null;
+            transition(State.IDLE, "手动重启");
+            ensureRunning("manual-restart");
         }
-        cancelScheduledRetry();
-        watchdog.resetAll();
-        try {
-            EngineProcess.reap(ctx, enginePort, process);
-        } catch (Throwable t) {
-            FaultRecorder.logEvent(ctx, "SUPERVISOR", "restart reap failed: " + t);
-        }
-        process = null;
-        tokenizedUrl = null;
-        transition(State.IDLE, "手动重启");
-        ensureRunning("manual-restart");
     }
 
     /**

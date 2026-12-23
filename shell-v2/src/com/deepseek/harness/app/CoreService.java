@@ -15,6 +15,9 @@ import android.os.IBinder;
 import android.util.Log;
 import android.view.KeyEvent;
 
+import java.io.File;
+import java.io.FileInputStream;
+
 import com.deepseek.harness.R;
 import com.deepseek.harness.diag.FaultRecorder;
 import com.deepseek.harness.diag.StartupTrace;
@@ -48,6 +51,7 @@ public final class CoreService extends Service {
 
     private EngineSupervisor supervisor;
     private MediaSession mediaSession;
+    private volatile int lastStartId;
 
     public static void ensureRunning(Context ctx, String reason) {
         Intent i = new Intent(ctx, CoreService.class)
@@ -115,6 +119,7 @@ public final class CoreService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         supervisor = EngineSupervisor.get(this);
+        lastStartId = startId;
         String action = intent == null ? null : intent.getAction();
         try {
             if (ACTION_STOP_ENGINE.equals(action)) {
@@ -138,6 +143,54 @@ public final class CoreService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // 最近任务划掉 = 用户退出：停内核和 life 守护再关服务，避免前台服务继续常驻耗电。
+        // 定时任务仍由 AlarmManager -> WakeReceiver 到点重新拉起。
+        FaultRecorder.logEvent(this, "CORE", "task removed: stopping engine and life daemon");
+        final Context appCtx = getApplicationContext();
+        final int stopId = lastStartId;
+        final EngineSupervisor supervisor = EngineSupervisor.get(appCtx);
+        final int mark = supervisor.markExitStop();
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    supervisor.finishExitStop(mark, new Runnable() {
+                        public void run() { stopLifeDaemon(appCtx); }
+                    });
+                } catch (Throwable ignored) {}
+                // 停止期间用户又打开了 App（新的 startId）：别把刚拉起的服务停掉。
+                stopSelfResult(stopId);
+            }
+        }, "task-removed-stop");
+        t.setDaemon(true);
+        t.start();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    private static void stopLifeDaemon(Context ctx) {
+        try {
+            File pidFile = new File(new File(ctx.getFilesDir(), "tmp"), "life-daemon.pid");
+            if (!pidFile.isFile()) return;
+            byte[] buf = new byte[32];
+            int n;
+            FileInputStream in = new FileInputStream(pidFile);
+            try { n = in.read(buf); } finally { in.close(); }
+            if (n <= 0) return;
+            int pid = Integer.parseInt(new String(buf, 0, n).trim());
+            if (pid <= 1 || pid == android.os.Process.myPid()) return;
+            File cmdFile = new File("/proc/" + pid + "/cmdline");
+            byte[] cbuf = new byte[512];
+            int cn;
+            FileInputStream cin = new FileInputStream(cmdFile);
+            try { cn = cin.read(cbuf); } finally { cin.close(); }
+            String cmd = cn > 0 ? new String(cbuf, 0, cn) : "";
+            if (!cmd.contains("life.js")) return;
+            android.os.Process.sendSignal(pid, 15);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

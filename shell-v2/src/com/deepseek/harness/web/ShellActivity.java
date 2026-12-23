@@ -104,6 +104,8 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     private volatile boolean skeletonHidden;
     private volatile String pendingEngineUrl;
     private volatile boolean pendingFallback;
+    /** 划掉任务退出后重新打开：正在拉起引擎，短时 STOPPED 事件不切兜底页。 */
+    private volatile boolean resumeFromExit;
 
     /** 包内静态前端种子；null 表示未携带，沿用引擎直连路径。 */
     private volatile H12Seed h12Seed;
@@ -142,13 +144,19 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         EngineSupervisor supervisor = EngineSupervisor.get(this);
         supervisor.addListener(this);
         StartupTrace.mark(this, "supervisor.listener", "state=" + supervisor.state().name());
-        CoreService.ensureRunning(getApplicationContext(), "activity-create");
+        final boolean wasExitStopped = supervisor.stoppedByExit();
+        if (wasExitStopped) {
+            // 划掉最近任务会停引擎并留下停止标记；重新打开 App 是正常冷启动，自动重新拉起引擎。
+            resumeEngineIfExited();
+        } else {
+            CoreService.ensureRunning(getApplicationContext(), "activity-create");
+        }
         StartupTrace.mark(this, "core.ensure", "");
 
         if (supervisor.state() == EngineSupervisor.State.READY && supervisor.tokenizedUrl() != null) {
             if (h12Seed != null) h12TokenUrl = supervisor.tokenizedUrl();
             else pendingEngineUrl = supervisor.tokenizedUrl();
-        } else if (isFailureState(supervisor.state())) {
+        } else if (!wasExitStopped && isFailureState(supervisor.state())) {
             pendingFallback = true;
         }
         handleNotificationIntent(getIntent());
@@ -698,6 +706,8 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
             public void run() {
                 if (state == EngineSupervisor.State.READY) {
                     // onReady 负责加载
+                } else if (state == EngineSupervisor.State.STOPPED && resumeFromExit) {
+                    // 退出后重开的启动过程中，忽略上一次停止状态留下的 STOPPED。
                 } else if (state == EngineSupervisor.State.DEGRADED
                         || state == EngineSupervisor.State.FAILED
                         || state == EngineSupervisor.State.STOPPED) {
@@ -711,6 +721,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     public void onReady(final String tokenizedUrl) {
         runOnUiThread(new Runnable() {
             public void run() {
+                resumeFromExit = false;
                 // 端口被设置页切换后，这里拿到的已经是新端口的 URL；先同步源判断用的端口再加载。
                 enginePort = EngineSupervisor.get(ShellActivity.this).enginePort();
                 if (h12Seed != null) handleH12Ready(tokenizedUrl);
@@ -792,10 +803,19 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         super.onPause();
     }
 
+    /** 划掉任务退出后回到前台：自动重新拉起引擎，只发一次，等 READY 清标记。 */
+    private void resumeEngineIfExited() {
+        EngineSupervisor s = EngineSupervisor.get(this);
+        if (!s.stoppedByExit() || resumeFromExit) return;
+        resumeFromExit = true;
+        CoreService.restartEngine(getApplicationContext());
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         AppForeground.set(true);
+        resumeEngineIfExited();
         try {
             PlatformHost.get(this).nfcController().onResume(this);
         } catch (Throwable ignored) {
