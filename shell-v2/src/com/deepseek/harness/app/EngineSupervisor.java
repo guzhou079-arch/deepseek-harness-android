@@ -179,14 +179,15 @@ public final class EngineSupervisor {
         }
     }
 
-    /** 真正执行划掉退出：若期间用户已重开/手动恢复（代次变了），放弃这次停止。 */
-    public void finishExitStop(int mark, Runnable afterStop) {
+    /** 真正执行划掉退出：若期间用户已重开/手动恢复（代次变了），放弃这次停止并返回 false。 */
+    public boolean finishExitStop(int mark, Runnable afterStop) {
         synchronized (controlLock) {
             synchronized (lock) {
-                if (stopGeneration != mark) return;
+                if (stopGeneration != mark) return false;
             }
             stopEngine("stop by task removal", "退出应用，引擎已停止");
             if (afterStop != null) afterStop.run();
+            return true;
         }
     }
 

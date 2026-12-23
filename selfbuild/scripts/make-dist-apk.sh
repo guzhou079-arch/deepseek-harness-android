@@ -3,7 +3,9 @@
 # 输入：当前 selfbuild/VERSION 对应的自用 payload（DSH_DIST_PAYLOAD 可显式指定），以及 shell-v2 源码。
 # 默认用 live shell-v2 冻结快照；要对齐某次自用候选就传 DSH_DIST_SHELL_SRC=<快照目录>。
 # 输出：selfbuild/out/DeepSeekHarness-v<V>-code<C>-<ts>-<pid>-dist.apk + build-info/verify + release-v<V>-code<C>.json。
-# 发行签名默认 dist.keystore/distkey、v2-only（Android 9 上 v3 的安装失败旧账仍在）；DSH_DIST_V3=1 可开 v3。
+# 发行签名默认 dist.keystore/distkey、v1+v2 双签（v3 关闭；Android 9 上 v3 的安装失败旧账仍在）。
+# v1 必须显式打开：minSdk 24 时 apksigner 默认不签 v1，只认 v1 的校验/安装工具会报签名校验不通过。
+# DSH_DIST_V3=1 可开 v3（v1+v2+v3）。
 # 预览：--print-plan
 set -eu
 F=/data/user/0/com.deepseek.harness/files
@@ -58,8 +60,8 @@ runlog "$NODE" "$SB/scripts/assert-named-exports.js" "$PAY" --quiet
 runlog "$NODE" "$SB/scripts/assert-client-inject-provided.js" "$PAY"
 # 2) 构建：build-shell-v2 负责 aapt2/141 Java/d8/payload 清单+种子/打包/签名/包级 verify。
 [ -f "$SB/work/shell-v2/payload-provenance.json" ] && cp "$SB/work/shell-v2/payload-provenance.json" "$DW/"
-SIGN_EXTRA="--v3-signing-enabled false"
-[ "${DSH_DIST_V3:-0}" = "1" ] && SIGN_EXTRA="--v3-signing-enabled true"
+SIGN_EXTRA="--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false"
+[ "${DSH_DIST_V3:-0}" = "1" ] && SIGN_EXTRA="--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true"
 SRC_SHELL="${DSH_DIST_SHELL_SRC:-}"
 export DSH_L2_WORK="$DW" DSH_L2_OUT="$OUTDIR" DSH_L2_KEY="$KEY" DSH_L2_KS_PASS="$PASS" \
   DSH_L2_KEY_ALIAS="distkey" DSH_L2_KEY_PASS="$PASS" DSH_L2_EXPECT_CERT="${DSH_L2_EXPECT_CERT:-17:19:40:4F}" \

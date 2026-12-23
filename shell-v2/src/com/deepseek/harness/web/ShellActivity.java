@@ -144,6 +144,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         EngineSupervisor supervisor = EngineSupervisor.get(this);
         supervisor.addListener(this);
         StartupTrace.mark(this, "supervisor.listener", "state=" + supervisor.state().name());
+        CoreService.clearExitMarker(getApplicationContext());
         final boolean wasExitStopped = supervisor.stoppedByExit();
         if (wasExitStopped) {
             // 划掉最近任务会停引擎并留下停止标记；重新打开 App 是正常冷启动，自动重新拉起引擎。
@@ -808,6 +809,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         EngineSupervisor s = EngineSupervisor.get(this);
         if (!s.stoppedByExit() || resumeFromExit) return;
         resumeFromExit = true;
+        CoreService.clearExitMarker(getApplicationContext());
         CoreService.restartEngine(getApplicationContext());
     }
 

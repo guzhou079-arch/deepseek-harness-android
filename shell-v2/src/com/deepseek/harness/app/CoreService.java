@@ -51,7 +51,34 @@ public final class CoreService extends Service {
 
     private EngineSupervisor supervisor;
     private MediaSession mediaSession;
-    private volatile int lastStartId;
+    private final Object startLock = new Object();
+    private volatile int startEpoch;
+    private static final String KEY_EXIT_MARKER = "engine_exit_by_task";
+
+    static boolean isExitMarkerSet(Context ctx) {
+        try {
+            return ctx.getSharedPreferences(EnginePorts.PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_EXIT_MARKER, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static void clearExitMarker(Context ctx) {
+        try {
+            ctx.getSharedPreferences(EnginePorts.PREFS, Context.MODE_PRIVATE)
+                    .edit().remove(KEY_EXIT_MARKER).commit();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void setExitMarker(Context ctx) {
+        try {
+            ctx.getSharedPreferences(EnginePorts.PREFS, Context.MODE_PRIVATE)
+                    .edit().putBoolean(KEY_EXIT_MARKER, true).commit();
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static void ensureRunning(Context ctx, String reason) {
         Intent i = new Intent(ctx, CoreService.class)
@@ -112,14 +139,21 @@ public final class CoreService extends Service {
         } catch (Throwable t) {
             FaultRecorder.logEvent(this, "CORE", "vscreen core reconcile schedule failed: " + t);
         }
-        supervisor.ensureRunning("core-service-create");
-        StartupTrace.mark(this, "supervisor.ensure", "core-service-create");
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        synchronized (startLock) { startEpoch++; }
+        // 系统按 START_STICKY 重建服务时 intent 为空；若用户上次是划掉退出，
+        // 这次重建不是用户要的，停掉且不再自动重启。
+        if (intent == null && isExitMarkerSet(this)) {
+            FaultRecorder.logEvent(this, "CORE", "sticky restart after task exit: stop without engine");
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (intent != null) clearExitMarker(this);
         supervisor = EngineSupervisor.get(this);
-        lastStartId = startId;
         String action = intent == null ? null : intent.getAction();
         try {
             if (ACTION_STOP_ENGINE.equals(action)) {
@@ -151,18 +185,25 @@ public final class CoreService extends Service {
         // 定时任务仍由 AlarmManager -> WakeReceiver 到点重新拉起。
         FaultRecorder.logEvent(this, "CORE", "task removed: stopping engine and life daemon");
         final Context appCtx = getApplicationContext();
-        final int stopId = lastStartId;
         final EngineSupervisor supervisor = EngineSupervisor.get(appCtx);
         final int mark = supervisor.markExitStop();
+        setExitMarker(this);
+        final int epochAtExit;
+        synchronized (startLock) { epochAtExit = startEpoch; }
         Thread t = new Thread(new Runnable() {
             public void run() {
+                boolean stopped = false;
                 try {
-                    supervisor.finishExitStop(mark, new Runnable() {
+                    stopped = supervisor.finishExitStop(mark, new Runnable() {
                         public void run() { stopLifeDaemon(appCtx); }
                     });
                 } catch (Throwable ignored) {}
-                // 停止期间用户又打开了 App（新的 startId）：别把刚拉起的服务停掉。
-                stopSelfResult(stopId);
+                if (!stopped) return;
+                // 停止期间用户又打开了 App（发了新的 start）：别把刚拉起的服务停掉。
+                // 系统迟到的 START_STICKY 重建（intent 为空）由 onStartCommand 的退出标记拦掉。
+                synchronized (startLock) {
+                    if (startEpoch == epochAtExit) stopSelf();
+                }
             }
         }, "task-removed-stop");
         t.setDaemon(true);

@@ -51,6 +51,7 @@ APKSIGNER=$F/toolchain/apksigner.jar
 KEY=${DSH_L2_KEY:-$F/keys/pkcs12.keystore}
 # dist 链与自用链共用这条 shell-v2 构建：自用默认 pkcs12/androidkey，发行用 dist.keystore/distkey；
 # 签名参数的默认值保持不变，只有显式设 DSH_L2_* 才切换，避免自用候选被误签成发行钥。
+# 发行签 v1+v2，参数由 make-dist 的 DSH_L2_SIGN_EXTRA 传入；这里对 dist 断言 verify 的 v1/v2 都为 true。
 KS_PASS=${DSH_L2_KS_PASS:-android}
 KEY_ALIAS=${DSH_L2_KEY_ALIAS:-androidkey}
 KEY_PASS=${DSH_L2_KEY_PASS:-android}
@@ -302,12 +303,20 @@ sh "$RUN" java -cp /tc/apksigner.jar com.android.apksigner.ApkSignerTool sign \
   echo "✗ 签名失败"; tail -20 "$BUILD/sign.log" >&2; exit 1;
 }
 [ -f "$SIGNED" ] || { echo "✗ 签名没产出 APK" >&2; exit 1; }
-sh "$RUN" java -cp /tc/apksigner.jar com.android.apksigner.ApkSignerTool verify --verbose --print-certs "$SIGNED_P" > "$BUILD/apksigner-verify.log" 2>&1 || {
+# apksigner verify 按 manifest 的 minSdk 24 推断：>=24 时默认不验 v1；发行双签包要显式降到
+# 23，才能把 v1 也真正验到（否则 v1 签名在包里也会显示 false）。
+VERIFY_EXTRA=""
+[ "$DIST_MODE" = "1" ] && VERIFY_EXTRA="--min-sdk-version 23"
+sh "$RUN" java -cp /tc/apksigner.jar com.android.apksigner.ApkSignerTool verify --verbose --print-certs $VERIFY_EXTRA "$SIGNED_P" > "$BUILD/apksigner-verify.log" 2>&1 || {
   echo "✗ apksigner verify 失败"; tail -20 "$BUILD/apksigner-verify.log" >&2; exit 250;
 }
 "$NODE" "$SB/lib/apkcert.js" "$SIGNED" > "$BUILD/apkcert.log" 2>&1 || { cat "$BUILD/apkcert.log" >&2; exit 1; }
 grep -q "$EXPECT_CERT" "$BUILD/apkcert.log" || { echo "✗ 签名证书不是期望的钥匙（期望 $EXPECT_CERT）" >&2; cat "$BUILD/apkcert.log" >&2; exit 1; }
 if [ "$DIST_MODE" = "1" ]; then
+  # 发行包要求 v1+v2 双签：旧校验/安装工具只认 v1，而 minSdk 24 时 apksigner 不会自动带 v1；
+  # 按 verify 原始结论断言，不能只看 v2 证书块（v2 在、v1 缺席时旧工具仍会判校验不通过）。
+  grep -q '^Verified using v1 scheme (JAR signing): true' "$BUILD/apksigner-verify.log" || { echo "✗ 发行包签名缺 v1 方案（兼容只认 v1 的工具）" >&2; sed -n '1,6p' "$BUILD/apksigner-verify.log" >&2; exit 1; }
+  grep -q '^Verified using v2 scheme (APK Signature Scheme v2): true' "$BUILD/apksigner-verify.log" || { echo "✗ 发行包签名缺 v2 方案" >&2; sed -n '1,6p' "$BUILD/apksigner-verify.log" >&2; exit 1; }
   grep -q 'v2' "$BUILD/apkcert.log" || { echo "✗ 发行包签名缺 v2 方案" >&2; cat "$BUILD/apkcert.log" >&2; exit 1; }
 else
   grep -q 'v2' "$BUILD/apkcert.log" && grep -q 'v3' "$BUILD/apkcert.log" || { echo "✗ 签名缺 v2/v3 方案" >&2; cat "$BUILD/apkcert.log" >&2; exit 1; }
