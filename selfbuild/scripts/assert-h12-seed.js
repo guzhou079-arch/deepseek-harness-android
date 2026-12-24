@@ -68,6 +68,37 @@ function findSingleFile(files, suffix, what) {
   return hits[0];
 }
 
+const SEED_ORIGIN = 'https://h12.invalid';
+
+function decodeHtmlEntities(text) {
+  return text
+    .replace(/&amp;/gi, '&')
+    .replace(/&#38;/g, '&')
+    .replace(/&#x26;/gi, '&');
+}
+
+// 种子 HTML 里 href/src 引用的同源资源必须都在 seed 清单里：壳的种子拦截只认精确 key，
+// 缺 key 时请求会落到还没就绪的引擎端口，冷启动就丢样式/丢脚本。
+function htmlResourceKeys(html) {
+  const keys = new Set();
+  const refPattern = /\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  let match;
+  while ((match = refPattern.exec(html)) !== null) {
+    const raw = decodeHtmlEntities(match[1] !== undefined ? match[1] : match[2]).trim();
+    if (!raw || raw.startsWith('#')) continue;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:/i.test(raw)) continue;
+    let url;
+    try {
+      url = new URL(raw, SEED_ORIGIN + '/');
+    } catch {
+      continue;
+    }
+    if (url.origin !== SEED_ORIGIN) continue;
+    keys.add(url.pathname + (url.search || ''));
+  }
+  return keys;
+}
+
 function main() {
   const { assets, payload } = parseArgs(process.argv.slice(2));
   const seedDir = path.join(assets, 'h12-seed');
@@ -142,6 +173,10 @@ function main() {
   }
 
   const html = fs.readFileSync(path.join(seedDir, htmlRow.file), 'utf8');
+  const htmlRefs = htmlResourceKeys(html);
+  const missingRefs = [...htmlRefs].filter((key) => !seenKeys.has(key));
+  assert(missingRefs.length === 0,
+    `种子 HTML 引用的资源不在种子清单里（冷启动时请求拿不到）：${missingRefs.join(', ')}`);
   assert(html.includes('window.h12Link'), '种子 HTML 里没有 window.h12Link，H12 runtime 未注入');
   assert(html.includes('__DSH_DIRECTORY_PICKER_BACKEND__'),
     '种子 HTML 缺少目录选择器通告，工作区的「添加工作区」入口会消失');
@@ -172,7 +207,8 @@ function main() {
   console.log(`✓ H12 种子自洽：${manifest.rows.length} 行 / ${onDisk.length} 文件 / ${totalBytes} B；` +
     `release ${manifest.release.version}/${manifest.release.commit}；` +
     `payload manifest ${payloadManifestSha.slice(0, 12)}…；` +
-    `payload 内核版本一致，${staticChecked} 个静态前端资源 hash 一致，HTML 无测试护栏`);
+    `payload 内核版本一致，${staticChecked} 个静态前端资源 hash 一致，` +
+    `HTML 引用 ${htmlRefs.size} 个资源都在清单，无测试护栏`);
 }
 
 try {
