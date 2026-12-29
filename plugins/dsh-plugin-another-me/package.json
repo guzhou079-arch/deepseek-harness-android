@@ -8,10 +8,19 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
-    "client": { "inject": [], "platform": "web" }
+    "client": {
+      "inject": [],
+      "platform": "web"
+    }
   },
-  "files": ["lib/index.js", "lib/client.js", "README.md", "seed"]
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "README.md",
+    "seed"
+  ]
 }

@@ -16,6 +16,7 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.provider.Settings;
 import android.system.Os;
+import android.webkit.WebView;
 
 import com.deepseek.harness.app.BridgeHost;
 import com.deepseek.harness.app.EngineEnvironment;
@@ -29,6 +30,7 @@ import com.deepseek.harness.diag.FaultRecorder;
 import com.deepseek.harness.platform.AccessibilityService;
 import com.deepseek.harness.platform.NotifyListenerService;
 import com.deepseek.harness.platform.PlatformHost;
+import com.deepseek.harness.platform.VendorHints;
 
 import org.json.JSONObject;
 
@@ -177,6 +179,7 @@ public final class OnboardingProbe {
         Item notifyAccess = probeNotifyAccess(ctx);
         Item usage = probeUsage(ctx);
         Item workspace = probeWorkspace(ctx);
+        Item deviceCompat = probeDeviceCompat(ctx);
 
         List<Item> automation = new ArrayList<Item>();
         automation.add(a11y);
@@ -208,6 +211,7 @@ public final class OnboardingProbe {
         selfcheck.add(engine);
         selfcheck.add(bridge);
         selfcheck.add(workspace);
+        selfcheck.add(deviceCompat);
         selfcheck.add(summary);
 
         return new Snapshot(System.currentTimeMillis(),
@@ -587,14 +591,87 @@ public final class OnboardingProbe {
     }
 
     private static Item probeAutostart(Context ctx) {
-        String desc = "ColorOS 等厂商设置，无法自动检测";
+        String family = VendorHints.familyFor(Build.MANUFACTURER, Build.BRAND);
+        String appLabel = "DeepSeek Harness";
+        try {
+            CharSequence label = ctx.getApplicationInfo().loadLabel(ctx.getPackageManager());
+            if (label != null && label.length() > 0) appLabel = label.toString();
+        } catch (Throwable ignored) {}
+        String desc = VendorHints.familyLabel(family) + " 的自启动 / 后台管理，无法自动检测";
         String acks = OnboardingState.manualAcks(ctx);
         boolean acked = OnboardingFlow.containsToken(acks, OnboardingState.ACK_AUTOSTART);
-        String reason = "无法自动检测（厂商设置）：ColorOS 需手动允许自启动/后台活动，否则清后台后引擎可能被停\n"
-                + "设置 → 应用 → 应用管理 → DeepSeek Harness → 耗电管理/应用启动管理 → 允许自启动、允许后台活动"
+        String reason = "无法自动检测（厂商设置）：需手动允许自启动 / 后台活动，否则清后台后引擎可能被停\n"
+                + VendorHints.autostartInstructions(family, appLabel)
                 + (acked ? "\n已手动确认（不代表系统状态）" : "");
         return new Item("autostart", "自启动 / 后台管理", desc, State.WARN, reason,
-                "app_details", "应用详情", false, true, acked);
+                "autostart", "去设置", false, true, acked);
+    }
+
+    /**
+     * 设备兼容性自检：只提示、不阻断。壳内核运行时只随包 arm64-v8a；旧 Android / WebView
+     * 可能缺少前端所需能力。这里把版本摊开，便于用户和日志定位。
+     */
+    private static Item probeDeviceCompat(Context ctx) {
+        boolean arm64 = false;
+        try {
+            String[] abis = Build.SUPPORTED_ABIS;
+            if (abis != null) {
+                for (int i = 0; i < abis.length; i++) {
+                    if ("arm64-v8a".equals(abis[i])) {
+                        arm64 = true;
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        String webView = webViewVersion(ctx);
+        int webMajor = webViewMajor(webView);
+        String detail = (arm64 ? "arm64-v8a" : "非 arm64-v8a")
+                + " · Android " + Build.VERSION.RELEASE + "（API " + Build.VERSION.SDK_INT + "）"
+                + (webView.length() > 0 ? " · WebView " + webView : "");
+        if (!arm64) {
+            return new Item("device_compat", "设备兼容性", detail, State.NEED,
+                    "本机缺少 arm64-v8a。内核运行时和语音库只支持 arm64-v8a 设备，无法保证启动",
+                    "", "", false, false, false);
+        }
+        if (Build.VERSION.SDK_INT < 26) {
+            return new Item("device_compat", "设备兼容性", detail, State.WARN,
+                    "当前 Android 版本低于支持的 Android 8.0；部分系统 API 可能不可用，建议升级系统",
+                    "", "", false, false, false);
+        }
+        if (webMajor > 0 && webMajor < 100) {
+            return new Item("device_compat", "设备兼容性", detail, State.WARN,
+                    "系统 WebView 较旧（Chromium " + webMajor + "）。界面可能样式异常或白屏，请在应用商店更新 Android System WebView / Chrome",
+                    "", "", false, false, false);
+        }
+        if (webView.length() == 0) {
+            return new Item("device_compat", "设备兼容性", detail, State.WARN,
+                    "无法读取系统 WebView 版本；如果界面白屏，请更新 Android System WebView / Chrome",
+                    "", "", false, false, false);
+        }
+        return new Item("device_compat", "设备兼容性", detail, State.READY, "", "", "", false, false, false);
+    }
+
+    private static String webViewVersion(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return "";
+        try {
+            android.content.pm.PackageInfo pi = WebView.getCurrentWebViewPackage();
+            return pi == null || pi.versionName == null ? "" : pi.versionName;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static int webViewMajor(String versionName) {
+        if (versionName == null || versionName.length() == 0) return -1;
+        int end = 0;
+        while (end < versionName.length() && Character.isDigit(versionName.charAt(end))) end++;
+        if (end == 0) return -1;
+        try {
+            return Integer.parseInt(versionName.substring(0, end));
+        } catch (Throwable ignored) {
+            return -1;
+        }
     }
 
     private static Item probeStorage(Context ctx) {
@@ -1042,6 +1119,17 @@ public final class OnboardingProbe {
             list.add(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                     Uri.parse("package:" + pkg)));
             list.add(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } else if ("autostart".equals(fix)) {
+            String family = VendorHints.familyFor(Build.MANUFACTURER, Build.BRAND);
+            String[] components = VendorHints.autostartComponents(family);
+            for (int i = 0; i < components.length; i++) {
+                int slash = components[i].indexOf('/');
+                if (slash <= 0 || slash >= components[i].length() - 1) continue;
+                Intent target = new Intent();
+                target.setComponent(new ComponentName(
+                        components[i].substring(0, slash), components[i].substring(slash + 1)));
+                list.add(target);
+            }
         } else if ("storage_all".equals(fix)) {
             if (Build.VERSION.SDK_INT >= 30) {
                 list.add(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,

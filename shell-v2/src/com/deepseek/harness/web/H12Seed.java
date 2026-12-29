@@ -13,6 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +32,14 @@ final class H12Seed {
     private static final String TAG = "H12Seed";
     private static final String ASSET_DIR = "h12-seed";
     private static final String MANIFEST_ASSET = ASSET_DIR + "/seed-manifest.json";
+    /** 在 H12 种子主文档的 head 开头注册内核支持的 __DSH_LOCALE__ 桥。 */
+    private static final String LOCALE_BRIDGE_JS =
+            "(function(){try{var n=window.dshNativeLocale;if(!n||window.__DSH_LOCALE__)return;"
+            + "window.__DSH_LOCALE__={read:function(){return new Promise(function(ok,no){"
+            + "try{ok(JSON.parse(n.read()));}catch(e){no(e);}});},"
+            + "onChange:function(locale){try{document.cookie='dsh_locale='+encodeURIComponent(String(locale))+'; path=/; SameSite=Lax';}catch(e){}"
+            + "try{n.onChange(String(locale));}catch(e){}}};"
+            + "}catch(e){}})();";
 
     static final class Row {
         final String file;
@@ -134,9 +143,32 @@ final class H12Seed {
         if (!H12SeedPolicy.allows(key, request.isForMainFrame())) return null;
 
         InputStream data = assets.open(ASSET_DIR + "/" + row.file);
+        if (request.isForMainFrame() && row.mime != null && row.mime.startsWith("text/html")) {
+            try {
+                data = injectLocaleBridge(data);
+            } catch (Throwable ignored) {
+                // 注入失败时退回原始种子；不能让启动页因此失败。
+                try { data = assets.open(ASSET_DIR + "/" + row.file); } catch (Throwable also) {}
+            }
+        }
         Map<String, String> headers = new HashMap<String, String>();
         headers.put("Cache-Control", "no-store");
         return new WebResourceResponse(row.mime, row.encoding, 200, "OK", headers, data);
+    }
+
+    private static InputStream injectLocaleBridge(InputStream in) throws IOException {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int n;
+        while ((n = in.read(buffer)) != -1) bo.write(buffer, 0, n);
+        try { in.close(); } catch (Throwable ignored) {}
+        String html = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+        if (html.contains("__DSH_LOCALE__")) return new ByteArrayInputStream(bo.toByteArray());
+        String script = "<script>" + LOCALE_BRIDGE_JS + "</script>";
+        int head = html.indexOf("<head>");
+        if (head >= 0) html = html.substring(0, head + 6) + script + html.substring(head + 6);
+        else html = script + html;
+        return new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String readUtf8(InputStream in) throws IOException {

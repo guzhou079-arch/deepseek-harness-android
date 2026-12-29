@@ -45,6 +45,8 @@ import com.deepseek.harness.bridge.BridgeRequest;
 import com.deepseek.harness.bridge.BridgeResponse;
 import com.deepseek.harness.diag.FaultRecorder;
 import com.deepseek.harness.diag.StartupTrace;
+import com.deepseek.harness.i18n.LocaleBridge;
+import com.deepseek.harness.i18n.NativeText;
 import com.deepseek.harness.platform.AppForeground;
 import com.deepseek.harness.platform.DraftInputBridge;
 import com.deepseek.harness.platform.NotifyIntentTag;
@@ -53,6 +55,7 @@ import com.deepseek.harness.platform.PlatformHost;
 import com.deepseek.harness.upgrade.PayloadLayout;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -87,7 +90,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     private static final String KEY_SAFE_MODE = "shell_safe_mode_active";
     private static final int REQ_FILE = 1001;
     private static final int REQ_CAMERA_CAPTURE = 1002;
-    private static final int DEFAULT_BG = 0xFF101010;
+    private static final int DEFAULT_BG = BootSkeletonView.BG;
 
     private FrameLayout root;
     private BootSkeletonView skeleton;
@@ -113,8 +116,9 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     private volatile boolean h12PageReady;
     /** READY 时拿到的引擎登录地址。 */
     private volatile String h12TokenUrl;
-    /** 一次页面加载只注入一次登录/放行脚本。 */
+    /** 同一次连接只注入一次登录脚本，显式重试时重新校验。 */
     private volatile boolean h12AuthAttempted;
+    private int h12Attempt;
     /** 种子页当前所在的引擎源，端口切换时用来判断是否重载。 */
     private volatile String h12Origin;
     /** 种子页认证失败后本 Activity 降级到引擎直连页，不再拦截种子。 */
@@ -278,6 +282,10 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (request == null || request.getUrl() == null) return false;
+                // 子框架里的 blob:/about:/data: 是文档预览 iframe 自己加载的文档，不算外部链接；
+                // 交给系统会找不到 Activity 接管，并把 iframe 留成空白。
+                if (!request.isForMainFrame()
+                        && WebOriginPolicy.isSubframeInternalDocument(request.getUrl().toString())) return false;
                 return handleNavigation(request.getUrl().toString());
             }
 
@@ -301,6 +309,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 trustedWebDocument = false;
+                h12Attempt++;
                 h12PageReady = false;
                 h12AuthAttempted = false;
                 // 文档切换（含引擎重启/重载）后旧文档的 file input 回调已失效，连同拍照临时行一起清掉。
@@ -337,7 +346,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                     // 壳用只读 DOM 探针打点到 diag/boot-trace.log（DSH_UI_MOUNTED / DSH_UI_READY），
                     // 页面不可信时不注入。
                     evaluateJs(view, UI_PROBE_JS);
-                    evaluateJs(view, COMPOSER_FIT_JS);
+                    evaluateJs(view, HOME_TYPE_JS);
                     injectDraftBootstrap(view);
                     if (isH12SeedUrl(url)) {
                         h12PageReady = true;
@@ -448,6 +457,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                     String text = message == null ? null : message.message();
                     if (text != null && text.startsWith("DSH_UI_")) {
                         String event = text.startsWith("DSH_UI_MOUNTED") ? "ui.mounted"
+                                : text.equals("DSH_UI_SEND_READY") ? "ui.sendReady"
                                 : text.startsWith("DSH_UI_READY") ? "ui.ready" : "ui.probe";
                         StartupTrace.mark(ShellActivity.this, event, text);
                     }
@@ -456,7 +466,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                         if (text.startsWith("H12_SHELL_AUTH_FAILED")) {
                             final String failure = text;
                             runOnUiThread(new Runnable() {
-                                public void run() { enterH12LegacyMode(failure); }
+                                public void run() { failH12(failure, false); }
                             });
                         }
                     }
@@ -537,7 +547,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
             return;
         }
         if (!h12PayloadCompatible()) {
-            enterH12LegacyMode("payload manifest mismatch");
+            failH12("payload manifest mismatch", false);
             return;
         }
         if (!tokenizedUrl.equals(h12TokenUrl)) {
@@ -568,15 +578,37 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         String tokenized = h12TokenUrl;
         if (tokenized == null || tokenized.isEmpty()) return;
         if (!h12PayloadCompatible()) {
-            enterH12LegacyMode("payload manifest mismatch");
+            failH12("payload manifest mismatch", false);
             return;
         }
+        h12Attempt++;
         h12AuthAttempted = true;
         StartupTrace.mark(this, "h12.auth.inject", "port=" + enginePort);
         evaluateJs(webView, h12AuthScript(tokenized));
     }
 
-    /** 种子页不可用时退到引擎直连页；优先保证可用，种子页里的未发送草稿会随页面销毁。 */
+    /** 仅未放行的受信种子可以留在原页；异步回调不能覆盖后续页面或新一轮认证。 */
+    private void failH12(final String reason, final boolean stopped) {
+        if (webView == null || !h12PageReady || !trustedWebDocument || h12LegacyMode
+                || !isH12SeedUrl(webView.getUrl())) {
+            if (stopped) showFallback(); else enterH12LegacyMode(reason);
+            return;
+        }
+        final int attempt = ++h12Attempt;
+        final boolean mismatch = "payload manifest mismatch".equals(reason);
+        webView.evaluateJavascript("!!(window.h12Link && window.h12Link.fail(" + mismatch + "))",
+                new ValueCallback<String>() {
+                    public void onReceiveValue(String kept) {
+                        if (attempt != h12Attempt || webView == null || isFinishing() || isDestroyed()) return;
+                        if ("true".equals(kept)) {
+                            StartupTrace.mark(ShellActivity.this, "h12.draftHeld", mismatch ? "version" : "retry");
+                            return;
+                        }
+                        if (stopped) showFallback(); else enterH12LegacyMode(reason);
+                    }
+                });
+    }
+
     private void enterH12LegacyMode(String reason) {
         if (h12LegacyMode || h12Seed == null) return;
         h12LegacyMode = true;
@@ -612,14 +644,14 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                 + "var link=window.h12Link;"
                 + "if(!link){console.error('H12_SHELL_AUTH_FAILED no-link');return;}"
                 + "if(link.info.phase!=='starting')return;"
-                + "var done=false;"
-                + "function fail(reason){if(done)return;done=true;console.error('H12_SHELL_AUTH_FAILED '+reason);}"
-                + "function release(){if(done||link.info.phase!=='starting')return;done=true;link.release();console.log('H12_SHELL_AUTH_OK');}"
+                + "var done=false,attempt=link.attempt;"
+                + "function stale(){return done||attempt!==link.attempt||link.info.phase!=='starting';}"
+                + "function fail(reason){if(stale())return;done=true;console.error('H12_SHELL_AUTH_FAILED '+reason);}"
+                + "function release(){if(stale())return;done=true;link.release();console.log('H12_SHELL_AUTH_OK');}"
                 + "function verify(allowLogin,n){"
-                + "if(done)return;"
-                + "if(link.info.phase!=='starting'){done=true;return;}"
+                + "if(stale())return;"
                 + "link.verify().then(function(status){"
-                + "if(done)return;"
+                + "if(stale())return;"
                 + "if(status===200){release();return;}"
                 + "if((status===401||status===403)&&allowLogin){login();return;}"
                 + "if(n<20){setTimeout(function(){verify(allowLogin,n+1);},250);return;}"
@@ -630,13 +662,14 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                 + "fail('verify-error '+(error&&error.message||error));"
                 + "});}"
                 + "function login(){"
-                + "if(done)return;"
+                + "if(stale())return;"
                 + "try{"
                 + "var xhr=new XMLHttpRequest();"
                 + "xhr.open('GET',token,true);"
                 + "xhr.withCredentials=true;"
+                + "xhr.timeout=10000;"
                 + "xhr.onloadend=function(){"
-                + "if(done)return;"
+                + "if(stale())return;"
                 + "if(xhr.status===200){verify(false,0);}else{fail('login-'+xhr.status);}"
                 + "};"
                 + "xhr.send();"
@@ -674,6 +707,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     private void addJavascriptBridges() {
         webView.addJavascriptInterface(new ShellBridge(), "dshshell");
         webView.addJavascriptInterface(new BootBridge(), "dshboot");
+        webView.addJavascriptInterface(new LocaleBridge(getApplicationContext()), "dshNativeLocale");
         draftInput = PlatformHost.get(this).newDraftInputBridge(this, new DraftInputBridge.Guard() {
             public boolean allowed() {
                 return trustedWebDocument;
@@ -713,7 +747,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                 } else if (state == EngineSupervisor.State.DEGRADED
                         || state == EngineSupervisor.State.FAILED
                         || state == EngineSupervisor.State.STOPPED) {
-                    showFallback();
+                    failH12("unavailable", true);
                 }
             }
         });
@@ -1059,7 +1093,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
     }
 
     private void toastMsg(String msg) {
-        try { Toast.makeText(ShellActivity.this, msg, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+        try { NativeText.toast(ShellActivity.this, msg, Toast.LENGTH_SHORT); } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1076,13 +1110,13 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         @JavascriptInterface
         public String ctlState() {
             if (!trustedWebDocument) return "{\"error\":\"untrusted document\"}";
-            return ctlStateJson();
+            return localizeCtlStateJson(ctlStateJson());
         }
 
         @JavascriptInterface
         public String ctlAct(String id, String arg) {
             if (!trustedWebDocument) return "{\"ok\":false,\"msg\":\"untrusted document\"}";
-            return ctlAction(id, arg);
+            return localizeCtlActionJson(ctlAction(id, arg));
         }
 
         @JavascriptInterface
@@ -1100,13 +1134,30 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         @JavascriptInterface
         public String state() {
             if (!fallbackActive) return "{}";
-            return fallbackStateJson();
+            return localizeFallbackJson(fallbackStateJson(), "engine", "lastError", "version", "webview");
         }
 
         @JavascriptInterface
         public String action(String id) {
-            if (!fallbackActive) return "{\"ok\":false,\"msg\":\"当前不是兜底页\"}";
-            return fallbackAction(id);
+            if (!fallbackActive) {
+                return localizeFallbackJson("{\"ok\":false,\"msg\":\"当前不是兜底页\"}", "msg");
+            }
+            return localizeFallbackJson(fallbackAction(id), "msg");
+        }
+    }
+
+    /** 兜底页只翻译展示字段，路径、版本、机型等数据原样保留。 */
+    private String localizeFallbackJson(String json, String... keys) {
+        try {
+            JSONObject o = new JSONObject(json);
+            for (String key : keys) {
+                if (o.has(key) && o.opt(key) instanceof String) {
+                    o.put(key, NativeText.translateString(this, o.optString(key)));
+                }
+            }
+            return o.toString();
+        } catch (Throwable ignored) {
+            return json;
         }
     }
 
@@ -1420,6 +1471,87 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
         }
     }
 
+    private void localizeStringField(JSONObject o, String key, boolean exact) {
+        if (o == null) return;
+        Object v = o.opt(key);
+        if (!(v instanceof String)) return;
+        String s = (String) v;
+        String t = exact ? NativeText.translateStringExact(this, s) : NativeText.translateString(this, s);
+        if (t != null && !t.equals(s)) {
+            try { o.put(key, t); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void localizeRowFields(JSONArray rows, String[] fields, boolean exact) {
+        if (rows == null) return;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            for (int j = 0; j < fields.length; j++) localizeStringField(row, fields[j], exact);
+        }
+    }
+
+    /**
+     * 控制台状态的展示层本地化。只翻明确由壳生成的展示字段；
+     * workspace.path、log.path、插件 id、定时任务名/历史等用户数据保持原样。
+     */
+    private String localizeCtlStateJson(String json) {
+        try {
+            JSONObject root = new JSONObject(json);
+            JSONObject engine = root.optJSONObject("engine");
+            if (engine != null) {
+                localizeStringField(engine, "state", false);
+                localizeStringField(engine, "meta", false);
+            }
+            JSONObject perm = root.optJSONObject("perm");
+            if (perm != null) {
+                localizeStringField(perm, "summary", false);
+                localizeRowFields(perm.optJSONArray("rows"), new String[]{"title", "desc", "state"}, false);
+            }
+            JSONObject plugins = root.optJSONObject("plugins");
+            if (plugins != null) {
+                localizeStringField(plugins, "summary", false);
+                // 内置插件名/描述是精确词条；用户自建插件名称不翻，故整串匹配。
+                localizeRowFields(plugins.optJSONArray("rows"), new String[]{"title", "desc"}, true);
+            }
+            JSONObject rescue = root.optJSONObject("rescue");
+            if (rescue != null) localizeStringField(rescue, "desc", false);
+            JSONObject schedules = root.optJSONObject("schedules");
+            if (schedules != null) {
+                localizeStringField(schedules, "lifeError", false);
+                localizeStringField(schedules, "historyError", false);
+                localizeStringField(schedules, "error", false);
+                localizeRowFields(schedules.optJSONArray("items"), new String[]{"last_status"}, false);
+            }
+            JSONObject buildEnv = root.optJSONObject("buildEnv");
+            if (buildEnv != null) {
+                localizeStringField(buildEnv, "summary", false);
+                localizeStringField(buildEnv, "statusText", false);
+                localizeStringField(buildEnv, "stage", false);
+                localizeStringField(buildEnv, "err", false);
+            }
+            JSONObject log = root.optJSONObject("log");
+            if (log != null) localizeStringField(log, "summary", false);
+            return root.toString();
+        } catch (Throwable ignored) {
+            return json;
+        }
+    }
+
+    /** 动作结果只翻顶层提示字段；items/failed/path/history 等数据保持原样。 */
+    private String localizeCtlActionJson(String json) {
+        try {
+            JSONObject root = new JSONObject(json);
+            localizeStringField(root, "msg", false);
+            localizeStringField(root, "error", false);
+            localizeStringField(root, "hint", false);
+            localizeStringField(root, "warning", false);
+            return root.toString();
+        } catch (Throwable ignored) {
+            return json;
+        }
+    }
+
     private String ctlStateJson() {
         try {
             EngineSupervisor s = EngineSupervisor.get(this);
@@ -1463,6 +1595,20 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
 
     private String ctlAction(String id, String arg) {
         try {
+            if ("h12.retry".equals(id) || "h12.direct".equals(id)) {
+                if (!trustedWebDocument || h12LegacyMode || !h12PageReady) return "{\"ok\":false}";
+                final boolean direct = "h12.direct".equals(id);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (webView == null || !trustedWebDocument || !h12PageReady || !isH12SeedUrl(webView.getUrl())) return;
+                        h12Attempt++;
+                        h12AuthAttempted = false;
+                        if (direct && !h12PayloadCompatible()) enterH12LegacyMode("payload manifest mismatch");
+                        else fallbackAction("retry");
+                    }
+                });
+                return "{\"ok\":true}";
+            }
             // 设置页桌宠开关走受信文档的 dshshell 桥，不再裸 fetch 3081：/overlay 仍是
             // X-DSH-Token 路由，桥只替同页调用，不把 token 暴露给页面。
             if ("overlay".equals(id)) {
@@ -1581,30 +1727,19 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                     + "var t=setInterval(tick,120);tick();}catch(e){}})()";
 
     /**
-     * 模型选择器长名的兜底：原生紧凑判定在部分设备/时机下不生效，长模型名会
-     * 把发送按钮顶出可视区。按行的可用宽度压住模型按钮；原生已折叠成图标时不参与。
+     * 首页 hero 标题的字形覆盖：0.4 的标题是 26px/500，偏紧偏重；改成更大的字号、更轻的字重和更松的行高。
+     * 只作用于独立空白会话页的 hero（data-phase=hero），不碰会话中消息正文。用 class 后缀选元素，
+     * 避免 CSS Modules 的哈希前缀变化让样式完全失效；样式元素只插入一次，随文档存活。
      */
-    private static final String COMPOSER_FIT_JS =
-            "(function(){try{if(window.__dshComposerFitV)return;window.__dshComposerFitV=1;"
-                    + "function trig(){var l=document.querySelectorAll('button[style*=\"--dsh-model-anchor\"]');"
-                    + "for(var i=0;i<l.length;i++)if(l[i].getClientRects().length)return l[i];return null;}"
-                    + "function rowOf(b){var e=b;for(var i=0;i<8&&e&&e.parentElement;i++){e=e.parentElement;"
-                    + "try{var s=getComputedStyle(e);if(s.display==='flex'&&s.flexWrap==='wrap'&&e.children.length>=2)return e;}catch(x){}}return null;}"
-                    + "function fit(){var b=trig();if(!b)return;try{var r=rowOf(b);if(!r||r.hasAttribute('data-model-compact'))return;"
-                    + "if(b.style.maxWidth)b.style.removeProperty('max-width');"
-                    + "var s=getComputedStyle(r);"
-                    + "var avail=r.getBoundingClientRect().width-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0);"
-                    + "if(!(avail>0))return;"
-                    + "var gap=parseFloat(s.columnGap);if(!(gap>0))gap=0;"
-                    + "var sum=0,n=0,k=r.children;"
-                    + "for(var i=0;i<k.length;i++){var w=k[i].getBoundingClientRect().width;if(w>0){sum+=w;n++;}}"
-                    + "var cut=Math.max(sum+Math.max(0,n-1)*gap-avail,(r.scrollWidth-r.clientWidth)||0);"
-                    + "if(cut>0.5){var cur=b.getBoundingClientRect().width;if(cur>0){"
-                    + "var next=Math.max(72,cur-cut-1);if(next<cur)b.style.setProperty('max-width',next+'px','important');}}}catch(e){}}"
-                    + "setInterval(fit,700);window.addEventListener('resize',fit);"
-                    + "document.addEventListener('visibilitychange',fit);"
-                    + "if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fit);"
-                    + "fit();}catch(e){}})()";
+    private static final String HOME_TYPE_JS =
+            "(function(){try{"
+                    + "if(document.getElementById('dsh-android-home-type'))return;"
+                    + "var s=document.createElement('style');s.id='dsh-android-home-type';"
+                    + "s.textContent='[data-phase=\"hero\"] [class$=\"_headline\"]{"
+                    + "font-size:30px!important;font-size:clamp(28px,8vw,32px)!important;"
+                    + "font-weight:400!important;line-height:1.35!important;letter-spacing:.01em!important}';"
+                    + "(document.head||document.documentElement).appendChild(s);"
+                    + "}catch(e){}})();";
 
     /**
      * 返回键的前端适配（沿用旧壳注入脚本的语义，window.__dshBack() 返回是否消费）：

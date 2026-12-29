@@ -10,7 +10,8 @@
     "./chain": "./lib/chain.js",
     "./controller": "./lib/controller.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",

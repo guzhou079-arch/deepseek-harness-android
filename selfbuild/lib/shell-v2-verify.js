@@ -16,6 +16,7 @@
  *   - classes.dex 的类集合 ↔ shell-v2/src 源集合（顶层类双向一致，允许 R 与 AAR/合成内部类）；
  *   - resources.arsc / AndroidManifest / res/* 与 aapt2 link 产物逐字节一致；
  *   - assets/payload.zip STORE、4 字节对齐、hash/size 与输入 payload 一致（分块读，不整份进堆）；
+ *   - lib/*.so 同时满足 ZIP STORE 16KB 与 ELF PT_LOAD 16KB 对齐；
  *   - payload 首条非目录条目=payload-manifest.json；schema/字段/策略名单（managedPrefixes/executables 以 policy 为准）
  *     与 t068 契约一致；manifest.files 与 payload 条目集合逐项一致（sha256+size）；
  *   - shell-v2/assets 下每个文件都进包且字节一致；
@@ -26,6 +27,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { readZip, readEntry } = require('./ziptool.js');
+const { checkApkNativeElf16k } = require('./elf-align.js');
 const { parse, describeManifest, hasShareTarget } = require('./android-manifest.js');
 const { Dex } = require('./dexinfo.js');
 const {
@@ -140,6 +142,10 @@ async function main(argv) {
     check('APK 必需条目 ' + need, byName.has(need));
   }
   if (checks.some((c) => !c.ok)) { finish(report, checks); return 1; }
+  const nativeElf = checkApkNativeElf16k(apk, entries);
+  check('原生库 ELF PT_LOAD 16KB 对齐', nativeElf.ok, nativeElf.checked
+    ? `${nativeElf.checked} 个 .so${nativeElf.problems.length ? '；' + nativeElf.problems.join('; ') : ''}`
+    : 'APK 内无 lib/*.so');
 
   // ── Manifest ──
   const manBuf = readEntry(apk, byName.get('AndroidManifest.xml'));

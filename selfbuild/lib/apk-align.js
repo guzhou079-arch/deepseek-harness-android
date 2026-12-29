@@ -8,7 +8,8 @@
  *   - STORE 条目按名字取对齐值：resources.arsc=4、lib/*.so=16384、其余=4；
  *   - `--require-payload` 额外断言 assets/payload.zip 存在且是 STORE、4 字节对齐。
  * 本机没有可用的 zipalign 二进制；这个检查读的是 APK 真实中央目录/本地头的数据偏移，
- * 不信任打包脚本的自述。
+ * 不信任打包脚本的自述。同时解析 lib/*.so 的 ELF 程序头，要求每个 PT_LOAD 的
+ * p_align >= 16384（16KB 页设备）；ZIP 对齐与 ELF 对齐缺一不可。
  *
  * 用法：
  *   node apk-align.js <apk> [--require-payload]
@@ -20,6 +21,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { readZip, writeZip, crc32 } = require('./ziptool.js');
+const { checkApkNativeElf16k, syntheticElf64 } = require('./elf-align.js');
 
 function alignmentFor(name, method) {
   if (method !== 0) return 1;
@@ -55,7 +57,14 @@ function checkEntries(entries, opts = {}) {
 
 function checkApk(apkPath, opts = {}) {
   const entries = readZip(apkPath, { load: false });
-  return checkEntries(entries, opts);
+  const r = checkEntries(entries, opts);
+  if (opts.checkElf !== false) {
+    const elf = checkApkNativeElf16k(apkPath, entries);
+    r.problems.push(...elf.problems);
+    r.elfChecked = elf.checked;
+    r.ok = r.problems.length === 0;
+  }
+  return r;
 }
 
 /* 自测用：不经过 writeZip 的原始 STORE ZIP，能故意造出未对齐的条目。 */
@@ -99,6 +108,7 @@ function selfTest() {
     writeZip([
       { name: 'resources.arsc', data: Buffer.alloc(64, 1), store: true },
       { name: 'assets/payload.zip', data: Buffer.alloc(256, 2), store: true },
+      { name: 'lib/arm64-v8a/ok.so', data: syntheticElf64(16384), store: true },
       { name: 'classes.dex', data: Buffer.alloc(32, 3) },
     ], good);
     let r = checkApk(good, { requirePayload: true });
@@ -116,6 +126,14 @@ function selfTest() {
     writeZip([{ name: 'resources.arsc', data: Buffer.alloc(8, 1), store: true }], noPayload);
     r = checkApk(noPayload, { requirePayload: true });
     (!r.ok && r.problems.some((p) => p.includes('assets/payload.zip'))) ? ok('负例：--require-payload 缺 payload 被抓到') : no('缺 payload 应失败');
+
+    const badElf = path.join(root, 'bad-elf.apk');
+    writeZip([
+      { name: 'resources.arsc', data: Buffer.alloc(8, 1), store: true },
+      { name: 'lib/arm64-v8a/bad.so', data: syntheticElf64(4096), store: true },
+    ], badElf);
+    r = checkApk(badElf, { requirePayload: false });
+    (!r.ok && r.problems.some((p) => p.includes('16KB 页要求不满足'))) ? ok('负例：4KB 的 ELF PT_LOAD 被抓到') : no('4KB 对齐的 .so 应失败');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -141,7 +159,8 @@ function main(argv) {
     return 1;
   }
   console.log(`✓ APK 对齐检查通过（STORE ${r.storeCount} 条；resources.arsc STORE/4；` +
-    (argv.includes('--require-payload') ? 'assets/payload.zip STORE/4' : '未要求 payload') + '）');
+    (argv.includes('--require-payload') ? 'assets/payload.zip STORE/4；' : '未要求 payload；') +
+    `ELF PT_LOAD ${r.elfChecked || 0} 个均 >=16KB）`);
   return 0;
 }
 

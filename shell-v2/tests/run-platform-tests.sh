@@ -45,6 +45,7 @@ javac -encoding UTF-8 -d '$OUT' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/RestrictedPathPolicy.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/OverlayReplyScript.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/CuaIdentity.java' \\
+  '$ROOT/shell-v2/src/com/deepseek/harness/platform/CuaInputPolicy.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/CuaParams.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/CuaTreeBuilder.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/CuaSnapshotStore.java' \\
@@ -59,6 +60,7 @@ javac -encoding UTF-8 -d '$OUT' \\
   '$TESTS/com/deepseek/harness/tests/VoicePolicyTest.java' \\
   '$TESTS/com/deepseek/harness/tests/ShellHardeningTest.java' \\
   '$TESTS/com/deepseek/harness/tests/CuaPolicyTest.java' \\
+  '$TESTS/com/deepseek/harness/platform/CuaInputPolicyTest.java' \\
   '$TESTS/com/deepseek/harness/tests/OverlayReplyScriptTest.java'
 echo '--- PlatformTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.PlatformTest
@@ -78,6 +80,8 @@ echo '--- ShellHardeningTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.ShellHardeningTest '$ROOT'
 echo '--- CuaPolicyTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.CuaPolicyTest
+echo '--- CuaInputPolicyTest ---'
+java -cp '$OUT' com.deepseek.harness.platform.CuaInputPolicyTest
 echo '--- OverlayReplyScriptTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.OverlayReplyScriptTest
 "

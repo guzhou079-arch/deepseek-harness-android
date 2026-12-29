@@ -88,7 +88,7 @@ public final class DraftInputBridge {
                     ui.post(new Runnable() {
                         public void run() {
                             try {
-                                Toast.makeText(activity, "分享接收失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                                com.deepseek.harness.i18n.NativeText.toast(activity, "分享接收失败: " + e.getMessage(), Toast.LENGTH_LONG);
                             } catch (Throwable ignored) {
                             }
                         }

@@ -42,6 +42,12 @@ public final class WebOriginPolicyTest {
         check("classify internal fallback", WebOriginPolicy.classify("file:///android_asset/fallback.html", port)
                 == WebOriginPolicy.Navigation.INTERNAL);
 
+        check("subframe blob document", WebOriginPolicy.isSubframeInternalDocument("blob:http://127.0.0.1:3080/x"));
+        check("subframe about document", WebOriginPolicy.isSubframeInternalDocument("about:srcdoc"));
+        check("subframe data document", WebOriginPolicy.isSubframeInternalDocument("data:text/html,x"));
+        check("subframe http not internal document",
+                !WebOriginPolicy.isSubframeInternalDocument("https://example.com/"));
+
         System.out.println(failures == 0 ? "WebOriginPolicyTest ALL PASS (" + checks + " checks)"
                 : "WebOriginPolicyTest FAILURES " + failures + "/" + checks);
         if (failures != 0) System.exit(1);

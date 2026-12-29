@@ -24,6 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.deepseek.harness.R;
+import com.deepseek.harness.i18n.NativeText;
 
 /**
  * 附件「添加图片」底部动作面板。
@@ -173,6 +174,11 @@ public final class AttachChooserDialog {
             } catch (Throwable ignored) {}
         }
         dialog.show();
+        // Own Window, not part of the Activity decor, so the global view-tree watcher misses it.
+        try {
+            android.view.View decor = dialog.getWindow() == null ? null : dialog.getWindow().getDecorView();
+            if (decor != null) NativeText.translateViewTree(decor);
+        } catch (Throwable ignored) {}
     }
 
     private static float luminance(int color) {

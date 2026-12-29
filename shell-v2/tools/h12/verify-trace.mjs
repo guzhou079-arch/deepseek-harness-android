@@ -87,6 +87,8 @@ if (fallback) console.log(`  降级原因：${fallback.detail}`);
 if (!summary.h12AuthOk && lastAuth) console.log(`  最近认证日志：${lastAuth.detail}`);
 console.log(`  种子首帧 ${ms(summary.processToFirstContentMs)}；可输入 ${ms(summary.processToChatReadyMs)}；` +
   `引擎就绪 ${ms(summary.processToEngineReadyMs)}；引擎就绪→登录放行 ${ms(summary.engineReadyToH12AuthOkMs)}`);
+const sendReady = marks.find(m => m.event === 'ui.sendReady');
+console.log(`  正文草稿可提交：${sendReady ? ms(sendReady.ms) : '未观测到'}（非模型应答耗时）`);
 if (summary.chatReadyLeadMs !== null) {
   console.log(`  可输入相对引擎就绪：${summary.chatReadyLeadMs >= 0 ? '提前 ' + summary.chatReadyLeadMs + 'ms' : '晚 ' + (-summary.chatReadyLeadMs) + 'ms'}`);
 }

@@ -57,10 +57,17 @@ const FROM_MARKDOWN =
 const FROM_MARKDOWN_CACHED =
   'const fromMarkdownParserCache=new WeakMap,fromMarkdownCompilerCache=new WeakMap;function fromMarkdown(value,encoding,options){if(encoding&&typeof encoding===`object`){options=encoding;encoding=void 0}let parser=options===void 0?void 0:fromMarkdownParserCache.get(options);if(parser===void 0){parser=parse(options);if(options!==void 0)fromMarkdownParserCache.set(options,parser)}parser.defined=[];parser.lazy={};parser.gfmFootnotes=[];let compile=options===void 0?void 0:fromMarkdownCompilerCache.get(options);if(compile===void 0){compile=compiler(options);if(options!==void 0)fromMarkdownCompilerCache.set(options,compile)}return compile(postprocess(parser.document().write(preprocess()(value,encoding,true))))}';
 
+// configure() is a bundler-renamed local (configure$1 in 0.4.0): anchor on the
+// stable tail of the factory instead of the minified helper name.
 const COMPILE_RETURN =
-  'configure(config,(options||{}).mdastExtensions||[]);const data={};return compile;';
-const COMPILE_RETURN_FRESH =
+  'const data={};return compile;';
+// 0.4 的 compiler 已在锚点前调用 configure$1(config, mdastExtensions)。
+// 0.3 补丁误插的 configure(...) 是 micromark 的另一个函数，0.4 会直接渲染报错；
+// 不能为了兼容旧补丁形态继续保留它。
+const LEGACY_COMPILE_RETURN_FRESH =
   'configure(config,(options||{}).mdastExtensions||[]);const data={};return events=>{for(const key in data)delete data[key];return compile(events)};';
+const COMPILE_RETURN_FRESH =
+  'const data={};return events=>{for(const key in data)delete data[key];return compile(events)};';
 
 const PARSE_GFM =
   'function parseGfm(text){return recoverLocalImages(fromMarkdown(text,{extensions:[gfm(gfmOptions),cjkFriendlyStrong()],mdastExtensions:[gfmFromMarkdown(),windowsPathDestinations()]}),text)}';
@@ -80,6 +87,9 @@ function describe() {
 /** Apply every transform that is not already present. Throws if an anchor is missing or duplicated. */
 function applyToSource(source) {
   let out = source;
+  if (count(out, LEGACY_COMPILE_RETURN_FRESH) === 1) {
+    out = out.replace(LEGACY_COMPILE_RETURN_FRESH, COMPILE_RETURN);
+  }
   for (const t of TRANSFORMS) {
     const already = count(out, t.to);
     if (already > 1) throw new Error(`锚点重复（已改形态出现 ${already} 次）：${t.id}`);
@@ -94,6 +104,9 @@ function applyToSource(source) {
 /** Undo every transform that is present. Throws if an anchor is missing or duplicated. */
 function revertToSource(source) {
   let out = source;
+  if (count(out, LEGACY_COMPILE_RETURN_FRESH) === 1) {
+    out = out.replace(LEGACY_COMPILE_RETURN_FRESH, COMPILE_RETURN_FRESH);
+  }
   for (const t of TRANSFORMS) {
     const already = count(out, t.from);
     if (already > 1) throw new Error(`锚点重复（原形态出现 ${already} 次）：${t.id}`);

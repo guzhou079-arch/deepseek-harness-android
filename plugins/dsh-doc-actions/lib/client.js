@@ -75,6 +75,108 @@ window.__ModuleLoader__.load({
       'share.done': 'Share sheet opened',
       'reveal.fallback': 'The folder was not recognized; the file was opened directly',
     }
+    const ja = {
+      'view.label': '開く',
+      'view.title': 'システムアプリで開く',
+      'reveal.label': 'フォルダー',
+      'reveal.title': '保存先のフォルダーを開く',
+      'share.label': '共有',
+      'share.title': 'このファイルを共有',
+      bridgeDown: 'App ブリッジに接続できません（シェルが応答しないか、エンジンがローカルキーを取得していません）',
+      bridgeHttp: 'App ブリッジが HTTP {status} を返しました',
+      bridgeNoRoute: 'エンジン側に転送ルートがありません（HTTP {status}。プラグインがエンジンより新しいためです。再インストールすると解消します）',
+      bridgeBad: 'App ブリッジが解釈できない応答を返しました',
+      openFailed: '開けませんでした',
+      'view.done': 'システムアプリで開きました',
+      'reveal.done': '保存先のフォルダーを開きました',
+      'share.done': '共有メニューを開きました',
+      'reveal.fallback': 'フォルダーとして認識されなかったため、ファイルを直接開きました',
+    }
+    const es = {
+      'view.label': 'Abrir',
+      'view.title': 'Abrir con una app del sistema',
+      'reveal.label': 'Carpeta',
+      'reveal.title': 'Abrir la carpeta contenedora',
+      'share.label': 'Compartir',
+      'share.title': 'Compartir este archivo',
+      bridgeDown: 'No se puede conectar con el puente de la app (el shell no responde o el motor no tiene la clave local)',
+      bridgeHttp: 'El puente de la app devolvió HTTP {status}',
+      bridgeNoRoute: 'El motor no tiene una ruta de reenvío (HTTP {status}; el plugin es más nuevo que el motor — reinstala para solucionarlo)',
+      bridgeBad: 'El puente de la app devolvió una respuesta que no se puede analizar',
+      openFailed: 'No se pudo abrir',
+      'view.done': 'Abierto con una app del sistema',
+      'reveal.done': 'Se abrió la carpeta contenedora',
+      'share.done': 'Se abrió el menú de compartir',
+      'reveal.fallback': 'No se reconoció la carpeta; el archivo se abrió directamente',
+    }
+    const fr = {
+      'view.label': 'Ouvrir',
+      'view.title': 'Ouvrir avec une application système',
+      'reveal.label': 'Dossier',
+      'reveal.title': 'Ouvrir le dossier contenant le fichier',
+      'share.label': 'Partager',
+      'share.title': 'Partager ce fichier',
+      bridgeDown: 'Impossible de joindre le pont de l\'application (le shell ne répond pas, ou le moteur n\'a pas de clé locale)',
+      bridgeHttp: 'Le pont de l\'application a renvoyé HTTP {status}',
+      bridgeNoRoute: 'Le moteur n\'a pas de route de transfert (HTTP {status} ; le plugin est plus récent que le moteur — réinstallez pour corriger)',
+      bridgeBad: 'Le pont de l\'application a renvoyé une réponse illisible',
+      openFailed: 'Échec de l\'ouverture',
+      'view.done': 'Ouvert avec une application système',
+      'reveal.done': 'Le dossier contenant le fichier a été ouvert',
+      'share.done': 'Le menu de partage s\'est ouvert',
+      'reveal.fallback': 'Le dossier n\'a pas été reconnu ; le fichier a été ouvert directement',
+    }
+    const de = {
+      'view.label': 'Öffnen',
+      'view.title': 'Mit einer System-App öffnen',
+      'reveal.label': 'Ordner',
+      'reveal.title': 'Übergeordneten Ordner öffnen',
+      'share.label': 'Teilen',
+      'share.title': 'Diese Datei teilen',
+      bridgeDown: 'Die App-Brücke ist nicht erreichbar (Shell antwortet nicht oder die Engine hat keinen lokalen Schlüssel)',
+      bridgeHttp: 'Die App-Brücke hat HTTP {status} zurückgegeben',
+      bridgeNoRoute: 'Die Engine hat keine Weiterleitungsroute (HTTP {status}; das Plugin ist neuer als die Engine – Neuinstallation behebt das)',
+      bridgeBad: 'Die App-Brücke hat eine nicht auswertbare Antwort zurückgegeben',
+      openFailed: 'Öffnen fehlgeschlagen',
+      'view.done': 'Mit einer System-App geöffnet',
+      'reveal.done': 'Übergeordneter Ordner geöffnet',
+      'share.done': 'Teilen-Menü geöffnet',
+      'reveal.fallback': 'Der Ordner wurde nicht erkannt; die Datei wurde direkt geöffnet',
+    }
+    const ru = {
+      'view.label': 'Открыть',
+      'view.title': 'Открыть в системном приложении',
+      'reveal.label': 'Папка',
+      'reveal.title': 'Открыть папку с файлом',
+      'share.label': 'Поделиться',
+      'share.title': 'Поделиться этим файлом',
+      bridgeDown: 'Не удалось связаться с мостом приложения (оболочка не отвечает или движок не получил локальный ключ)',
+      bridgeHttp: 'Мост приложения вернул HTTP {status}',
+      bridgeNoRoute: 'У движка нет маршрута переадресации (HTTP {status}; плагин новее движка — переустановите, чтобы исправить)',
+      bridgeBad: 'Мост приложения вернул неразбираемый ответ',
+      openFailed: 'Не удалось открыть',
+      'view.done': 'Открыто в системном приложении',
+      'reveal.done': 'Папка с файлом открыта',
+      'share.done': 'Открыто меню «Поделиться»',
+      'reveal.fallback': 'Папка не распознана; файл открыт напрямую',
+    }
+    const pt = {
+      'view.label': 'Abrir',
+      'view.title': 'Abrir com um app do sistema',
+      'reveal.label': 'Pasta',
+      'reveal.title': 'Abrir a pasta que contém o arquivo',
+      'share.label': 'Compartilhar',
+      'share.title': 'Compartilhar este arquivo',
+      bridgeDown: 'Não foi possível conectar à ponte do aplicativo (o shell não respondeu ou o motor não tem a chave local)',
+      bridgeHttp: 'A ponte do aplicativo retornou HTTP {status}',
+      bridgeNoRoute: 'O motor não tem uma rota de encaminhamento (HTTP {status}; o plugin é mais novo que o motor — reinstale para corrigir)',
+      bridgeBad: 'A ponte do aplicativo retornou uma resposta impossível de analisar',
+      openFailed: 'Falha ao abrir',
+      'view.done': 'Aberto com um app do sistema',
+      'reveal.done': 'A pasta de origem foi aberta',
+      'share.done': 'O menu de compartilhamento foi aberto',
+      'reveal.fallback': 'A pasta não foi reconhecida; o arquivo foi aberto diretamente',
+    }
     let T = (key, params) => {
       const template = zh[key] === undefined ? key : zh[key];
       if (!params) return template;
@@ -261,6 +363,12 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS);
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'doc-actions: zh');
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'doc-actions: en');
+      ctx.effect(() => ctx.locale.register(NS, 'ja', ja), 'doc-actions: ja');
+      ctx.effect(() => ctx.locale.register(NS, 'es', es), 'doc-actions: es');
+      ctx.effect(() => ctx.locale.register(NS, 'fr', fr), 'doc-actions: fr');
+      ctx.effect(() => ctx.locale.register(NS, 'de', de), 'doc-actions: de');
+      ctx.effect(() => ctx.locale.register(NS, 'ru', ru), 'doc-actions: ru');
+      ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'doc-actions: pt');
       ctx.effect(
         () =>
           ctx.slots.inject('sidebar.right.tab.document.actions', () =>

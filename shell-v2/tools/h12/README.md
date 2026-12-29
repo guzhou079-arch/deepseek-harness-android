@@ -34,8 +34,13 @@ node selfbuild/scripts/assert-h12-seed.js \
 
 引擎未连上时的输入由 `offline.mjs` 的本地草稿编辑器接住，连接后 `page.mjs` 把 `localText` 交给官方输入框。
 目标会话既可能是 `/api/session/create` 新建的空白会话，也可能是 `dsh.sessions.current` 恢复出来的旧会话：
-`h12Link.accepts(id)` 在尚未新建会话（没有 target）时允许第一次打开的会话，在已有 target 时仍只认 target；
-官方会话 `openState === 'open'` 后才转，转移成功才清空本地草稿。
+`h12Link.accepts(id)` 只接受启动前已选中的普通会话，或无选择时由创建请求确认的新会话。
+当前选择、会话打开状态与输入框都匹配后才交接；已有草稿不覆盖，可查看本地原文或手动追加。
+
+`handoff.mjs` 只对已有明确目标的纯文本提供「连接后发送」。手势授权只在本页有效，编辑、取消、隐藏、
+导航或连接失败即撤销；重载只在同源标签页临时恢复相同目标的文字。提交前再次核对会话、原文、输入状态、
+权限与附件，走原有发送动作，不在后台重发。引擎版本不符时仍禁止认证，留在原页便于复制未发的草稿。
+离线回归：`node --test shell-v2/tests/h12-handoff.test.mjs`。
 
 回归时不能只看空 profile：先写 `dsh.sessions.current` 指向一条旧会话，再在引擎未连上时输入草稿，
 连接后旧会话与草稿都应保留；空 profile 的新会话场景也仍要过。`H12Seed` 清单版本变了，种子和 payload 仍要重新对齐。
@@ -63,7 +68,7 @@ node selfbuild/scripts/assert-h12-seed.js \
   `client-modules/lib/index.js`，不再写死。
 
 这些文件按上游 UI 源码的字符串锚点做替换；锚点不唯一时会直接报错。升级 DSH 后必须用新 payload 和对应安装目录重跑
-生成、门禁和隔离流程；不要直接改 `res-*.bin`。`autoConnect` 模式下不走手动启动按钮；
+生成、门禁和隔离流程；不要直接改 `res-*.bin`。`autoConnect` 模式下自动连接，失败时可在原页重试；
 `window.__h12StartOnly` 只保留给隔离测试的手动路径，并用 `typeof` 保护。
 
 工具目录不进入 APK；只有 `assets/h12-seed`、`src` 和 `res` 会进包。
@@ -78,3 +83,4 @@ node shell-v2/tools/h12/verify-trace.mjs [--file <boot-trace.log>] [--run <N>]
 `h12.page.load` → `page.firstContent` → `ui.ready` → `engine.ready` → `h12.auth.inject` →
 `h12.auth AUTH_OK`，且没有 `h12.fallback`；顺便打印各段耗时和「可输入相对引擎就绪」的提前量。
 通过退出 0，缺项/认证失败/已降级退出 1；`--run` 可按 `--runs` 里的序号指定某次启动。
+`ui.sendReady` 单列正文草稿首次可提交的时间；无正文或输入仍受限时不以认证耗时代替。

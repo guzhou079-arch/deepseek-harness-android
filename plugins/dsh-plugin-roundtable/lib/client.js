@@ -397,7 +397,7 @@ window.__ModuleLoader__.load({
       });
     }
     const NS = 'dsh-plugin-roundtable';
-    /** 中文原文即 key：zh 不需要词典（缺词回落成 key 本身），只维护 en。 */
+    /** 中文原文即 key：zh 由 en 的键生成同形词典；新增语言沿用同一组键。 */
     const en = {
  "移除{name}，当前第 {index} 位发言": "Remove {name}, currently speaking position {index}",
  "添加{name}": "Add {name}",
@@ -415,6 +415,108 @@ window.__ModuleLoader__.load({
  "圆桌": "Roundtable",
  "同一句话按顺序回答；后一位能看到前一位的原话。": "They answer one after another; each sees the previous answer."
 };
+    const ja = {
+      "移除{name}，当前第 {index} 位发言": "{name} を削除（現在 {index} 番目の発言順）",
+      "添加{name}": "{name} を追加",
+      "{name} 的推理等级 {level}": "{name} の推論レベル {level}",
+      "模型目录为空，请先在设置里配置模型。": "モデルカタログが空です。先に設定でモデルを構成してください。",
+      "圆桌发言顺序": "円卓の発言順",
+      "发言顺序": "発言順",
+      "点选即加入队尾；移除后重选可调整顺序。": "タップすると末尾に追加されます。順番を変えるには、削除してから選び直してください。",
+      "还没选人，从下方按下方按发言顺序点选。": "まだ誰も選ばれていません。下から発言順に選んでください。",
+      "还没选人，从下方按发言顺序点选。": "まだ誰も選ばれていません。下から発言順に選んでください。",
+      "正在读取模型…": "モデルを読み込み中…",
+      "下次发送将按以上顺序共同回答。": "次回の送信では、上記の順番で全員が回答します。",
+      "再选 1 个模型才会开启圆桌。": "あと 1 つモデルを選ぶと円卓が始まります。",
+      "至少选 2 个；清空即恢复普通聊天。": "2 つ以上選んでください。すべて外すと通常のチャットに戻ります。",
+      "圆桌": "円卓",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "同じメッセージに順番に回答します。後ろのモデルは前のモデルの回答をそのまま見られます。"
+    };
+    const es = {
+      "移除{name}，当前第 {index} 位发言": "Quitar a {name}, ahora en la posición {index} de intervención",
+      "添加{name}": "Añadir {name}",
+      "{name} 的推理等级 {level}": "Nivel de razonamiento de {name}: {level}",
+      "模型目录为空，请先在设置里配置模型。": "El catálogo de modelos está vacío; configura modelos primero en Ajustes.",
+      "圆桌发言顺序": "Orden de intervención en la mesa redonda",
+      "发言顺序": "Orden de intervención",
+      "点选即加入队尾；移除后重选可调整顺序。": "Toca para añadir al final; quita y vuelve a añadir para cambiar el orden.",
+      "还没选人，从下方按下方按发言顺序点选。": "Todavía no hay nadie seleccionado; elige abajo en el orden de intervención.",
+      "还没选人，从下方按发言顺序点选。": "Todavía no hay nadie seleccionado; elige abajo en el orden de intervención.",
+      "正在读取模型…": "Cargando modelos…",
+      "下次发送将按以上顺序共同回答。": "El próximo mensaje lo responderán todos en este orden.",
+      "再选 1 个模型才会开启圆桌。": "Elige un modelo más para iniciar la mesa redonda.",
+      "至少选 2 个；清空即恢复普通聊天。": "Elige al menos 2; al vaciar se reanuda el chat normal.",
+      "圆桌": "Mesa redonda",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "Responden en orden al mismo mensaje; cada uno ve la respuesta textual del anterior."
+    };
+    const fr = {
+      "移除{name}，当前第 {index} 位发言": "Retirer {name}, actuellement en position {index} d'intervention",
+      "添加{name}": "Ajouter {name}",
+      "{name} 的推理等级 {level}": "Niveau de raisonnement pour {name} : {level}",
+      "模型目录为空，请先在设置里配置模型。": "Le catalogue de modèles est vide ; configurez d'abord des modèles dans les paramètres.",
+      "圆桌发言顺序": "Ordre de parole de la table ronde",
+      "发言顺序": "Ordre de parole",
+      "点选即加入队尾；移除后重选可调整顺序。": "Touchez pour ajouter à la fin ; retirez puis rajoutez pour changer l'ordre.",
+      "还没选人，从下方按下方按发言顺序点选。": "Personne n'est encore sélectionné ; choisissez ci-dessous dans l'ordre de parole.",
+      "还没选人，从下方按发言顺序点选。": "Personne n'est encore sélectionné ; choisissez ci-dessous dans l'ordre de parole.",
+      "正在读取模型…": "Chargement des modèles…",
+      "下次发送将按以上顺序共同回答。": "Le prochain message recevra la réponse de tous dans cet ordre.",
+      "再选 1 个模型才会开启圆桌。": "Choisissez un modèle de plus pour démarrer la table ronde.",
+      "至少选 2 个；清空即恢复普通聊天。": "Choisissez-en au moins 2 ; tout effacer rétablit la discussion normale.",
+      "圆桌": "Table ronde",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "Ils répondent dans l'ordre au même message ; chacun voit la réponse exacte du précédent."
+    };
+    const de = {
+      "移除{name}，当前第 {index} 位发言": "{name} entfernen, derzeit an Position {index}",
+      "添加{name}": "{name} hinzufügen",
+      "{name} 的推理等级 {level}": "Denkstufe für {name}: {level}",
+      "模型目录为空，请先在设置里配置模型。": "Der Modellkatalog ist leer; konfiguriere zuerst Modelle in den Einstellungen.",
+      "圆桌发言顺序": "Sprechreihenfolge im Roundtable",
+      "发言顺序": "Sprechreihenfolge",
+      "点选即加入队尾；移除后重选可调整顺序。": "Antippen, um ans Ende zu setzen; entfernen und erneut hinzufügen, um die Reihenfolge zu ändern.",
+      "还没选人，从下方按下方按发言顺序点选。": "Noch niemand ausgewählt; wähle unten in der Sprechreihenfolge.",
+      "还没选人，从下方按发言顺序点选。": "Noch niemand ausgewählt; wähle unten in der Sprechreihenfolge.",
+      "正在读取模型…": "Modelle werden geladen…",
+      "下次发送将按以上顺序共同回答。": "Die nächste Nachricht wird von allen in dieser Reihenfolge beantwortet.",
+      "再选 1 个模型才会开启圆桌。": "Wähle noch ein Modell, um den Roundtable zu starten.",
+      "至少选 2 个；清空即恢复普通聊天。": "Wähle mindestens 2; alle entfernen stellt den normalen Chat wieder her.",
+      "圆桌": "Roundtable",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "Sie antworten nacheinander auf dieselbe Nachricht; jedes sieht die wörtliche Antwort des Vorgängers."
+    };
+    const ru = {
+      "移除{name}，当前第 {index} 位发言": "Убрать {name} (сейчас {index}-й в очереди)",
+      "添加{name}": "Добавить {name}",
+      "{name} 的推理等级 {level}": "Уровень рассуждений для {name}: {level}",
+      "模型目录为空，请先在设置里配置模型。": "Каталог моделей пуст; сначала настройте модели в настройках.",
+      "圆桌发言顺序": "Порядок выступления за круглым столом",
+      "发言顺序": "Порядок выступления",
+      "点选即加入队尾；移除后重选可调整顺序。": "Нажмите, чтобы добавить в конец; уберите и добавьте заново, чтобы изменить порядок.",
+      "还没选人，从下方按下方按发言顺序点选。": "Пока никто не выбран; выберите ниже в порядке выступления.",
+      "还没选人，从下方按发言顺序点选。": "Пока никто не выбран; выберите ниже в порядке выступления.",
+      "正在读取模型…": "Загрузка моделей…",
+      "下次发送将按以上顺序共同回答。": "На следующее сообщение все ответят в этом порядке.",
+      "再选 1 个模型才会开启圆桌。": "Выберите ещё одну модель, чтобы запустить круглый стол.",
+      "至少选 2 个；清空即恢复普通聊天。": "Выберите минимум 2; если очистить, вернётся обычный чат.",
+      "圆桌": "Круглый стол",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "Они отвечают по очереди на одно сообщение; следующий видит дословный ответ предыдущего."
+    };
+    const pt = {
+      "移除{name}，当前第 {index} 位发言": "Remover {name}, atualmente na posição {index} de fala",
+      "添加{name}": "Adicionar {name}",
+      "{name} 的推理等级 {level}": "Nível de raciocínio de {name}: {level}",
+      "模型目录为空，请先在设置里配置模型。": "O catálogo de modelos está vazio; configure modelos primeiro nas Configurações.",
+      "圆桌发言顺序": "Ordem de fala da mesa redonda",
+      "发言顺序": "Ordem de fala",
+      "点选即加入队尾；移除后重选可调整顺序。": "Toque para adicionar ao final; remova e adicione novamente para reordenar.",
+      "还没选人，从下方按下方按发言顺序点选。": "Ninguém selecionado ainda; escolha abaixo na ordem de fala.",
+      "还没选人，从下方按发言顺序点选。": "Ninguém selecionado ainda; escolha abaixo na ordem de fala.",
+      "正在读取模型…": "Carregando modelos…",
+      "下次发送将按以上顺序共同回答。": "A próxima mensagem será respondida por todos nesta ordem.",
+      "再选 1 个模型才会开启圆桌。": "Escolha mais um modelo para iniciar a mesa redonda.",
+      "至少选 2 个；清空即恢复普通聊天。": "Escolha pelo menos 2; ao limpar, o chat normal volta.",
+      "圆桌": "Mesa redonda",
+      "同一句话按顺序回答；后一位能看到前一位的原话。": "Eles respondem em ordem à mesma mensagem; cada um vê a resposta exata do anterior."
+    };
     let T = (key, params) => {
       const template = key;
       if (!params) return template;
@@ -425,7 +527,7 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS);
       // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
       // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
-      ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), 'roundtable: en');
+      ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])), ja: ja, es: es, fr: fr, de: de, ru: ru, pt: pt }), 'roundtable: en');
       ctx.slots.inject('conversation.view', () => ctx.slots.register(
         {
           name: 'conversation.view',
@@ -439,7 +541,7 @@ window.__ModuleLoader__.load({
     }
 
     exports.apply = apply;
-    exports.inject = ['slots', 'sessions', 'remote', 'remote.session', 'locale'];
+    exports.inject = ['slots', 'sessions', 'remote', 'remote:session', 'locale'];
     exports.roundtableInternals = { encodeConfig, ensurePromptWrap, flattenCatalog, loadModelCatalog, membersBySession, pickerPanelStyle, wrappedPromptServices };
     return module.exports;
   },

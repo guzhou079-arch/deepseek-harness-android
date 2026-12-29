@@ -112,6 +112,7 @@ public final class CuaPolicyTest {
         check(threw, "non-object body rejected");
 
         eq(0, CuaParams.displayOfWindowId("display:0"), "display:0 parses");
+        eq("display:0", CuaParams.windowIdOf(0), "windowIdOf display:0");
         eq(12, CuaParams.displayOfWindowId("display:12"), "display:12 parses");
         eq("display:12", CuaParams.windowIdOf(12), "windowIdOf");
         String[] badIds = {"0", "display:", "display:-1", "display:1x", "display: 1", "displayx:1", ""};

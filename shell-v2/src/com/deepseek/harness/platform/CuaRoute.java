@@ -3,12 +3,17 @@ package com.deepseek.harness.platform;
 import android.accessibilityservice.AccessibilityService.ScreenshotResult;
 import android.accessibilityservice.AccessibilityService.TakeScreenshotCallback;
 import android.app.KeyguardManager;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
 import android.hardware.display.DisplayManager;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
@@ -22,6 +27,7 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import com.deepseek.harness.bridge.BridgeRequest;
 import com.deepseek.harness.bridge.BridgeResponse;
 import com.deepseek.harness.bridge.SystemBridge;
+import com.deepseek.harness.i18n.NativeText;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -38,11 +44,8 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 系统桥 3081 上的 CUA 只读命名空间（/cua/*）。
- *
- * P0 只提供观察：状态、应用列表/身份、窗口（display 级）、无障碍快照、截图（base64，不落共享存储）。
- * 不提供任何输入、launch/activate 或元素动作；未注册的方法一律 404 / 405，
- * 3181 别名口不登记本前缀，鉴权沿用 PlatformHost 的 X-DSH-Token。
+ * 系统桥的 CUA 命名空间。观察与动作共用 X-DSH-Token；动作目标是应用当前的前台窗口，
+ * 主屏 display:0 与已存在的 DSH 虚拟屏都可选，虚拟屏仍必须仍是当前核心显示。
  *
  * 事件线程上的无障碍读取仍走 AccessibilityService 单例的公开 API；本类不缓存节点，
  * 快照只在 CuaSnapshotStore 里留元数据与树文本，用于过期校验与重新读取提示。
@@ -55,11 +58,14 @@ public final class CuaRoute implements SystemBridge.Route {
     public static final int MAX_DEPTH_DEFAULT = 25;
     public static final int MAX_DEPTH_LIMIT = 100;
     public static final long SNAPSHOT_TTL_MS = CuaSnapshotStore.DEFAULT_TTL_MS;
+    /** 启动命令返回后等待应用真正进入前台的时长（启动命令本身另有 8 秒上限）。 */
+    private static final long LAUNCH_CONFIRM_TIMEOUT_MS = 6000L;
 
     private static final String A11Y_HINT = "无障碍服务未开启：请在手机系统设置 → 无障碍 →（已下载的服务）→ 开启「DeepSeek Harness 屏幕助手」";
 
     private final Context app;
     private final CuaSnapshotStore snapshots = new CuaSnapshotStore(SNAPSHOT_TTL_MS);
+    private static final CuaInputPolicy.Gate actions = new CuaInputPolicy.Gate();
 
     public CuaRoute(Context context) {
         this.app = context.getApplicationContext();
@@ -95,6 +101,32 @@ public final class CuaRoute implements SystemBridge.Route {
             if ("/cua/screenshot".equals(path)) {
                 if (!"GET".equals(request.method)) return error(405, "METHOD_NOT_ALLOWED", "GET required");
                 return screenshot(CuaParams.from(request));
+            }
+            if ("/cua/action".equals(path)) {
+                if (!"POST".equals(request.method)) return error(405, "METHOD_NOT_ALLOWED", "POST required");
+                if (!request.query.isEmpty()) return error(400, "INVALID_ARGUMENT", "JSON body only");
+                try {
+                    CuaParams p = CuaParams.from(request);
+                    String id = p.str("actionId");
+                    if (id == null || !id.matches("[a-f0-9-]{36}")) return failure("INVALID_ARGUMENT", "操作编号无效");
+                    if ("cancel".equals(p.str("action"))) {
+                        actions.cancel(id);
+                        return json(new JSONObject().put("ok", true));
+                    }
+                    Long issued = p.integer("issuedAt");
+                    if (issued == null) return failure("INVALID_ARGUMENT", "缺少操作时间");
+                    String denied = actions.begin(id, issued, System.currentTimeMillis());
+                    if (denied != null) return failure(denied, "请求已过期、已取消或有操作尚未结束");
+                    try {
+                        return action(p);
+                    } finally {
+                        actions.end();
+                    }
+                } catch (IllegalArgumentException bad) {
+                    return failure("INVALID_ARGUMENT", "操作参数无效");
+                } catch (Exception failed) {
+                    return failure("INPUT_FAILED", "操作结果未确认，请先重新读取窗口");
+                }
             }
             return error(404, "NOT_FOUND", "未知 /cua 路由: " + path);
         } catch (IllegalArgumentException bad) {
@@ -261,14 +293,20 @@ public final class CuaRoute implements SystemBridge.Route {
             return failure("INVALID_ARGUMENT", ambiguous.getMessage());
         }
         if (entry == null) return failure("APP_NOT_FOUND", "找不到匹配的应用: " + selector);
-        Set<String> running = runningPackages(liveA11y());
+        AccessibilityService a11y = liveA11y();
+        List<DisplayWindow> foreground = collectDisplayWindows(a11y, entry.pkg);
+        int[] foregroundDisplays = new int[foreground.size()];
+        for (int i = 0; i < foreground.size(); i++) foregroundDisplays[i] = foreground.get(i).displayId;
+        int currentVirtual = currentVirtualDisplay();
+        // running 只表示“有可直接操作的前台窗口”。后台进程没有前台窗口时必须让上游自动 launchApp。
+        boolean operable = CuaInputPolicy.getAppRunning(foregroundDisplays, currentVirtual);
         String signer = CuaApps.signerSha256(app, entry.pkg);
         JSONArray packages = new JSONArray();
         packages.put(entry.pkg);
         JSONObject attributes = new JSONObject();
         attributes.put("android.package", packages);
         JSONObject authorization = new JSONObject();
-        authorization.put("id", CuaIdentity.authorizationId(entry.pkg, signer));
+        authorization.put("id", CuaInputPolicy.authorizationId(entry.pkg, signer));
         authorization.put("name", entry.label);
         authorization.put("attributes", attributes);
         JSONObject o = new JSONObject();
@@ -278,13 +316,234 @@ public final class CuaRoute implements SystemBridge.Route {
         o.put("id", entry.pkg);
         o.put("name", entry.label);
         o.put("bundleId", entry.pkg);
-        o.put("running", running.contains(entry.pkg));
+        o.put("running", operable);
         o.put("authorization", authorization);
+        // 主屏或当前虚拟屏前台时给出该 windowId；没有可操作前台窗口时回主屏，供 launchApp 使用。
+        String targetWindow = CuaInputPolicy.getAppWindow(foregroundDisplays, currentVirtual);
+        o.put("windowId", targetWindow);
+        if ("display:0".equals(targetWindow)) showMainStatus(a11y, 0, entry.pkg, "正在请求");
+        if (currentVirtual > 0) o.put("virtualWindowId", CuaParams.windowIdOf(currentVirtual));
         if (wantIcon != null && wantIcon.booleanValue()) {
             String icon = CuaApps.iconDataUrl(app, entry.pkg);
             if (icon != null) o.put("applicationIcon", icon);
         }
         return json(o);
+    }
+
+    /** 只查询正在运行的核心，不经会隐式拉起核心的代理，也不把投屏当成自动化虚拟屏。 */
+    private int currentVirtualDisplay() {
+        if (Build.VERSION.SDK_INT < 30) return -1;
+        try {
+            DisplayManager dm = (DisplayManager) app.getSystemService(Context.DISPLAY_SERVICE);
+            if (dm == null) return -1;
+            for (Display display : dm.getDisplays()) {
+                if (display.getDisplayId() <= 0 || !display.isValid() || !display.getName().startsWith("DSHVscreen-")) continue;
+                String raw = VscreenCore.coreGet(app, "/vscreen/status", 1000);
+                if (raw == null) return -1;
+                JSONObject status = new JSONObject(raw);
+                if (status.optBoolean("ok") && status.optBoolean("running")
+                        && VscreenCoreSpec.isExpectedBuild(status.optString("build"))
+                        && status.optInt("displayId", -1) == display.getDisplayId()) return display.getDisplayId();
+            }
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    private BridgeResponse action(CuaParams p) throws Exception {
+        String pkg = p.str("package");
+        String window = p.str("windowId");
+        if (!CuaParams.isWindowIdFormat(window)) return failure("INVALID_ARGUMENT", "窗口编号无效");
+        int display = CuaParams.displayOfWindowId(window);
+        if (!CuaParams.windowIdOf(display).equals(window)) return failure("INVALID_ARGUMENT", "窗口编号无效");
+        AccessibilityService service = liveA11y();
+        if (service == null) return failure("ACCESSIBILITY_UNAVAILABLE", A11Y_HINT);
+        if (!Boolean.FALSE.equals(sessionLocked())) return failure("SESSION_LOCKED", "锁屏状态下不执行操作");
+        if (pkg == null || pkg.equals(app.getPackageName())) return failure("INVALID_ARGUMENT", "不能操作宿主应用");
+        String signer = CuaApps.signerSha256(app, pkg);
+        // 主屏不依赖虚拟屏状态；虚拟屏仍必须是当前核心显示。
+        int currentVirtual = display == 0 ? 0 : currentVirtualDisplay();
+        if (!CuaInputPolicy.matches(display, currentVirtual, pkg, signer, p.str("authorizationId"), sessionLocked())) {
+            return failure("WINDOW_CHANGED", "目标显示或应用身份已变化，请重新选择并授权");
+        }
+        String method = p.str("action");
+        showMainStatus(service, display, pkg, actionStatus(method, p));
+        JSONObject response = new JSONObject().put("ok", true).put("package", pkg).put("windowId", window);
+        if ("launchApp".equals(method)) return launchOnDisplay(service, display, pkg, signer, response);
+
+        DisplayWindow target = foregroundTarget(service, display, pkg);
+        if (target == null) return failure("APP_NOT_FOREGROUND", "目标应用不在该显示前台或窗口不唯一");
+        if (p.limit("width", -1, 1, 32768) != target.screenW || p.limit("height", -1, 1, 32768) != target.screenH) {
+            return failure("WINDOW_CHANGED", "窗口尺寸改变，请重新读取");
+        }
+        String snapshotId = p.str("snapshotId");
+        boolean element = "invoke".equals(method) || "setValue".equals(method);
+        if (element && snapshotId == null) return failure("STALE_SNAPSHOT", "需要最新元素快照");
+        AccessibilityNodeInfo[] picked = new AccessibilityNodeInfo[1];
+        try {
+            if (snapshotId != null) {
+                CuaSnapshotStore.Snapshot s = snapshots.current(window, System.currentTimeMillis());
+                if (s == null || !s.id.equals(snapshotId) || !pkg.equals(s.packageName)) {
+                    return failure("STALE_SNAPSHOT", "快照已失效，请重新读取");
+                }
+                int wanted = element ? CuaInputPolicy.required(p, "element", 1, MAX_ELEMENTS_LIMIT) : -1;
+                CuaTreeBuilder tree = new CuaTreeBuilder(s.maxElements, s.maxDepth, s.details);
+                walkNode(target.roots.get(0), 0, tree, new boolean[1], wanted, picked);
+                if (!s.tree.equals(tree.tree()) || snapshots.current(window, System.currentTimeMillis()) != s
+                        || (element && picked[0] == null)) return failure("STALE_SNAPSHOT", "界面已变化，请重新读取");
+            }
+            if ("insert".equals(method)) picked[0] = target.roots.get(0).findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (element || "insert".equals(method)) {
+                AccessibilityNodeInfo node = picked[0];
+                if (node == null || !stillTarget(service, target, pkg, signer, p) || !node.refresh()
+                        || node.getPackageName() == null || !pkg.contentEquals(node.getPackageName())
+                        || node.getWindowId() != target.roots.get(0).getWindowId() || !node.isEnabled() || !node.isVisibleToUser()) {
+                    return failure("WINDOW_CHANGED", "目标控件不可用或已离开当前窗口");
+                }
+                if (!actions.ready(System.currentTimeMillis())) return failure("NATIVE_CANCELLED", "操作已取消或超时");
+                if ("invoke".equals(method)) return json(response.put("dispatched", node.performAction(AccessibilityNodeInfo.ACTION_CLICK)));
+                return editNode(node, p.str("text"), !element, response);
+            }
+            String command = CuaInputPolicy.input(display, target.screenW, target.screenH, p);
+            ShellExecutor.Outcome result = PlatformHost.get(app).shellExecutor().runOnce(command, 9000,
+                    new java.util.concurrent.Callable<Boolean>() {
+                        public Boolean call() { return stillTarget(service, target, pkg, signer, p); }
+                    });
+            if (result == null) return failure("WINDOW_CHANGED", "窗口、触点或授权状态已改变，未发送输入");
+            if (!commandOk(result)) return failure("INPUT_FAILED", "输入未确认，请检查目标显示与特权状态后重新读取");
+            return json(response.put("dispatched", true));
+        } finally {
+            if (picked[0] != null) picked[0].recycle();
+        }
+    }
+
+    private static boolean commandOk(ShellExecutor.Outcome out) {
+        return out != null && out.ok && !out.timedOut && out.error == null && out.exitCode == 0
+                && out.stderr.trim().isEmpty() && !out.stdout.contains("Error:") && !out.stdout.contains("Exception");
+    }
+
+    private boolean stillTarget(AccessibilityService service, DisplayWindow previous, String pkg, String signer, CuaParams p) {
+        if (!displayAlive(previous.displayId) || !signer.equals(CuaApps.signerSha256(app, pkg))) return false;
+        DisplayWindow now = foregroundTarget(service, previous.displayId, pkg);
+        if (now == null || now.screenW != previous.screenW || now.screenH != previous.screenH
+                || now.roots.get(0).getWindowId() != previous.roots.get(0).getWindowId()) return false;
+        if (("click".equals(p.str("action")) || "drag".equals(p.str("action"))) && !insideApplication(now, p)) return false;
+        if (p.str("snapshotId") != null && snapshots.check(now.windowId, p.str("snapshotId"), System.currentTimeMillis()) != null) return false;
+        return liveA11y() == service && Boolean.FALSE.equals(sessionLocked()) && actions.ready(System.currentTimeMillis());
+    }
+
+    private BridgeResponse launchOnDisplay(AccessibilityService service, int display, String pkg, String signer, JSONObject response) throws Exception {
+        PackageManager pm = app.getPackageManager();
+        Intent intent = pm.getLaunchIntentForPackage(pkg);
+        ComponentName name = intent == null ? null : intent.getComponent();
+        boolean main = display == 0;
+        if (!main) {
+            // 虚拟屏保留既有约束：不启动浏览器/无明确入口应用，不迁移已打开的应用。
+            Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.invalid/"))
+                    .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(pkg);
+            Intent http = new Intent(web).setData(Uri.parse("http://example.invalid/"));
+            if (name == null || !pkg.equals(name.getPackageName()) || pm.resolveActivity(web, 0) != null || pm.resolveActivity(http, 0) != null) {
+                return failure("UNSUPPORTED_OPERATION", "不在虚拟屏启动浏览器或无明确入口的应用");
+            }
+            if (runningPackages(service).contains(pkg)) return failure("APP_ALREADY_VISIBLE", "禁止迁移已打开的应用");
+        }
+        String command;
+        if (name != null && pkg.equals(name.getPackageName())) {
+            command = CuaInputPolicy.launch(display, pkg, name.flattenToString());
+        } else if (main) {
+            command = CuaInputPolicy.launchPackage(display, pkg);
+        } else {
+            return failure("UNSUPPORTED_OPERATION", "应用没有可用的启动入口");
+        }
+        ShellExecutor.Outcome result = PlatformHost.get(app).shellExecutor().runOnce(command, 8000,
+                new java.util.concurrent.Callable<Boolean>() {
+                    public Boolean call() {
+                        return displayAlive(display) && signer.equals(CuaApps.signerSha256(app, pkg))
+                                && (main || absentFromWindows(service, pkg)) && liveA11y() == service && Boolean.FALSE.equals(sessionLocked())
+                                && actions.ready(System.currentTimeMillis());
+                    }
+                });
+        if (result == null) return failure("WINDOW_CHANGED", "启动前显示、应用窗口或授权状态已变化");
+        if (!commandOk(result)) return failure("LAUNCH_FAILED", "启动未确认，请检查目标显示与特权状态后重新读取");
+        long deadline = System.currentTimeMillis() + LAUNCH_CONFIRM_TIMEOUT_MS;
+        while (System.currentTimeMillis() < deadline) {
+            if (!actions.ready(System.currentTimeMillis())) return failure("NATIVE_CANCELLED", "启动确认已取消");
+            if (liveA11y() != service || !Boolean.FALSE.equals(sessionLocked())) break;
+            if (displayAlive(display) && foregroundTarget(service, display, pkg) != null) {
+                return json(response.put("dispatched", true).put("running", true));
+            }
+            Thread.sleep(100);
+        }
+        return failure("APP_NOT_FOREGROUND", "尚未确认应用在前台，请重新读取窗口");
+    }
+
+    /** 主屏始终存在；虚拟屏必须仍是当前由核心拥有的 DSH 虚拟屏。 */
+    private boolean displayAlive(int display) {
+        return display == 0 || currentVirtualDisplay() == display;
+    }
+
+    /** 应用发现允许近似结果，启动判断则不能把读取失败当成未运行。 */
+    private static boolean absentFromWindows(AccessibilityService service, String pkg) {
+        SparseArray<List<AccessibilityWindowInfo>> all = service.getWindowsOnAllDisplays();
+        if (all == null || all.get(0) == null || all.get(0).isEmpty()) return false;
+        for (int i = 0; i < all.size(); i++) {
+            List<AccessibilityWindowInfo> list = all.valueAt(i);
+            if (list == null) return false;
+            for (AccessibilityWindowInfo w : list) {
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo root = rootOf(w);
+                if (root == null || root.getPackageName() == null || pkg.contentEquals(root.getPackageName())) return false;
+            }
+        }
+        return true;
+    }
+
+    /** 目标应用在指定 display 的前台窗口；主屏与虚拟屏共用同一检查。 */
+    private DisplayWindow foregroundTarget(AccessibilityService service, int display, String pkg) {
+        SparseArray<List<AccessibilityWindowInfo>> all = service.getWindowsOnAllDisplays();
+        List<AccessibilityWindowInfo> list = all == null ? null : all.get(display);
+        if (list == null) return null;
+        DisplayWindow target = buildDisplayWindow(service, display, list, pkg);
+        if (target == null || target.roots.size() != 1) return null;
+        boolean focusedApp = false;
+        for (A11yWin w : target.a11yWindows) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION && !w.focused) continue;
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION || !pkg.equals(w.pkg) || !w.focused || focusedApp) return null;
+            focusedApp = true;
+        }
+        return focusedApp ? target : null;
+    }
+
+    private boolean insideApplication(DisplayWindow target, CuaParams p) {
+        int x = p.integer("x").intValue(), y = p.integer("y").intValue();
+        int tx = p.limit("toX", x, 0, target.screenW - 1), ty = p.limit("toY", y, 0, target.screenH - 1);
+        Rect area = new Rect(Math.min(x, tx), Math.min(y, ty), Math.max(x, tx) + 1, Math.max(y, ty) + 1);
+        Rect bounds = new Rect();
+        target.roots.get(0).getBoundsInScreen(bounds);
+        if (!bounds.contains(area)) return false;
+        String host = app.getPackageName();
+        for (A11yWin w : target.a11yWindows) {
+            if (w.root == target.roots.get(0)) continue;
+            // 自家主屏 CUA 状态条是只读提示，不能挡住/否决下面的真实触点。
+            if (host.equals(w.pkg) && w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+            if (Rect.intersects(w.bounds, area)) return false;
+        }
+        return true;
+    }
+
+    private static BridgeResponse editNode(AccessibilityNodeInfo node, String text, boolean insert, JSONObject response) throws Exception {
+        if (!node.isEditable() || node.isPassword() || (insert && !node.isFocused())) {
+            return failure("UNSUPPORTED_OPERATION", "需要可编辑的非密码控件，插入时必须聚焦");
+        }
+        if (text == null || text.length() > 8192 || text.indexOf('\0') >= 0) return failure("INVALID_ARGUMENT", "文本无效或过长");
+        if (insert) {
+            CharSequence current = node.getText();
+            String old = current == null || node.isShowingHintText() ? "" : current.toString();
+            text = CuaInputPolicy.insert(old, node.getTextSelectionStart(), node.getTextSelectionEnd(), text);
+            if (text == null) return failure("UNSUPPORTED_OPERATION", "无法确认选区，已取消输入");
+        }
+        Bundle args = new Bundle();
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+        return json(response.put("dispatched", node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)));
     }
 
     // ---------------- /cua/windows ----------------
@@ -301,11 +560,14 @@ public final class CuaRoute implements SystemBridge.Route {
         String appName = CuaApps.label(app, pkg);
         JSONArray arr = new JSONArray();
         List<DisplayWindow> wins = collectDisplayWindows(a11y, pkg);
+        boolean shownOnMain = false;
         for (int i = 0; i < wins.size(); i++) {
             DisplayWindow w = wins.get(i);
             if (displayFilter != null && w.displayId != displayFilter.intValue()) continue;
             arr.put(windowJson(w, appName));
+            if (w.displayId == 0) shownOnMain = true;
         }
+        if (shownOnMain) showMainStatus(a11y, 0, pkg, "读取窗口");
         JSONObject o = new JSONObject();
         o.put("ok", true);
         o.put("package", pkg);
@@ -355,16 +617,17 @@ public final class CuaRoute implements SystemBridge.Route {
                 return failure("APP_NOT_FOREGROUND", "应用 " + pkg + " 不在 "
                         + (requestWindowId != null ? requestWindowId : "display " + wantDisplay) + " 前台");
             }
-            return failure("APP_NOT_FOREGROUND", "应用 " + pkg + " 不在任何显示器的前台；P0 只能观察前台应用");
+            return failure("APP_NOT_FOREGROUND", "应用 " + pkg + " 不在任何显示器的前台");
         }
         long now = System.currentTimeMillis();
+        showMainStatus(a11y, target.displayId, pkg, "读取界面");
         String stale = snapshots.check(target.windowId, expectedSnapshot, now);
         if (stale != null) return failure("STALE_SNAPSHOT", stale);
 
         CuaTreeBuilder builder = new CuaTreeBuilder(maxElements, maxDepth, details);
         boolean[] stopped = new boolean[]{false};
         for (int i = 0; i < target.roots.size(); i++) {
-            walkNode(target.roots.get(i), 0, builder, stopped);
+            walkNode(target.roots.get(i), 0, builder, stopped, -1, null);
             if (stopped[0]) break;
         }
         String tree = builder.tree();
@@ -396,7 +659,8 @@ public final class CuaRoute implements SystemBridge.Route {
         return json(o);
     }
 
-    private void walkNode(AccessibilityNodeInfo node, int depth, CuaTreeBuilder builder, boolean[] stopped) {
+    private void walkNode(AccessibilityNodeInfo node, int depth, CuaTreeBuilder builder, boolean[] stopped,
+                          int wanted, AccessibilityNodeInfo[] picked) {
         if (node == null || stopped[0]) return;
         if (depth > builder.maxDepth()) {
             builder.markTruncated();
@@ -420,7 +684,7 @@ public final class CuaRoute implements SystemBridge.Route {
             boolean selected = false;
             boolean enabled = true;
             boolean focused = false;
-            CharSequence textCs = node.getText();
+            CharSequence textCs = node.isPassword() ? null : node.getText();
             if (textCs != null) text = textCs.toString().trim();
             CharSequence descCs = node.getContentDescription();
             if (descCs != null) desc = descCs.toString().trim();
@@ -453,6 +717,7 @@ public final class CuaRoute implements SystemBridge.Route {
                     stopped[0] = true;
                     return;
                 }
+                if (element == wanted && picked != null) picked[0] = AccessibilityNodeInfo.obtain(node);
             }
             childCount = node.getChildCount();
         } catch (Throwable ignored) {
@@ -469,7 +734,7 @@ public final class CuaRoute implements SystemBridge.Route {
             } catch (Throwable ignored) {
             }
             if (child == null) continue;
-            walkNode(child, depth + 1, builder, stopped);
+            walkNode(child, depth + 1, builder, stopped, wanted, picked);
             try {
                 child.recycle();
             } catch (Throwable ignored) {
@@ -544,8 +809,9 @@ public final class CuaRoute implements SystemBridge.Route {
             if (!displayKnown(displayId)) {
                 return failure("WINDOW_CHANGED", "窗口不存在或显示已关闭: " + windowId + "；请重新 listWindows");
             }
-            return failure("APP_NOT_FOREGROUND", "应用 " + pkg + " 不在 " + windowId + " 前台；P0 只能截取前台应用");
+            return failure("APP_NOT_FOREGROUND", "应用 " + pkg + " 不在 " + windowId + " 前台");
         }
+        showMainStatus(a11y, displayId, pkg, "读取画面");
         Shot shot = capturePng(a11y, displayId);
         if (shot.errorCode != null) return failure(shot.errorCode, shot.errorMessage);
         int[] size = displaySize(displayId);
@@ -662,6 +928,7 @@ public final class CuaRoute implements SystemBridge.Route {
     // ---------------- 窗口枚举（display 级） ----------------
 
     private static final class A11yWin {
+        final Rect bounds = new Rect();
         int type;
         int layer;
         boolean active;
@@ -775,6 +1042,7 @@ public final class CuaRoute implements SystemBridge.Route {
             AccessibilityWindowInfo w = ws.get(i);
             if (w == null) continue;
             A11yWin info = new A11yWin();
+            w.getBoundsInScreen(info.bounds);
             info.type = w.getType();
             info.layer = w.getLayer();
             info.active = w.isActive();
@@ -926,6 +1194,31 @@ public final class CuaRoute implements SystemBridge.Route {
     private String titleOf(DisplayWindow w, String appName) {
         if (w.title != null && !w.title.isEmpty()) return w.title;
         return appName == null ? "" : appName;
+    }
+
+    /** 主屏 CUA 操作时更新状态条；虚拟屏不占物理屏，不显示。 */
+    private void showMainStatus(AccessibilityService service, int display, String pkg, String action) {
+        if (service == null || display != 0 || pkg == null || action == null) return;
+        String appName = CuaApps.label(app, pkg);
+        String prefix = NativeText.translateStringExact(app, "主屏 CUA");
+        String act = NativeText.translateStringExact(app, action);
+        if (prefix == null || prefix.isEmpty()) prefix = "主屏 CUA";
+        if (act == null || act.isEmpty()) act = action;
+        service.showCuaStatus(prefix + " · " + appName + " · " + act);
+    }
+
+    private static String actionStatus(String method, CuaParams p) {
+        if ("click".equals(method)) return "点击";
+        if ("drag".equals(method)) return "拖动/滚动";
+        if ("insert".equals(method)) return "输入";
+        if ("pressKey".equals(method)) {
+            return "back".equals(p.str("key")) ? "返回" : "按键操作";
+        }
+        if ("invoke".equals(method)) return "点击控件";
+        if ("setValue".equals(method)) return "设置文本";
+        if ("launchApp".equals(method)) return "正在启动";
+        if ("cancel".equals(method)) return "取消操作";
+        return "操作中";
     }
 
     // ---------------- 响应封装 ----------------

@@ -1,11 +1,12 @@
 /**
- * CUA native 方法 → 壳 /cua/* HTTP 路由的映射（P0 只读）。
- *
- * 只实现 capabilities.methods 里的 7 个方法；任何输入/启动/元素动作在通道白名单处就被拒。
+ * CUA native 方法 → 壳 /cua/* HTTP 路由。写操作只进入绑定窗口的动作路由。
  * 壳响应在这里做字段校验与形状归一，避免把协议坏数据交给 dsh-cua 的 zod 校验切成连接失败。
  */
 
-export const P0_METHODS = Object.freeze([
+import { randomUUID } from 'node:crypto'
+import { ACTIONS, actionBody } from './actions.js'
+
+export const METHODS = Object.freeze([
   'getCapabilities',
   'listApps',
   'findApps',
@@ -13,27 +14,28 @@ export const P0_METHODS = Object.freeze([
   'listWindows',
   'getState',
   'screenshot',
+  ...ACTIONS,
 ])
 
 export const WINDOW_ID_RE = /^display:(0|[1-9][0-9]{0,8})$/
 
-/** 原生专属方法也不在 P0 白名单里；给更准确的拒绝码，避免权限页出现误导性错误。 */
+/** 桌面系统权限接口与 Android 权限模型不同。 */
 const NATIVE_ONLY_REJECTIONS = new Map([
   ['permissionStatus', {
     code: 'UNSUPPORTED_PLATFORM',
-    message: 'Android 没有 dsh-cua 的 systemPermissions 平台分支（仅 darwin/windows）；P0 不提供系统权限状态，应用授权仍由 getApp 的审批卡处理',
+    message: 'Android 系统权限请在设置中查看，应用授权由 getApp 的审批卡处理',
   }],
   ['requestPermission', {
     code: 'UNSUPPORTED_PLATFORM',
-    message: 'Android P0 不能通过 CUA 申请系统权限；无障碍请让用户在系统设置里手动开启',
+    message: 'Android 不能通过 CUA 申请系统权限；无障碍请在系统设置里手动开启',
   }],
   ['openPermissionSettings', {
     code: 'UNSUPPORTED_PLATFORM',
-    message: 'Android P0 不提供 CUA 跳转系统权限设置；请让用户从系统设置进入无障碍',
+    message: '请从 Android 系统设置进入无障碍',
   }],
   ['applicationIcons', {
     code: 'UNSUPPORTED_OPERATION',
-    message: 'Android P0 的 getApp 直接返回图标（applicationIcon），不支持按路径批量取图标',
+    message: 'Android 的 getApp 直接返回图标（applicationIcon），不支持按路径批量取图标',
   }],
 ])
 
@@ -60,7 +62,7 @@ function packageOfHandle(appHandle) {
 
 function requireWindowId(windowId) {
   if (typeof windowId !== 'string' || windowId.length === 0) {
-    throw methodError('UNSUPPORTED_OPERATION', 'Android P0 是窗口级观察：请先 app.getWindows() 拿 windowId，再在 window 上 getAccessibilityTree()（不提供应用级树）')
+    throw methodError('UNSUPPORTED_OPERATION', '请先 app.getWindows() 拿 windowId，再操作指定窗口（不提供应用级树）')
   }
   if (!WINDOW_ID_RE.test(windowId)) {
     throw methodError('INVALID_ARGUMENT', `windowId 必须形如 display:<id>: ${windowId}`)
@@ -118,6 +120,10 @@ function mapAppRows(body, nameField) {
   })
 }
 
+function sameBounds(a, b) {
+  return Boolean(a && b) && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+}
+
 /**
  * @param {{ bridge: { call: Function }, timeoutMs?: number, logger?: (message: string) => void }} deps
  */
@@ -130,6 +136,29 @@ export function createMethods(deps) {
     ...spec,
     timeoutMs: spec.timeoutMs !== undefined ? spec.timeoutMs : defaultTimeoutMs,
   })
+  // 上游在 getApp 返回后审批，后续动作必须仍属于同一连接、同一签名和同一应用身份。
+  const bindings = new Map()
+
+  // 每个绑定按观察到的 windowId 记录 bounds/snapshotId；主屏 display:0 与虚拟屏用同一套。
+  // 观察列表变化或尺寸改变时丢弃对应快照，避免旧树配新窗口。
+  function observe(handle, windows) {
+    const target = bindings.get(handle)
+    if (target) {
+      const seen = new Set()
+      for (const w of windows) {
+        seen.add(w.windowId)
+        const current = target.windows.get(w.windowId)
+        if (current) {
+          if (current.bounds && !sameBounds(current.bounds, w.bounds)) current.snapshotId = undefined
+          current.bounds = w.bounds
+        } else {
+          target.windows.set(w.windowId, { bounds: w.bounds })
+        }
+      }
+      for (const id of [...target.windows.keys()]) if (!seen.has(id)) target.windows.delete(id)
+    }
+    return windows
+  }
 
   async function getCapabilities(params, context) {
     const status = await callBridge({ method: 'GET', path: '/cua/status', signal: context.signal })
@@ -197,6 +226,29 @@ export function createMethods(deps) {
       && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(body.applicationIcon)) {
       result.applicationIcon = body.applicationIcon
     }
+    if (result.appHandle !== `pkg:${body.package}`) throw methodError('BRIDGE_PROTOCOL', '应用句柄与包名不匹配')
+    // 新壳回真实目标窗口（主屏或虚拟屏）；旧壳只有 virtualWindowId；都没有时按主屏兜底。
+    let windowId = 'display:0'
+    if (body.windowId !== undefined) {
+      if (typeof body.windowId !== 'string' || !WINDOW_ID_RE.test(body.windowId)) {
+        throw methodError('BRIDGE_PROTOCOL', '/cua/app/get 的 windowId 非法')
+      }
+      windowId = body.windowId
+    } else if (body.virtualWindowId !== undefined) {
+      if (typeof body.virtualWindowId !== 'string' || !WINDOW_ID_RE.test(body.virtualWindowId)) {
+        throw methodError('BRIDGE_PROTOCOL', '/cua/app/get 的 virtualWindowId 非法')
+      }
+      windowId = body.virtualWindowId
+    }
+    const previous = bindings.get(result.appHandle)
+    if (previous && previous.authorizationId !== auth.id) {
+      previous.revoked = true
+      throw methodError('APP_IDENTITY_CHANGED', '应用身份已变，请重新建立连接并授权')
+    }
+    bindings.set(result.appHandle, {
+      package: body.package, name: result.name, authorizationId: auth.id,
+      running: result.running, launchWindowId: windowId, windows: new Map(),
+    })
     return result
   }
 
@@ -208,7 +260,7 @@ export function createMethods(deps) {
       query: { package: pkg },
       signal: context.signal,
     })
-    return mapWindows(body)
+    return observe(params.appHandle, mapWindows(body))
   }
 
   async function getState(params, context) {
@@ -228,7 +280,10 @@ export function createMethods(deps) {
     if (body.windowId !== windowId) {
       throw methodError('WINDOW_CHANGED', `快照属于 ${String(body.windowId)} 而不是请求的 ${windowId}；请重新 listWindows/getState`)
     }
-    const windows = mapWindows(body)
+    const windows = observe(params.appHandle, mapWindows(body))
+    const target = bindings.get(params.appHandle)
+    const observedWindow = target?.windows.get(windowId)
+    if (observedWindow) observedWindow.snapshotId = body.snapshotId
     const result = {
       appHandle: params.appHandle,
       windowId,
@@ -274,6 +329,16 @@ export function createMethods(deps) {
     const coordinateSpace = body.coordinateSpace === 'window-points' || body.coordinateSpace === 'window-pixels'
       ? body.coordinateSpace
       : 'window-pixels'
+    const binding = bindings.get(params.appHandle)
+    if (binding) {
+      const current = binding.windows.get(windowId)
+      if (current) {
+        if (!sameBounds(current.bounds, bounds)) current.snapshotId = undefined
+        current.bounds = bounds
+      } else {
+        binding.windows.set(windowId, { bounds })
+      }
+    }
     return {
       mimeType: 'image/png',
       data: body.data,
@@ -283,6 +348,38 @@ export function createMethods(deps) {
       bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
       coordinateSpace,
     }
+  }
+
+  async function act(method, params, signal) {
+    const target = bindings.get(params.appHandle)
+    if (target?.revoked) throw methodError('APP_IDENTITY_CHANGED', '应用身份已变，请重新建立连接并授权')
+    const body = actionBody(method, params, target)
+    signal?.throwIfAborted()
+    const actionId = randomUUID()
+    body.actionId = actionId
+    body.issuedAt = Date.now()
+    let reply
+    try {
+      reply = await callBridge({ method: 'POST', path: '/cua/action', body, signal })
+    } catch (error) {
+      // 断开 HTTP 并不等价于取消壳内任务。只撤销指定请求，不重发动作或输入内容。
+      if (signal?.aborted || ['BRIDGE_TIMEOUT', 'BRIDGE_UNAVAILABLE', 'NATIVE_CANCELLED'].includes(error.code)) {
+        await callBridge({ method: 'POST', path: '/cua/action', body: { action: 'cancel', actionId }, timeoutMs: 800 }).catch(() => {})
+      }
+      throw error
+    } finally {
+      const observed = target?.windows.get(params.windowId)
+      if (observed) observed.snapshotId = undefined
+    }
+    if (reply?.ok !== true || reply.package !== body.package || reply.windowId !== body.windowId || typeof reply.dispatched !== 'boolean') {
+      throw methodError('BRIDGE_PROTOCOL', '无法确认操作结果，重新读取窗口后再决定是否重试')
+    }
+    if (method === 'launchApp') {
+      if (!reply.dispatched || reply.running !== true) throw methodError('APP_NOT_FOREGROUND', '无法确认应用在目标显示前台')
+      target.running = true
+      return { appHandle: params.appHandle, name: target.name, bundleId: target.package, running: true }
+    }
+    return { dispatched: reply.dispatched }
   }
 
   const handlers = {
@@ -296,21 +393,19 @@ export function createMethods(deps) {
   }
 
   return {
-    supported: P0_METHODS,
+    supported: METHODS,
     /**
      * @param {string} method
      * @param {Record<string, unknown>} params
      * @param {{ signal?: AbortSignal }} [context]
      */
     async dispatch(method, params, context = {}) {
-      const handler = handlers[method]
-      if (!handler) {
-        throw methodError('UNSUPPORTED_OPERATION', `P0 只读 provider 不支持方法 ${method}`)
-      }
+      if (!METHODS.includes(method)) throw methodError('UNSUPPORTED_OPERATION', `Android 不支持方法 ${method}`)
       if (params !== undefined && !isObject(params)) {
         throw methodError('INVALID_ARGUMENT', 'params 必须是对象')
       }
-      return handler(params || {}, { signal: context.signal })
+      if (ACTIONS.includes(method)) return act(method, params || {}, context.signal)
+      return handlers[method](params || {}, { signal: context.signal })
     },
     /** 白名单外的 method 一律拒绝并给出错误码；通道用它回 error 帧而不杀连接。 */
     rejectUnsupported(method) {
@@ -318,7 +413,7 @@ export function createMethods(deps) {
       if (known) return { ...known }
       return {
         code: 'UNSUPPORTED_OPERATION',
-        message: `P0 只读 provider 不支持方法 ${method}；可用：${P0_METHODS.join(', ')}`,
+        message: `Android 不支持方法 ${method}；可用：${METHODS.join(', ')}`,
       }
     },
   }

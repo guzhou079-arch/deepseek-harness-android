@@ -109,6 +109,8 @@ for f in $FILES; do
   case "$f" in shell-v2/assets/h12-seed/res-*.bin) continue;; esac
   # 随源构建依赖（语音 JNI/运行时、Shizuku SDK）二进制体积大，但出包必须有。
   case "$f" in selfbuild/shell-v2-libs/*.jar|selfbuild/shell-v2-libs/native/*/*.so|android-app/libs/*.aar) continue;; esac
+  # android-console 的界面字典让客户端源码超过 640KB；它是正常前端源码，不是误入库的生成物，只按路径放行。
+  case "$f" in plugins/dsh-android-console/lib/client.js) continue;; esac
   SZ=$(wc -c < "$f" 2>/dev/null || echo 0)
   [ "$SZ" -gt 655360 ] && BIG="$BIG      $f ($((SZ / 1024))KB)
 "

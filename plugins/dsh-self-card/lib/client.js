@@ -31,6 +31,42 @@ window.__ModuleLoader__.load({
       notReady: 'Panel is not ready yet',
       notReadyHint: 'Restart the App once after installing the plugin so the engine reloads it.',
     }
+    const ja = {
+      panelLabel: '私は誰',
+      checking: '読み込み中…',
+      notReady: 'パネルの準備ができていません',
+      notReadyHint: 'プラグインをインストールした直後は、アプリを一度再起動してください（エンジンがプラグインを再読み込みします）。',
+    }
+    const es = {
+      panelLabel: '¿Quién soy?',
+      checking: 'Cargando…',
+      notReady: 'El panel aún no está listo',
+      notReadyHint: 'Reinicia la app una vez después de instalar el plugin para que el motor lo vuelva a cargar.',
+    }
+    const fr = {
+      panelLabel: 'Qui suis-je',
+      checking: 'Chargement…',
+      notReady: 'Le panneau n\'est pas encore prêt',
+      notReadyHint: 'Redémarrez l\'application une fois après avoir installé le plugin pour que le moteur le recharge.',
+    }
+    const de = {
+      panelLabel: 'Wer bin ich',
+      checking: 'Wird geladen…',
+      notReady: 'Das Panel ist noch nicht bereit',
+      notReadyHint: 'Starte die App nach der Installation des Plugins einmal neu, damit die Engine es neu lädt.',
+    }
+    const ru = {
+      panelLabel: 'Кто я',
+      checking: 'Загрузка…',
+      notReady: 'Панель ещё не готова',
+      notReadyHint: 'После установки плагина перезапустите приложение один раз, чтобы движок заново загрузил установленный плагин.',
+    }
+    const pt = {
+      panelLabel: 'Quem sou eu?',
+      checking: 'Carregando…',
+      notReady: 'O painel ainda não está pronto',
+      notReadyHint: 'Reinicie o aplicativo uma vez depois de instalar o plugin para que o motor recarregue o plugin.',
+    }
     let T = (key, params) => {
       const template = zh[key] === undefined ? key : zh[key];
       if (!params) return template;
@@ -97,6 +133,12 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS);
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'self-card: zh');
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'self-card: en');
+      ctx.effect(() => ctx.locale.register(NS, 'ja', ja), 'self-card: ja');
+      ctx.effect(() => ctx.locale.register(NS, 'es', es), 'self-card: es');
+      ctx.effect(() => ctx.locale.register(NS, 'fr', fr), 'self-card: fr');
+      ctx.effect(() => ctx.locale.register(NS, 'de', de), 'self-card: de');
+      ctx.effect(() => ctx.locale.register(NS, 'ru', ru), 'self-card: ru');
+      ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'self-card: pt');
       const cfg = settings(config);
       // 浏览器侧的 entry 不带 patch 里的 config，所以叫法问服务端要一次（/api/me 的 meta）；
       // 拿不到就退回默认的中性名，面板照常能用。
@@ -105,7 +147,10 @@ window.__ModuleLoader__.load({
         if (r.ok) {
           const data = await r.json();
           const meta = data && data.meta;
-          if (meta && typeof meta.label === 'string' && meta.label) cfg.label = meta.label;
+          // The server only knows zh/en, so its built-in default name would override the
+          // localized label; honor meta.label only when it is a custom name.
+          const builtinLabels = ['我是谁', 'Who I am', zh.panelLabel, en.panelLabel];
+          if (meta && typeof meta.label === 'string' && meta.label && builtinLabels.indexOf(meta.label) < 0) cfg.label = meta.label;
         }
       } catch { /* 用默认值 */ }
       const Panel = makePanel(cfg);

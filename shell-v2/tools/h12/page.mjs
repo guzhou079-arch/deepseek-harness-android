@@ -1,5 +1,19 @@
 import {ns,names,startupRoster} from './inventory.mjs';
 import {assemble} from './assemble.mjs';
+import {createHandoff} from './handoff.mjs';
+import {H12_TEXT} from './i18n.mjs';
+
+// Installed before the seed's boot modules so H12-only boot UI follows the
+// user's DSH language instead of falling back to Chinese literals.
+function localeInit(){
+  const data=JSON.stringify(H12_TEXT).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  return '(function(){var T='+data+';var L=["zh","en","ja","es","fr","de","ru","pt"];'+
+    'function language(){var l="";try{var cs=document.cookie.split(";");for(var i=0;i<cs.length;i++){var s=cs[i].trim();if(s.indexOf("dsh_locale=")===0){l=decodeURIComponent(s.slice(11));break;}}}catch(e){}'+
+    'if(!l){try{var p=window.dshNativeLocale&&JSON.parse(window.dshNativeLocale.read()||"{}");if(p&&p.preference)l=p.preference;}catch(e){}}'+
+    'if(!l)l=(navigator.language||"zh");l=String(l).toLowerCase().split("-")[0];l=L.indexOf(l)>=0?l:(l.indexOf("zh")===0?"zh":"en");return l;}'+
+    'window.__h12Lang=language;window.__h12T=function(k){var l=language(),d=T[l]||{};return d[k]!==undefined?d[k]:(T.en[k]!==undefined?T.en[k]:k);};'+
+    '})();';
+}
 
 function install(originals,config){
   const staged=config?.staged===true,essential=new Set(config?.essential??[]);
@@ -16,6 +30,14 @@ function install(originals,config){
     total:0,applied:0,remaining:0,fullReady:false,restPhase:staged?'idle':'complete',staged,sessionLive:false,sessionLiveAt:0};
   if(autoConnect)info.phase='starting';
   const marks={};
+  function selectedSession(){
+    try {
+      const current=JSON.parse(localStorage.getItem('dsh.sessions.current') ?? '{}');
+      if(current.subagentAddress!==undefined)return null;
+      return current.sessionId===undefined?'':typeof current.sessionId==='string'&&current.sessionId||null;
+    } catch {return null}
+  }
+  const initialSession=selectedSession();
   let authorized=false,target,fullGraph=null,fullRows=null,restRequested=false,restPromise=null,syncChain=Promise.resolve();
   let entriesRef=null,originalSync=null,originalReconcile=null,parallelUsed=false,beginStyleBatch=null,endStyleBatch=null;
   const emit=()=>{for(const notify of listeners)notify()};
@@ -219,6 +241,7 @@ function install(originals,config){
   }
   window.h12Link={
     marks,
+    initialSession,selectedSession,attempt:0,
     autoConnect,
     info,staged,ready:ready.promise,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},snapshot:()=>info.phase,
     restSnapshot:()=>staged?info.restPhase+':'+info.remaining:'',
@@ -251,9 +274,16 @@ function install(originals,config){
       if(!['offline','failed'].includes(info.phase))return;
       set('starting');
       if(typeof window.__h12StartOnly==='function')window.__h12StartOnly('start');
-      else console.error('H12_START_UNAVAILABLE');
+      else try {
+        if(!JSON.parse(window.dshshell.ctlAct('h12.retry','')).ok)set('failed');
+      } catch {set('failed')}
     },
-    fail(){if(!authorized)set('failed')},
+    fail(mismatch=false){
+      if(authorized)return false;
+      window.h12Link.attempt++;
+      set(mismatch?'incompatible':'failed');
+      return window.h12Link.hasDraft?.() || !!document.querySelector('[data-composer-input][contenteditable=true]')?.textContent;
+    },
     async verify(){
       if(info.phase!=='starting')throw Error('No active launch');
       const r=await fetchRaw('/',{redirect:'error',cache:'no-store'});
@@ -283,56 +313,89 @@ function install(originals,config){
       authorized=true;
       set('syncing');ready.resolve();
     },
-    accepts:id=>authorized&&id!==undefined&&(target===undefined||id===target)&&info.transfers===0,
+    accepts:id=>authorized&&!!id&&initialSession!==null&&id===(initialSession||target)&&info.transfers===0,
     transferred(){info.transfers++}
   };
 }
 
 const hooks=`
   const engine = window.h12Link;
+  const handoff = react.useSyncExternalStore(flow.subscribe,flow.snapshot);
+  const queued = handoff==='queued'||handoff==='armed';
+  const cancelTap = react.useRef(false);
+  const conflict = handoff==='conflict' && !local;
   const linkPhase = react.useSyncExternalStore(engine.subscribe, engine.snapshot);
   const restState = react.useSyncExternalStore(engine.subscribe, engine.restSnapshot);
   const restPhase = restState.split(':')[0];
   const h12Partial = !engine.staged && linkPhase==='partial';
-  const linkStatus = linkPhase==='failed'?'连接失败，草稿已保留':
-    linkPhase==='offline'?'内核未启动':
-    linkPhase==='starting'?'正在启动，可继续写':
-    h12Partial?'部分功能加载失败，草稿已保留':
-    linkPhase==='online'&&engine.staged&&restPhase==='complete'?'全部功能已就绪':
-    linkPhase==='online'&&engine.staged&&restPhase==='loading'?'核心已连接，正在加载其余功能':
-    linkPhase==='online'&&engine.staged&&restPhase==='failed'?'核心已连接，其余功能加载失败':
-    linkPhase==='online'&&engine.staged?'核心已连接，可继续写':'正在恢复会话';
+  const linkStatus = conflict?window.__h12T('启动时的草稿未合并'):
+    queued?window.__h12T('待发到上次对话'):
+    linkPhase==='incompatible'?window.__h12T('版本变更，请先复制草稿'):
+    linkPhase==='failed'?window.__h12T('连接失败，草稿已保留'):
+    linkPhase==='offline'?window.__h12T('内核未启动'):
+    linkPhase==='starting'?(local&&flow.canArm()?window.__h12T('上次对话 · 连接中'):window.__h12T('正在连接，可先写')):
+    h12Partial?window.__h12T('部分功能加载失败，草稿已保留'):
+    linkPhase==='online'&&engine.staged&&restPhase==='complete'?window.__h12T('全部功能已就绪'):
+    linkPhase==='online'&&engine.staged&&restPhase==='loading'?window.__h12T('核心已连接，正在加载其余功能'):
+    linkPhase==='online'&&engine.staged&&restPhase==='failed'?window.__h12T('核心已连接，其余功能加载失败'):
+    linkPhase==='online'&&engine.staged?window.__h12T('核心已连接，可继续写'):
+    linkPhase==='online'&&local&&!engine.initialSession?window.__h12T('选择工作区后可发送'):window.__h12T('正在恢复会话');
   const launchLabel = engine.staged
-    ? linkPhase==='failed'?'重新启动':linkPhase==='offline'?'启动内核':linkPhase==='online'?'已连接':'连接中…'
-    : linkPhase==='failed'?'重新启动':linkPhase==='offline'?'启动内核':h12Partial?'重试加载失败功能':'连接中…';
-  // 连接后可能恢复上次会话（dsh.sessions.current），草稿不能只等新建的空白会话。
-  const h12SessionOpen = useSession(s => s.openState === 'open');
+    ? linkPhase==='failed'?window.__h12T('重新启动'):linkPhase==='offline'?window.__h12T('启动内核'):linkPhase==='online'?window.__h12T('已连接'):window.__h12T('连接中…')
+    : linkPhase==='failed'?window.__h12T('重试'):linkPhase==='offline'?window.__h12T('启动内核'):h12Partial?window.__h12T('重试加载'):window.__h12T('连接中…');
+  const h12SessionOpen = historyOpen && !removed && !inert && live && !local;
   react.useEffect(()=>{
     if(live&&sessionId!==void 0)engine.markSessionLive?.();
   },[live,sessionId,engine]);
+  const handoffReady = (linkPhase==='online' || h12Partial) && h12SessionOpen && !locked && !machineBusy;
   react.useLayoutEffect(()=>{
-    if(!live || inert || removed || !h12SessionOpen || !localText || !engine.accepts(sessionId))return;
-    const text=localText;
-    if(keyboard.requestDraftInitialization({prompt:text,whenDraftExists:'keep'})==='applied' && keyboard.snapshot.draft===text){
-      localText='';
-      engine.transferred();
+    if(live && sessionId && !engine.accepts(sessionId) && handoff==='queued')flow.cancel();
+    if(handoff==='armed'){
+      flow.finish(sessionId,keyboard,handoffReady && !primaryDisabled && !primaryStops && !primaryRetries &&
+        !promptDenied && !commandMenuOpen && !running && !submissionPending && !pendingHumanInput &&
+        subagent===null && plainMessageDraft && !attachments.length && draft===keyboard.snapshot.draft &&
+        cardRef.current?.getClientRects().length>0 && !cardRef.current.closest('[inert]'),onPrimary);
+      return;
     }
-  },[live,inert,removed,h12SessionOpen,sessionId,keyboard,engine]);
+    if(handoffReady && !conflict && flow.text && flow.attach(sessionId,keyboard))localText='';
+  });
+  react.useEffect(()=>{
+    if(!handoffReady || promptDenied || primaryDisabled || primaryStops || primaryRetries || !plainMessageDraft ||
+      !engine.info.fullReady || engine.marks.sendReadyAt!==undefined)return;
+    engine.marks.sendReadyAt=performance.now();
+    console.log('DSH_UI_SEND_READY');
+  },[handoffReady,promptDenied,primaryDisabled,primaryStops,primaryRetries,plainMessageDraft,engine]);
 `;
 const launch=`
-  (local || h12Partial || (engine.staged && linkPhase==='online' && restPhase!=='complete')) && (0,react_jsx_runtime.jsxs)('div',{
+  (local || queued || conflict || h12Partial || (engine.staged && linkPhase==='online' && restPhase!=='complete')) && (0,react_jsx_runtime.jsxs)('div',{
     className:InputBar_module_css_default.accessory,
-    style:{justifyContent:'space-between',flexWrap:'wrap'},
+    'data-h12-status':linkPhase,'data-h12-state':handoff,
     children:[
-      (0,react_jsx_runtime.jsx)('span',{role:'status',style:{color:'var(--dsw-alias-label-secondary)'},children:linkStatus}),
-      (!engine.autoConnect || h12Partial) && (0,react_jsx_runtime.jsx)('button',{type:'button','data-h12-launch':true,
+      (0,react_jsx_runtime.jsx)('span',{role:'status',children:linkStatus}),
+      (queued || (local && flow.canArm())) && (0,react_jsx_runtime.jsx)('button',{type:'button','data-h12-queue':true,
+        'aria-label':queued?window.__h12T('取消待发'):window.__h12T('连接后发送到上次对话'),
+        onMouseDown:keepFocus,
+        onPointerDown:()=>{cancelTap.current=queued;if(queued)flow.cancel()},
+        onClick:e=>{
+          if(!e.isTrusted)return;
+          if(cancelTap.current && e.detail){cancelTap.current=false;return}
+          if(queued)flow.cancel();else if(local)flow.arm(draft,editor.isComposing());
+        },
+        children:queued?window.__h12T('取消待发'):window.__h12T('连接后发送')}),
+      conflict && (0,react_jsx_runtime.jsxs)('details',{children:[
+        (0,react_jsx_runtime.jsx)('summary',{children:window.__h12T('查看草稿')}),
+        (0,react_jsx_runtime.jsx)('textarea',{'aria-label':window.__h12T('启动草稿'),readOnly:true,value:flow.text}),
+        handoffReady && engine.accepts(sessionId) && (0,react_jsx_runtime.jsx)('button',{type:'button',onClick:()=>{if(flow.attach(sessionId,keyboard,true))localText=''},children:window.__h12T('追加到当前草稿')})
+      ]}),
+      linkPhase==='incompatible' && (0,react_jsx_runtime.jsx)('button',{type:'button',
+        onClick:()=>window.dshshell.ctlAct('h12.direct',''),children:window.__h12T('进入直连页')}),
+      (!engine.autoConnect || h12Partial || linkPhase==='failed') && (0,react_jsx_runtime.jsx)('button',{type:'button','data-h12-launch':true,
         disabled:!['offline','failed'].includes(linkPhase)&&!h12Partial,onClick:h12Partial?engine.retryFailed:engine.start,
-        style:{border:'1px solid var(--dsw-alias-border-l2)',background:'var(--dsw-alias-interactive-bg-hover)',color:'inherit',borderRadius:20,minHeight:44,padding:'0 16px',font:'inherit'},
         children:launchLabel}),
       engine.staged && linkPhase==='online' && (0,react_jsx_runtime.jsx)('button',{type:'button','data-h12-load-rest':true,
         disabled:restPhase!=='idle',onClick:()=>engine.loadRest(),
         style:{border:'1px solid var(--dsw-alias-border-l2)',background:'var(--dsw-alias-interactive-bg-hover)',color:'inherit',borderRadius:20,minHeight:44,padding:'0 16px',font:'inherit'},
-        children:restPhase==='idle'?'加载其余功能':restPhase==='loading'?'加载中…':restPhase==='complete'?'其余功能已加载':'加载失败'})
+        children:restPhase==='idle'?window.__h12T('加载其余功能'):restPhase==='loading'?window.__h12T('加载中…'):restPhase==='complete'?window.__h12T('其余功能已加载'):window.__h12T('加载失败')})
     ]}),
 `;
 function extend(id,src,once){
@@ -343,16 +406,18 @@ function extend(id,src,once){
       'const start=async()=>{await window.h12Link.ready;if(disposed||connection.interactions===`none`)return;');
     return once(src,'this.ownerCtx.emit(`connection/reset`)','window.h12Link.info.connected++;this.ownerCtx.emit(`connection/reset`)');
   }
-  const marker='const editor = local?.editor ?? keyboard?.editor ?? null;';
-  src=once(src,marker,marker+hooks);
-  src=once(src,'内核未启动，可先写草稿','写下草稿，连接后再发送');
+  src=once(src,"let localText = '';",`const flow = (${createHandoff.toString()})(window.h12Link,window);
+    let localText = flow.text;
+    window.h12Link.hasDraft=()=>!!flow.text;`);
+  src=once(src,'setValue(localText);','flow.update(localText);setValue(localText);');
+  const marker='const claimActive =';
+  src=once(src,marker,hooks+marker);
+  src=once(src,'"内核未启动，可先写草稿"','window.__h12T("写下消息…")');
   const button='accessory !== void 0 &&';
   return once(src,button,launch+button);
 }
 // 连接前侧栏空态是官方 UI 的「暂无会话」，容易被当成历史丢失；启动阶段临时换成连接提示。
 function installSidebarHint(){
-  const connectingText='正在连接，会话稍后加载';
-  const emptyText='暂无会话';
   let timer=null;
   function phase(){
     try{return window.h12Link?window.h12Link.info.phase:undefined}catch(e){return undefined}
@@ -360,6 +425,9 @@ function installSidebarHint(){
   function apply(connecting){
     const drawer=document.querySelector('[data-sidebar-drawer]');
     if(!drawer)return;
+    const tt=window.__h12T||function(k){return k};
+    const connectingText=tt('正在连接，会话稍后加载');
+    const emptyText=tt('暂无会话');
     const want=connecting?connectingText:emptyText;
     const walker=document.createTreeWalker(drawer,NodeFilter.SHOW_TEXT);
     let node;
@@ -388,5 +456,5 @@ export function page({fullBoot=false,staged=false,parallelSync=false,parallelDef
   const first=startupRoster();
   const roster=fullBoot?names:names.filter(n=>first.includes(n)||n===ns+'client-hmr');
   const config={staged,essential:staged?roster:[],parallelSync,parallelDefer,coalesceStyles,prefetchWait,preloadWait,yieldBeforeCreates,autoConnect};
-  return assemble({roster,link:{extend,init:originals=>`(${install.toString()})(${JSON.stringify(originals)},${JSON.stringify(config)});(${installSidebarHint.toString()})();`}});
+  return assemble({roster,link:{extend,init:originals=>localeInit()+`(${install.toString()})(${JSON.stringify(originals)},${JSON.stringify(config)});(${installSidebarHint.toString()})();`}});
 }

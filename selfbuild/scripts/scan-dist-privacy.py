@@ -287,7 +287,17 @@ def scan(apk, overlay, wallpaper):
             forbidden = r'dsh-bg-user|keystore|\.(?:p12|pfx)$|(?:^|/)AGENTS\.md$|selfbuild/|PATCH-NOTES|whale-shota|archive-2\.5d|\.(?:bak|orig|pre-lan)(?:-[\d.]+)?$|session\.v4\.jsonl|\.credentials|(?:^|/)review\.json|(?:^|/)skills-local/'
             # 背景图资产已下线，文件名规则里的 dsh-bg-user 不再有放行分支：
             # 曾经的「自用包放行」跟的是一张已经删掉的照片，留着那条分支等于留一道静默通道。
-            problems.extend('forbidden filename: ' + n for n in names if re.search(forbidden, n, re.I))
+            # 内置的 dsh-selfbuild 技能目录名会命中上面的 selfbuild/ 子串（dsh-selfbuild）；
+            # 它是公开的内置技能，不是本地 selfbuild 工作目录。按路径+完整 sha256 放行，
+            # 内容仍走后续全部隐私规则；文件一变就要重新复核。
+            forbidden_exceptions = {
+                'dshhome/skills/dsh-selfbuild/SKILL.md': 'f016b839695d73f37b2fb6fbc2a239af1e08c917ed20c52e4efe9d0e13f63952',
+            }
+            for n in names:
+                if re.search(forbidden, n, re.I):
+                    if forbidden_exceptions.get(n) == hashlib.sha256(inner.read(n)).hexdigest():
+                        continue
+                    problems.append('forbidden filename: ' + n)
             problems.extend('purge filename: ' + n for n in names if 'purge' in n.lower())
             profile = 'dshhome/profiles/web/package.json'
             if profile not in names:
@@ -380,15 +390,15 @@ def scan(apk, overlay, wallpaper):
                     'labels': ('local dependency',),
                 },
                 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-secret-mask/README.md': {
-                    'sha256': '94c3a26592c95dba654a757ebf22357639411f4732490fe924ab45104b8debd8',
+                    'sha256': '97e8f888cb75570eb91e7390b1ec90329b82ae0c36b053e2877e430b23c75955',
                     'labels': ('credential',),
                 },
                 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-secret-mask/README.zh.md': {
-                    'sha256': '6b8934164f7c6edcacac4acd0be2642c86affc920d94b380667fa0d2e72fc2c6',
+                    'sha256': '52d3e77c440f67b8a7220975de5fa83012d9c107b846e8b16d84b512fa33d655',
                     'labels': ('credential',),
                 },
                 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-secret-mask/lib/client.js': {
-                    'sha256': '593068f78bf808c137e120a07ed56e02f91ae372fd864d3aa45326b19db43168',
+                    'sha256': 'a0c0b3fe03ba029b4ce3a7677fa310f32f50eaf625224b648ecc75a04a80fc73',
                     'labels': ('credential',),
                 },
                 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-experimental-inspector/lib/devtools/chunks/legacy-CWpW2G-v.js': {

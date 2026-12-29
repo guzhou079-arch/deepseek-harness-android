@@ -1577,7 +1577,7 @@ public final class CtlExtras {
         activity.runOnUiThread(new Runnable() {
             public void run() {
                 try {
-                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+                    com.deepseek.harness.i18n.NativeText.toast(activity, msg, Toast.LENGTH_SHORT);
                 } catch (Throwable ignored) {}
             }
         });
@@ -1590,7 +1590,7 @@ public final class CtlExtras {
             new Handler(Looper.getMainLooper()).post(new Runnable() {
                 public void run() {
                     try {
-                        Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
+                        com.deepseek.harness.i18n.NativeText.toast(app, msg, Toast.LENGTH_SHORT);
                     } catch (Throwable ignored) {}
                 }
             });

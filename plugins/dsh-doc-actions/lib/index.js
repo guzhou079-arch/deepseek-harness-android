@@ -396,7 +396,7 @@ function admitted(ctx, req, res) {
 }
 
 export function apply(ctx) {
-  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection:authentication'], (webCtx) => {
     webCtx.effect(
       () =>
         webCtx.webServer.register({

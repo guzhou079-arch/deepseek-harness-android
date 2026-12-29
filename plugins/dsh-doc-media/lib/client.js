@@ -68,6 +68,66 @@ window.__ModuleLoader__.load({
       codecHint: 'A black screen or no audio usually means WebView cannot decode this container. Try mp4 or a system player.',
       fullscreenHint: 'Long-press the frame on a phone to go fullscreen.',
     }
+    const ja = {
+      'waiting': '動画プレビューにはファイル全体の内容が必要です。',
+      'tooLarge': 'この動画は {size} で、プレビュー上限（{max}）を超えています。',
+      'tooLargeHint': '「ファイルの場所を表示」で元のファイルを取得し、システムのプレーヤーで開くのがおすすめです。',
+      'failed': '再生できません：{error}',
+      'preparing': '再生を準備中…',
+      'video': '動画',
+      'codecHint': '黒い画面や音が出ない場合は、WebView がこのコンテナをデコードできないことがほとんどです。mp4 に変えるか、システムのプレーヤーで開いてください。',
+      'fullscreenHint': 'スマートフォンでは、画面を長押しすると全画面にできます。'
+    };
+    const es = {
+      'waiting': 'La vista previa de video necesita el contenido completo del archivo.',
+      'tooLarge': 'Este video pesa {size}, por encima del límite de vista previa ({max}).',
+      'tooLargeHint': 'Usa «Mostrar ubicación del archivo» para obtener el archivo original y ábrelo en un reproductor del sistema.',
+      'failed': 'No se puede reproducir: {error}',
+      'preparing': 'Preparando…',
+      'video': 'Video',
+      'codecHint': 'Si la pantalla sale en negro o no hay audio, lo más probable es que WebView no pueda decodificar este contenedor. Prueba con mp4 o con un reproductor del sistema.',
+      'fullscreenHint': 'En el móvil, mantén pulsado el cuadro para ir a pantalla completa.'
+    };
+    const fr = {
+      'waiting': 'L\'aperçu vidéo nécessite le contenu complet du fichier.',
+      'tooLarge': 'Cette vidéo fait {size}, au-delà de la limite d\'aperçu ({max}).',
+      'tooLargeHint': 'Utilisez « Afficher l\'emplacement du fichier » pour obtenir le fichier original et l\'ouvrir dans un lecteur système.',
+      'failed': 'Lecture impossible : {error}',
+      'preparing': 'Préparation…',
+      'video': 'Vidéo',
+      'codecHint': 'Un écran noir ou une absence de son signifie généralement que WebView ne peut pas décoder ce conteneur. Essayez le mp4 ou un lecteur système.',
+      'fullscreenHint': 'Sur téléphone, maintenez l\'image appuyée pour passer en plein écran.'
+    };
+    const de = {
+      'waiting': 'Die Videovorschau benötigt den vollständigen Dateiinhalt.',
+      'tooLarge': 'Dieses Video ist {size} groß und überschreitet die Vorschaugrenze ({max}).',
+      'tooLargeHint': 'Nutze „Dateispeicherort anzeigen“, um die Originaldatei zu holen, und öffne sie in einem Systemplayer.',
+      'failed': 'Wiedergabe nicht möglich: {error}',
+      'preparing': 'Wird vorbereitet…',
+      'video': 'Video',
+      'codecHint': 'Schwarzer Bildschirm oder kein Ton bedeutet meist, dass WebView diesen Container nicht dekodieren kann. Versuche mp4 oder einen Systemplayer.',
+      'fullscreenHint': 'Auf dem Smartphone kannst du das Bild lange gedrückt halten, um in den Vollbildmodus zu wechseln.'
+    };
+    const ru = {
+      'waiting': 'Для предпросмотра видео нужны полные данные файла.',
+      'tooLarge': 'Это видео весит {size} и превышает лимит предпросмотра ({max}).',
+      'tooLargeHint': 'Нажмите «Показать расположение файла», чтобы получить исходный файл, и откройте его в системном проигрывателе.',
+      'failed': 'Не удалось воспроизвести: {error}',
+      'preparing': 'Подготовка…',
+      'video': 'Видео',
+      'codecHint': 'Чёрный экран или отсутствие звука обычно означают, что WebView не может декодировать этот контейнер. Попробуйте mp4 или системный проигрыватель.',
+      'fullscreenHint': 'На телефоне удерживайте палец на кадре, чтобы перейти в полноэкранный режим.'
+    };
+    const pt = {
+      'waiting': 'A pré-visualização de vídeo precisa do conteúdo completo do arquivo.',
+      'tooLarge': 'Este vídeo tem {size}, acima do limite de pré-visualização ({max}).',
+      'tooLargeHint': 'Use «Mostrar localização do arquivo» para obter o arquivo original e abri-lo em um reprodutor do sistema.',
+      'failed': 'Não foi possível reproduzir: {error}',
+      'preparing': 'Preparando…',
+      'video': 'Vídeo',
+      'codecHint': 'Tela preta ou sem áudio geralmente significa que o WebView não consegue decodificar este contêiner. Tente mp4 ou um reprodutor do sistema.',
+      'fullscreenHint': 'No celular, mantenha o dedo pressionado sobre a imagem para entrar em tela cheia.'
+    };
     /** apply() 里换成 ctx.locale.bind(NS)。 */
     let T = (key, params) => {
       const template = zh[key] === undefined ? key : zh[key];
@@ -242,6 +302,12 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS);
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'doc-media: zh');
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'doc-media: en');
+      ctx.effect(() => ctx.locale.register(NS, 'ja', ja), 'doc-media: ja');
+      ctx.effect(() => ctx.locale.register(NS, 'es', es), 'doc-media: es');
+      ctx.effect(() => ctx.locale.register(NS, 'fr', fr), 'doc-media: fr');
+      ctx.effect(() => ctx.locale.register(NS, 'de', de), 'doc-media: de');
+      ctx.effect(() => ctx.locale.register(NS, 'ru', ru), 'doc-media: ru');
+      ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'doc-media: pt');
       ctx.effect(() =>
         ctx.documentPreviews.register({
           id: BODY_ID,

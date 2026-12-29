@@ -24,6 +24,35 @@ const BACKUP_DIR = path.join(STATE_DIR, 'backups');
 const SELF = 'dsh-settings-extensions';
 const OFF_KEYS = ['disable-model-invocation', 'user-invocable'];
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
+const NATIVE_LOCALE = path.join(HOME, 'native-locale');
+const SKILL_I18N = path.join(MODULES, 'dsh-settings-extensions', 'skill-i18n.json');
+const SUPPORTED_LANGS = new Set(['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']);
+
+async function currentLanguage() {
+  try {
+    const raw = (await fs.readFile(NATIVE_LOCALE, 'utf8')).trim().toLowerCase();
+    if (SUPPORTED_LANGS.has(raw)) return raw;
+  } catch { /* 还没有语言标记时沿用旧环境规则 */ }
+  return String(process.env.DSH_LANG || process.env.LANG || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+async function loadSkillI18n() {
+  try {
+    const data = JSON.parse(await fs.readFile(SKILL_I18N, 'utf8'));
+    return data && typeof data === 'object' ? data : {};
+  } catch { return {}; }
+}
+
+async function localizedPackageDescription(dir, pkg, lang) {
+  try {
+    const file = path.join(MODULES, dir, 'locale', lang + '.json');
+    const data = JSON.parse(await fs.readFile(file, 'utf8'));
+    if (data && data.meta && typeof data.meta.description === 'string' && data.meta.description.trim()) {
+      return data.meta.description;
+    }
+  } catch { /* 没本地化文件就用包默认描述 */ }
+  return (pkg.description || '').slice(0, 200);
+}
 
 async function writeAtomic(file, text) {
   const tmp = file + '.tmp-' + process.pid;
@@ -80,18 +109,23 @@ async function listSkills() {
   const out = [];
   let names = [];
   try { names = await fs.readdir(SKILLS); } catch { return out; }
+  const lang = await currentLanguage();
+  const skillI18n = await loadSkillI18n();
   for (const dir of names.sort()) {
     if (!NAME_RE.test(dir)) continue;
     const file = path.join(SKILLS, dir, 'SKILL.md');
     let text;
     try { text = await fs.readFile(file, 'utf8'); } catch { continue; }
     const fm = splitFront(text);
-    const desc = fm ? (frontValue(fm, 'description') || '') : '';
+    const baseDesc = fm ? (frontValue(fm, 'description') || '') : '';
+    const skillName = (fm && frontValue(fm, 'name')) || dir;
+    const localized = skillI18n[skillName] && skillI18n[skillName][lang];
+    const desc = typeof localized === 'string' && localized.trim() ? localized : baseDesc;
     out.push({
       dir,
-      name: (fm && frontValue(fm, 'name')) || dir,
+      name: skillName,
       description: desc,
-      deprecated: /^（已废弃）|^\(deprecated\)/i.test(desc),
+      deprecated: /^（已废弃）|^\(deprecated\)/i.test(baseDesc),
       enabled: fm ? !isOff(fm) : true,
       partial: fm ? (frontValue(fm, 'disable-model-invocation') === 'true') !== (frontValue(fm, 'user-invocable') === 'false') : false,
       size: Buffer.byteLength(text),
@@ -147,6 +181,7 @@ async function listPlugins() {
   try { deps = JSON.parse(await fs.readFile(path.join(PROFILE, 'package.json'), 'utf8')).dependencies || {}; } catch { /* 无 */ }
   let names = [];
   try { names = await fs.readdir(MODULES); } catch { return []; }
+  const lang = await currentLanguage();
   const out = [];
   for (const dir of names.sort()) {
     if (dir.startsWith('@') || dir.startsWith('.') || dir === SELF) continue;
@@ -154,6 +189,7 @@ async function listPlugins() {
     try { pkg = JSON.parse(await fs.readFile(path.join(MODULES, dir, 'package.json'), 'utf8')); } catch { continue; }
     if (!pkg || !pkg.dsh) continue;
     const pkgName = pkg.name || dir;
+    const description = await localizedPackageDescription(dir, pkg, lang);
     const esc = pkgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const inserted = new RegExp("^\\s*name:\\s*['\"]?" + esc + "['\"]?\\s*$", 'm').test(patch);
     let client = '';
@@ -171,7 +207,7 @@ async function listPlugins() {
       dir,
       name: pkgName,
       version: pkg.version || '',
-      description: (pkg.description || '').slice(0, 200),
+      description: description.slice(0, 200),
       configured: inserted || Object.prototype.hasOwnProperty.call(deps, pkgName),
       panels,
       sections,
@@ -221,7 +257,7 @@ async function markAlive() {
 export function apply(ctx) {
   replayState(ctx.logger).catch(() => { /* 重放失败不拖垮引擎 */ });
   markAlive().catch(() => { /* 标记失败不影响功能 */ });
-  ctx.inject(['webServer', 'connection', 'connection.authentication'], (webCtx) => {
+  ctx.inject(['webServer', 'connection', 'connection:authentication'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: '/settings-ext',

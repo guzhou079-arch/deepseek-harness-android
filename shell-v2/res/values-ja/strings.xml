@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_channel">エンジンの常駐</string>
+    <string name="engine_notification_title">DeepSeek Harness は実行中です</string>
+    <string name="engine_notification_text">AI エンジンとローカルブリッジをバックグラウンドで維持中。バックグラウンドタスクは継続して実行されます</string>
+    <string name="notify_listener_label">DeepSeek Harness の通知アクセス</string>
+    <string name="accessibility_service_label">DeepSeek Harness スクリーンアシスタント</string>
+    <string name="accessibility_service_description">DeepSeek Harness の AI が画面のノードを読み取り、タップ・スワイプ・入力・スクリーンショットを行えるようにします（手動で有効にする必要があります。システム設定でいつでも無効にできます）。</string>
+</resources>

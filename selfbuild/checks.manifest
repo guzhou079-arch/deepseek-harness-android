@@ -102,7 +102,7 @@ dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-fron
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.js|-|dsh-update-banner|all||4
 # ④ Android 运行环境适配（2026-10-03 rc.2 事故后补录：这 6 个文件的补丁原先只手工塞在 payload 里，
 #    换内核时随上游改动一起被覆盖 → 每轮 EACCES。纳入清单后，装机前的 verify 就能拦住）
-dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js|-|open(currentPath, "wx")|all||1
+dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js|-|publishLinkOrExclusiveCopy|all||1
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-fs-local/lib/index.js|-|linkFileAndroid|all|0.3.0 文件发布逻辑搬到 dsh-util-file-operations；Android hardlink 兜底改挂 hooks.linkFile|2
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-attachment-local/lib/index.js|-|sharp-shim|all||3
 dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-deepseek/lib/index.js|-|isAttachmentError|all|把附件读取失败识别成可读错误而不是崩；丢了这个词，发图片/文件会整轮失败|2
@@ -148,9 +148,9 @@ dshhome/profiles/web/node_modules/dsh-doc-actions/package.json|-|dsh-doc-actions
 dshhome/profiles/web/node_modules/dsh-doc-actions/lib/index.js|-|dsh-doc-actions|all||2
 dshhome/profiles/web/node_modules/dsh-doc-actions/lib/client.js|-|/doc-actions/open|all||1
 
-# 2026-10-18 v1.39.5：文档预览引擎改为按需下载（不随包），插件提供
-# /dsh-office-kit/status 与 /install 两条路由；装了引擎才解析得到。
-dshhome/profiles/web/node_modules/@deepseek-ai/dsh-office-kit/lib/index.js|-|office-kit: status route|all||1
+# 文档预览引擎改为按需下载（不随包）；0.3.0 起 office-kit 本体进内核，
+# 按需下载插件改名为 dsh-office-engine-kit，提供 /dsh-office-kit/status 与 /install 两条路由。
+dshhome/profiles/web/node_modules/@deepseek-ai/dsh-office-engine-kit/lib/index.js|-|office-kit: status route|all||1
 # 2026-10-19 v1.40：删除会话（/delete-session + /dsh-session-admin/*）；内核无 delete 原语。
 dshhome/profiles/web/node_modules/@deepseek-ai/dsh-session-admin/lib/index.js|-|session-admin: /delete-session|all||1
 

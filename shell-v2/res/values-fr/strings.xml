@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_channel">Maintien du moteur</string>
+    <string name="engine_notification_title">DeepSeek Harness est en cours d’exécution</string>
+    <string name="engine_notification_text">Le moteur d’IA et le pont local sont maintenus en arrière-plan ; les tâches d’arrière-plan continuent de s’exécuter</string>
+    <string name="notify_listener_label">Accès aux notifications de DeepSeek Harness</string>
+    <string name="accessibility_service_label">Assistant d’écran DeepSeek Harness</string>
+    <string name="accessibility_service_description">Permet à l’IA de DeepSeek Harness de lire les nœuds de l’écran, d’appuyer, glisser, saisir et prendre des captures d’écran (activation manuelle requise ; vous pouvez la désactiver à tout moment dans les paramètres du système).</string>
+</resources>

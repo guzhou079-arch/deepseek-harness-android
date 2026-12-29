@@ -109,8 +109,8 @@
 
 | 项 | 说明 |
 |---|---|
-| `selfbuild/shell-v2-libs/native/arm64-v8a/libsherpa-onnx-jni.so`、`libonnxruntime.so`、`sherpa-onnx-classes.jar` | 取自 `com.bihe0832.android:lib-sherpa-onnx:6.25.21` 与 `com.bihe0832.android:lib-onnx:6.16.7`（Apache-2.0）；内含 sherpa-onnx（Apache-2.0）与 ONNX Runtime（MIT）的 Android arm64 运行时，按原样随 APK 分发 |
-| `selfbuild/shell-v2-libs/kotlin-stdlib-1.7.22.jar` | JetBrains Kotlin 标准库（Apache-2.0） |
+| `selfbuild/shell-v2-libs/native/arm64-v8a/libsherpa-onnx-jni.so`、`libonnxruntime.so`、`sherpa-onnx-classes.jar` | 取自 `com.bihe0832.android:lib-sherpa-onnx:8.6.10` 与 `com.bihe0832.android:lib-onnx:8.5.4`（Apache-2.0）；内含 sherpa-onnx（Apache-2.0）与 ONNX Runtime（MIT）的 Android arm64 运行时，按原样随 APK 分发 |
+| `selfbuild/shell-v2-libs/kotlin-stdlib-1.9.22.jar` | JetBrains Kotlin 标准库（Apache-2.0） |
 | SenseVoice 模型（`model.int8.onnx`、`tokens.txt`） | 不随 APK 分发；首次语音输入时由宿主按需下载到 dshhome 缓存，按模型仓库自身许可使用 |
 
 ---

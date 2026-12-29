@@ -172,7 +172,7 @@ else
   "$CURL" -s -o /dev/null -c "$CJ" --max-time 8 "http://127.0.0.1:$PORT/?token=$TOKEN" 2>/dev/null
   URL=""
   case "$KVER" in
-    0.3.*)
+    0.3.*|0.4.*)
       # 0.3.0 起 /plugins/events（client-hmr SSE）被删除；静态门禁改探 /mobile.js
       # （同样走鉴权：无 cookie 401 / 带 cookie 200），名册改读首页注入的 boot graph
       # ——它就是浏览器实际加载的那份 entries，比 SSE 更接近真实装配。

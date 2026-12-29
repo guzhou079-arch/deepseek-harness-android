@@ -27,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.deepseek.harness.R;
+import com.deepseek.harness.i18n.NativeText;
 import com.deepseek.harness.app.EngineEnvironment;
 import com.deepseek.harness.app.EngineSupervisor;
 import com.deepseek.harness.bridge.MiniJson;
@@ -138,6 +139,21 @@ public final class OverlayService extends Service {
         }
     }
 
+    /** 语言偏好切换后重刷常驻通知与渠道名；服务没起来时什么都不做。 */
+    public static void refreshNotificationLanguage() {
+        final OverlayService svc = instance;
+        if (svc == null || svc.handler == null) return;
+        svc.handler.post(new Runnable() {
+            public void run() {
+                try {
+                    if (instance == null) return;
+                    instance.attachNotification();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -211,17 +227,15 @@ public final class OverlayService extends Service {
             if (nm == null) return;
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) {
-                if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-                    NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "悬浮窗",
-                            NotificationManager.IMPORTANCE_MIN);
-                    nm.createNotificationChannel(ch);
-                }
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, NativeText.translateString(this, "悬浮窗"),
+                        NotificationManager.IMPORTANCE_MIN);
+                nm.createNotificationChannel(ch);
                 b = new Notification.Builder(this, CHANNEL_ID);
             } else {
                 b = new Notification.Builder(this);
             }
-            b.setContentTitle("DeepSeek Harness 悬浮球")
-                    .setContentText("点浮球开面板 · 点面板「打开应用」回应用")
+            b.setContentTitle(NativeText.translateString(this, "DeepSeek Harness 悬浮球"))
+                    .setContentText(NativeText.translateString(this, "点浮球开面板 · 点面板「打开应用」回应用"))
                     .setSmallIcon(R.drawable.ic_stat_engine)
                     .setOngoing(true);
             if (Build.VERSION.SDK_INT >= 34) {
@@ -232,7 +246,8 @@ public final class OverlayService extends Service {
         } catch (Throwable t) {
             try {
                 startForeground(NOTIF_ID, new Notification.Builder(this).setSmallIcon(R.drawable.ic_stat_engine)
-                        .setContentTitle("DeepSeek Harness").setContentText("悬浮球运行中").build());
+                        .setContentTitle("DeepSeek Harness").setContentText(
+                                NativeText.translateString(this, "悬浮球运行中")).build());
             } catch (Throwable ignored) {
             }
         }
@@ -560,7 +575,7 @@ public final class OverlayService extends Service {
             VscreenPreviewController preview = PlatformHost.get(this).vscreenPreview();
             boolean running = preview.isVscreenRunning();
             panelVscreenText.setText("悬浮屏：" + (running ? "运行中" : "未运行")
-                    + " · 预览：" + (preview.isWanted() ? "开" : "关"));
+                    + " · 预览：" + NativeText.translateString(this, preview.isWanted() ? "开" : "关"));
             if (fluidBtn != null) fluidBtn.setText(cardAutoShow ? "关流体云" : "开流体云");
             if (previewBtn != null) previewBtn.setText(preview.isWanted() ? "关悬浮屏预览" : "开悬浮屏预览");
             if (destroyBtn != null) destroyBtn.setVisibility(running ? View.VISIBLE : View.GONE);
@@ -1032,7 +1047,7 @@ public final class OverlayService extends Service {
 
     private void toast(String msg) {
         try {
-            Toast.makeText(getApplicationContext(), msg, Toast.LENGTH_SHORT).show();
+            com.deepseek.harness.i18n.NativeText.toast(getApplicationContext(), msg, Toast.LENGTH_SHORT);
         } catch (Throwable ignored) {
         }
     }

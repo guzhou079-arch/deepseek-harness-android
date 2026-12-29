@@ -275,6 +275,48 @@
   var DISMISS_KEY = 'dsh-update-dismissed';
   var CHECK_DELAY_MS = 3000;
 
+  var MESSAGES = {
+    zh: {
+      banner: function (v, c, t) { return 'DSH 内核有新版本 ' + v + '（当前 ' + c + '，' + t + ' 通道）——需在电脑端重新打包安卓 APK，覆盖安装后生效'; },
+      close: '关闭更新提示'
+    },
+    en: {
+      banner: function (v, c, t) { return 'A new DSH kernel is available: ' + v + ' (current ' + c + ', ' + t + ' channel) — repackage the Android APK on your computer, then install it over this app to update.'; },
+      close: 'Dismiss update notice'
+    },
+    ja: {
+      banner: function (v, c, t) { return 'DSH カーネルの新しいバージョン ' + v + ' があります（現在 ' + c + '、' + t + ' チャンネル）——PC で Android APK を再パッケージし、上書きインストールすると反映されます。'; },
+      close: '更新通知を閉じる'
+    },
+    es: {
+      banner: function (v, c, t) { return 'Hay una nueva versión del kernel de DSH: ' + v + ' (actual ' + c + ', canal ' + t + ') — vuelve a empaquetar el APK de Android en la computadora e instálalo encima de esta app para actualizar.'; },
+      close: 'Cerrar aviso de actualización'
+    },
+    fr: {
+      banner: function (v, c, t) { return 'Une nouvelle version du noyau DSH est disponible : ' + v + ' (actuelle ' + c + ', canal ' + t + ') — reconstruisez l\'APK Android sur ordinateur, puis réinstallez-le par-dessus cette app pour mettre à jour.'; },
+      close: 'Fermer l\'avis de mise à jour'
+    },
+    de: {
+      banner: function (v, c, t) { return 'Eine neue DSH-Kernel-Version ist verfügbar: ' + v + ' (aktuell ' + c + ', Kanal ' + t + ') — das Android-APK auf dem Computer neu packen und zur Aktualisierung über diese App installieren.'; },
+      close: 'Update-Hinweis schließen'
+    },
+    ru: {
+      banner: function (v, c, t) { return 'Доступна новая версия ядра DSH: ' + v + ' (текущая ' + c + ', канал ' + t + ') — пересоберите Android APK на компьютере и установите его поверх этого приложения, чтобы обновиться.'; },
+      close: 'Закрыть уведомление об обновлении'
+    },
+    pt: {
+      banner: function (v, c, t) { return 'Nova versão do kernel DSH disponível: ' + v + ' (atual ' + c + ', canal ' + t + ') — empacote novamente o APK Android no computador e instale por cima deste app para atualizar.'; },
+      close: 'Fechar aviso de atualização'
+    }
+  };
+  function currentLanguage() {
+    var raw = '';
+    try { raw = (document.documentElement && document.documentElement.lang) || ''; } catch (e) {}
+    if (!raw && typeof navigator !== 'undefined') raw = navigator.language || '';
+    var language = String(raw).toLowerCase().split('-')[0];
+    return Object.prototype.hasOwnProperty.call(MESSAGES, language) ? language : 'en';
+  }
+
   function dismissed(key) {
     try { return window.localStorage.getItem(DISMISS_KEY) === key; } catch (e) { return false; }
   }
@@ -284,6 +326,7 @@
 
   function show(status) {
     if (document.querySelector('.dsh-update-banner')) return;
+    var msg = MESSAGES[currentLanguage()];
     var key = status.recommended.tag + '@' + status.recommended.version;
     if (dismissed(key)) return;
 
@@ -293,14 +336,13 @@
 
     var text = document.createElement('span');
     text.className = 'dsh-update-banner__text';
-    text.textContent = 'DSH 内核有新版本 ' + status.recommended.version +
-      '（当前 ' + status.current + '，' + status.recommended.tag + ' 通道）——让电脑端重新出包即可升级';
+    text.textContent = msg.banner(status.recommended.version, status.current, status.recommended.tag);
     bar.appendChild(text);
 
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'dsh-update-banner__close';
-    close.setAttribute('aria-label', '关闭更新提示');
+    close.setAttribute('aria-label', msg.close);
     close.textContent = '×';
     close.addEventListener('click', function () {
       dismiss(key);
@@ -362,4 +404,3 @@
     setTimeout(function () { mo.disconnect(); }, 30000);
   } catch (e) {}
 })();
-

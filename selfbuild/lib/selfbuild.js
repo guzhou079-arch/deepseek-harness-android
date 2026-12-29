@@ -152,8 +152,10 @@ else if (cmd === 'payload-patch') {
   const es = readZip(zipIn, { load: false });
   // 内核换代（overlay 内核版本 ≠ 底包内核版本）：底包 dshroot 旧内核树里新树没有的条目
   // 必须丢弃，不能靠「overlay 只能覆盖不能删」把上一代的文件带进新包。
-  const { kernelSwapNeeded, KERNEL_SWAP_PREFIX } = require('./kernel-swap.js');
+  const { kernelSwapNeeded, KERNEL_SWAP_PREFIX, retiredSeedPrefixes } = require('./kernel-swap.js');
   const swapInfo = kernelSwapNeeded(zipIn, overlay);
+  const retired = retiredSeedPrefixes(zipIn, es, overlay, swapInfo.overlayVersion);
+  if (retired.length) log(`  不再继承旧 profile 种子: ${retired.join(', ')}`);
   const swap = swapInfo.swap;
   let swapDropped = 0;
   log(`  ${swapInfo.reason}`);
@@ -188,6 +190,7 @@ else if (cmd === 'payload-patch') {
         // 底包侧的开发期文件被剥掉，overlay 里同名的那份却原样写回（2026-11-20 实测残留 124 条）。
         // pending 已在上面按 slimDrop 收敛过，所以这里不会有「清单要求一个已被砍的文件」：
         // 被砍的条目既不在 payload 里，也不在名册里。
+        if (retired.some(prefix => e.name.startsWith(prefix))) { dropped++; continue; }
         if (slim && slimDrop(e.name)) { dropped++; continue; }
         if (pending.has(e.name)) {
           const buf = pending.get(e.name);

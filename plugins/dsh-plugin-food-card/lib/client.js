@@ -369,6 +369,42 @@ window.__ModuleLoader__.load({
       pick: 'Pick this',
       noPayload: 'food_card: this call carried no card data',
     }
+    const ja = {
+      'pickPhrase': '「{shop}」の「{dish}」にします',
+      'copied': 'コピーしました · そのまま貼り付けてください',
+      'pick': 'これにする',
+      'noPayload': 'food_card：この呼び出しにはカードデータがありません'
+    };
+    const es = {
+      'pickPhrase': 'Me quedo con «{dish}» de «{shop}»',
+      'copied': 'Copiado · solo pégalo',
+      'pick': 'Elegir este',
+      'noPayload': 'food_card: esta llamada no trajo datos de tarjeta'
+    };
+    const fr = {
+      'pickPhrase': 'Je prends « {dish} » chez « {shop} »',
+      'copied': 'Copié · il suffit de le coller',
+      'pick': 'Choisir celui-ci',
+      'noPayload': 'food_card : cet appel n\'a pas apporté de données de carte'
+    };
+    const de = {
+      'pickPhrase': 'Ich nehme „{dish}“ von „{shop}“',
+      'copied': 'Kopiert · einfach einfügen',
+      'pick': 'Dieses wählen',
+      'noPayload': 'food_card: Dieser Aufruf enthielt keine Kartendaten'
+    };
+    const ru = {
+      'pickPhrase': 'Беру «{dish}» из «{shop}»',
+      'copied': 'Скопировано · просто вставьте',
+      'pick': 'Выбрать это',
+      'noPayload': 'food_card: в этом вызове нет данных карточки'
+    };
+    const pt = {
+      'pickPhrase': 'Vou de «{dish}» da «{shop}»',
+      'copied': 'Copiado · é só colar',
+      'pick': 'Escolher este',
+      'noPayload': 'food_card: esta chamada não trouxe dados de cartão'
+    };
     let T = (key, params) => {
       const template = zh[key] === undefined ? key : zh[key];
       if (!params) return template;
@@ -379,6 +415,12 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS);
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'food-card: zh');
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'food-card: en');
+      ctx.effect(() => ctx.locale.register(NS, 'ja', ja), 'food-card: ja');
+      ctx.effect(() => ctx.locale.register(NS, 'es', es), 'food-card: es');
+      ctx.effect(() => ctx.locale.register(NS, 'fr', fr), 'food-card: fr');
+      ctx.effect(() => ctx.locale.register(NS, 'de', de), 'food-card: de');
+      ctx.effect(() => ctx.locale.register(NS, 'ru', ru), 'food-card: ru');
+      ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'food-card: pt');
       ctx.slots.inject('tool.call.toolview', () =>
         ctx.slots.register({ name: 'tool.call.toolview', key: 'food_card' }, FoodCardView),
       );

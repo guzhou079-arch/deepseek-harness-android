@@ -10,10 +10,10 @@
     <link rel="icon" type="image/svg+xml" href="./favicon-dark.svg" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" media="(prefers-color-scheme: light)" />
     <title>DeepSeek Harness</title>
-    <script type="module" crossorigin src="./assets/index-DhwETCdw.js"></script>
+    <script type="module" crossorigin src="./assets/index-BhM5BQUM.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-B-Ft6Qw2.css">
       <!-- 本机手机适配层（非上游）：mobile.css 覆盖窄屏布局，?v= 随文件变化 -->
-    <link rel="stylesheet" href="/mobile.css?v=0566aa369c" />
+    <link rel="stylesheet" href="/mobile.css?v=b1aa030159" />
       <!-- 首屏骨架（非上游）：服务端下发即带，React 挂载时随 #root 子节点一起被替换。
          纯内联、零请求、pointer-events:none，只覆盖「HTML 已到 / JS 未执行」这段空窗。 -->
     <style>
@@ -109,6 +109,6 @@
       <div class="dsh-skel" aria-hidden="true"><div class="dsh-skel__side"></div><div class="dsh-skel__main"><div class="dsh-skel__head"><i></i><i></i></div><div class="dsh-skel__thread"><div class="dsh-skel__bubble" style="width:62%"></div><div class="dsh-skel__bubble dsh-skel__bubble--tall" style="width:78%"></div><div class="dsh-skel__bubble dsh-skel__bubble--me" style="width:44%"></div></div><div class="dsh-skel__composer"><i></i></div></div></div>
 
       <!-- 本机手机适配层（非上游） -->
-    <script src="/mobile.js?v=2fb902e18b"></script>
+    <script src="/mobile.js?v=e897293746"></script>
   </body>
 </html>

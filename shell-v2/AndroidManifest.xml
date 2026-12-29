@@ -44,6 +44,7 @@
     </queries>
 
     <application
+        android:name=".app.HarnessApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"

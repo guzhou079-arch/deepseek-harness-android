@@ -1,14 +1,14 @@
 --- a/@deepseek-ai/dsh-workspace/lib/index.js
 +++ b/@deepseek-ai/dsh-workspace/lib/index.js
-@@ -384,11 +384,23 @@
- 		this.state = domain.global.get();
- 		await this.recoverPendingMutation();
+@@ -839,11 +839,23 @@
+ 		await this.rewriteDirectoryRecords();
+ 		await this.removeUnownedEnvironments();
  		this.validateStoredState(this.state);
 -		if (!this.state.initialized) {
 -			const headers = await this.listStoredHeaders();
--			await this.replaceHeaderIndex(headers);
+-			this.replaceHeaderIndex(headers);
 -			await this.bootstrap(headers);
--		} else if (this.table.size > 0) await this.replaceHeaderIndex(await this.listStoredHeaders());
+-		} else if (this.table.size > 0) this.replaceHeaderIndex(await this.listStoredHeaders());
 +		/* DSH_PATCH_list_degrade: one unreadable session log must not kill the whole registry.
 +		   A dead registry leaves workspaceRegistry absent, so the workspace controller and the
 +		   directory picker stay pending — an empty picker with every control greyed out, for a
@@ -22,10 +22,10 @@
 +		}
 +		if (headers !== void 0) {
 +			if (!this.state.initialized) {
-+				await this.replaceHeaderIndex(headers);
++				this.replaceHeaderIndex(headers);
 +				await this.bootstrap(headers);
-+			} else if (this.table.size > 0) await this.replaceHeaderIndex(headers);
++			} else if (this.table.size > 0) this.replaceHeaderIndex(headers);
 +		}
- 		await this.indexLiveSessions();
+ 		this.indexLiveSessions();
  		this.validateStoredState(this.requireState());
  		this.rebuildEntities();

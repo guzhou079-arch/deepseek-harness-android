@@ -193,7 +193,7 @@ public final class PlatformHost {
         for (int i = 0; i < AccessibilityRoute.PREFIXES.length; i++) {
             routes.add(new SystemBridge.Registration(AccessibilityRoute.PREFIXES[i], a11y, 256 * 1024, false));
         }
-        // CUA P0 只读观察：/cua/* 只登记在 3081，走同一套 X-DSH-Token 校验；3181 别名口不扩。
+        // CUA 动作与观察只登记在主桥，走同一套 X-DSH-Token 校验，不扩展别名口。
         routes.add(new SystemBridge.Registration(CuaRoute.PREFIX, new CuaRoute(app), json, false));
         // /overlay 仍走 X-DSH-Token（与其它桥动作一致）；设置页经 dshshell.ctlAct('overlay', query)
         // 走受信文档 JS 桥到壳里，不再裸 fetch 3081。

@@ -137,33 +137,33 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
 <div class="wrap">
   <div class="brand"><b>DeepSeek</b> Harness</div>
 
-  <div class="title"><span class="pulse" id="dot"></span><span id="titleText">正在连接</span></div>
-  <div class="sub" id="sub">引擎还没应答，正在等它起来…</div>
+  <div class="title"><span class="pulse" id="dot"></span><span id="titleText" data-i18n="正在连接">正在连接</span></div>
+  <div class="sub" id="sub" data-i18n="引擎还没应答，正在等它起来…">引擎还没应答，正在等它起来…</div>
 
   <div class="err" id="err"></div>
 
   <div class="card">
-    <div class="row"><span class="k">版本</span><span class="v s" id="v_version">—</span></div>
-    <div class="row"><span class="k">机型</span><span class="v" id="v_model">—</span></div>
-    <div class="row"><span class="k">系统</span><span class="v" id="v_android">—</span></div>
+    <div class="row"><span class="k" data-i18n="版本">版本</span><span class="v s" id="v_version">—</span></div>
+    <div class="row"><span class="k" data-i18n="机型">机型</span><span class="v" id="v_model">—</span></div>
+    <div class="row"><span class="k" data-i18n="系统">系统</span><span class="v" id="v_android">—</span></div>
     <div class="row"><span class="k">WebView</span><span class="v" id="v_webview">—</span></div>
-    <div class="row"><span class="k">引擎</span><span class="v" id="v_engine">—</span></div>
-    <div class="row"><span class="k">已等待</span><span class="v" id="v_waited">—</span></div>
+    <div class="row"><span class="k" data-i18n="引擎">引擎</span><span class="v" id="v_engine">—</span></div>
+    <div class="row"><span class="k" data-i18n="已等待">已等待</span><span class="v" id="v_waited">—</span></div>
   </div>
 
   <div class="acts">
-    <button class="primary" id="btn-retry">重新连接</button>
-    <button id="btn-copy">复制诊断信息</button>
-    <button id="btn-share">分享日志</button>
-    <button class="ghost" id="btn-browser">用系统浏览器打开</button>
-    <button class="ghost" id="btn-safe">安全模式启动</button>
-    <button class="ghost" id="btn-rollback" style="display:none">回滚上一代</button>
-    <button class="ghost" id="btn-restore" style="display:none">还原数据备份</button>
-    <button class="ghost" id="btn-retry-upgrade" style="display:none">重试新版本</button>
+    <button class="primary" id="btn-retry" data-i18n="重新连接">重新连接</button>
+    <button id="btn-copy" data-i18n="复制诊断信息">复制诊断信息</button>
+    <button id="btn-share" data-i18n="分享日志">分享日志</button>
+    <button class="ghost" id="btn-browser" data-i18n="用系统浏览器打开">用系统浏览器打开</button>
+    <button class="ghost" id="btn-safe" data-i18n="安全模式启动">安全模式启动</button>
+    <button class="ghost" id="btn-rollback" style="display:none" data-i18n="回滚上一代">回滚上一代</button>
+    <button class="ghost" id="btn-restore" style="display:none" data-i18n="还原数据备份">还原数据备份</button>
+    <button class="ghost" id="btn-retry-upgrade" style="display:none" data-i18n="重试新版本">重试新版本</button>
   </div>
 
-  <div class="foot">日志（点路径可直接把文件发出去）：<u id="v_logpath">/sdcard/DeepSeekHarness/dsh-web.log</u><br>
-    把「复制诊断信息」粘到反馈群，比描述十句话都有用。</div>
+  <div class="foot"><span data-i18n="日志（点路径可直接把文件发出去）：">日志（点路径可直接把文件发出去）：</span><u id="v_logpath">/sdcard/DeepSeekHarness/dsh-web.log</u><br>
+    <span data-i18n="把「复制诊断信息」粘到反馈群，比描述十句话都有用。">把「复制诊断信息」粘到反馈群，比描述十句话都有用。</span></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -171,6 +171,137 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
 <script>
 (function () {
   'use strict';
+
+  /* 兜底页不经过前端 i18n；语言来自壳的偏好，没有偏好时按系统语言，支持不了就退英文。 */
+  var I18N = {
+    en: {
+      "正在连接": "Connecting",
+      "引擎还没应答，正在等它起来…": "The engine has not responded yet; waiting for it to start…",
+      "版本": "Version",
+      "机型": "Device",
+      "系统": "System",
+      "引擎": "Engine",
+      "已等待": "Waited",
+      "重新连接": "Reconnect",
+      "复制诊断信息": "Copy diagnostics",
+      "分享日志": "Share logs",
+      "用系统浏览器打开": "Open in system browser",
+      "安全模式启动": "Start in safe mode",
+      "回滚上一代": "Roll back to previous generation",
+      "还原数据备份": "Restore data backup",
+      "重试新版本": "Retry new version",
+      "日志（点路径可直接把文件发出去）：": "Logs (tap the path to send the file directly):",
+      "把「复制诊断信息」粘到反馈群，比描述十句话都有用。": "Pasting “Copy diagnostics” into the feedback group is more useful than ten sentences of description.",
+      "壳桥未就绪": "Shell bridge not ready",
+      "页面已加载，但原生桥没有响应。先点「重新连接」，还不行就长按桌面图标用「安全模式启动」。": "The page loaded, but the native bridge does not respond. Tap “Reconnect” first; if that fails, long-press the home-screen icon and use “Start in safe mode”.",
+      "已连接，正在进入": "Connected; entering",
+      "引擎已经应答，马上切换到主界面…": "The engine responded; switching to the main interface…",
+      "引擎正在启动，已经等了 {n} 秒。第一次启动要解压文件，慢的话 3～5 分钟，先别关。": "The engine is starting; waited {n} s. The first start extracts files and can take 3–5 minutes; do not close it.",
+      "插件没装配上": "Plugins failed to load",
+      "引擎已经在应答，但前端插件没有全部起来，主界面会停在「Failed to load plugins」。点「重新连接」再试一次；还这样就把「复制诊断信息」发出来。": "The engine responds, but not all frontend plugins are up; the main interface will stay at “Failed to load plugins”. Tap “Reconnect” and try again; if it persists, send “Copy diagnostics”.",
+      "没连上引擎": "Engine not reachable",
+      "引擎还没监听端口，可能在解压或启动中。再等一会儿，或者点下面的「重新连接」。": "The engine has not opened its port yet; it may be extracting or starting. Wait a little longer, or tap “Reconnect” below.",
+      "引擎一直没应答。可以点「重新连接」、把诊断发群里，或者长按桌面图标用「安全模式启动」。": "The engine never responded. Tap “Reconnect”, send diagnostics to the group, or long-press the home-screen icon and use “Start in safe mode”.",
+      "状态未知": "Unknown state",
+      "壳给了个没见过的状态：{s}。点「重新连接」试试。": "The shell reported an unknown state: {s}. Tap “Reconnect” and try again.",
+      " 秒": " s",
+      "原生桥没就绪，先点「重新连接」": "The native bridge is not ready; tap “Reconnect” first",
+      "动作失败：": "Action failed: ",
+      "没成功": "Failed",
+      "正在重新连接…": "Reconnecting…",
+      "诊断信息已复制到剪贴板": "Diagnostics copied to the clipboard",
+      "正在打开分享…": "Opening the share sheet…",
+      "已交给系统浏览器": "Opened in the system browser",
+      "再点一次确认": "Tap again to confirm",
+      "安全模式会临时跳过插件与用户配置；会话、密钥、设置都还在": "Safe mode temporarily skips plugins and user configuration; sessions, keys and settings remain",
+      "正在切到安全模式…": "Switching to safe mode…",
+      "正在准备日志文件…": "Preparing the log file…"
+    },
+    ru: {
+      "正在连接": "Подключение",
+      "引擎还没应答，正在等它起来…": "Движок ещё не ответил; ждём его запуска…",
+      "版本": "Версия",
+      "机型": "Устройство",
+      "系统": "Система",
+      "引擎": "Движок",
+      "已等待": "Ожидание",
+      "重新连接": "Переподключиться",
+      "复制诊断信息": "Скопировать диагностику",
+      "分享日志": "Поделиться журналом",
+      "用系统浏览器打开": "Открыть в системном браузере",
+      "安全模式启动": "Запуск в безопасном режиме",
+      "回滚上一代": "Откат к предыдущему поколению",
+      "还原数据备份": "Восстановить резервную копию",
+      "重试新版本": "Повторить новую версию",
+      "日志（点路径可直接把文件发出去）：": "Журналы (нажмите на путь, чтобы сразу отправить файл):",
+      "把「复制诊断信息」粘到反馈群，比描述十句话都有用。": "Если вставить «Скопировать диагностику» в группу обратной связи, это полезнее десяти предложений описания.",
+      "壳桥未就绪": "Мост оболочки не готов",
+      "页面已加载，但原生桥没有响应。先点「重新连接」，还不行就长按桌面图标用「安全模式启动」。": "Страница загружена, но нативный мост не отвечает. Сначала нажмите «Переподключиться»; если не поможет, зажмите значок на рабочем столе и выберите «Запуск в безопасном режиме».",
+      "已连接，正在进入": "Подключено, открываем",
+      "引擎已经应答，马上切换到主界面…": "Движок ответил; сейчас переключимся на главный экран…",
+      "引擎正在启动，已经等了 {n} 秒。第一次启动要解压文件，慢的话 3～5 分钟，先别关。": "Движок запускается, уже прошло {n} с. При первом запуске распаковываются файлы; это может занять 3–5 минут, не закрывайте.",
+      "插件没装配上": "Плагины не загрузились",
+      "引擎已经在应答，但前端插件没有全部起来，主界面会停在「Failed to load plugins」。点「重新连接」再试一次；还这样就把「复制诊断信息」发出来。": "Движок отвечает, но не все фронтенд-плагины запущены; главный экран остановится на «Failed to load plugins». Нажмите «Переподключиться» и попробуйте снова; если не поможет, отправьте «Скопировать диагностику».",
+      "没连上引擎": "Нет связи с движком",
+      "引擎还没监听端口，可能在解压或启动中。再等一会儿，或者点下面的「重新连接」。": "Движок ещё не открыл порт; возможно, он распаковывается или запускается. Подождите немного или нажмите «Переподключиться» ниже.",
+      "引擎一直没应答。可以点「重新连接」、把诊断发群里，或者长按桌面图标用「安全模式启动」。": "Движок так и не ответил. Нажмите «Переподключиться», отправьте диагностику в группу или зажмите значок на рабочем столе и выберите «Запуск в безопасном режиме».",
+      "状态未知": "Неизвестное состояние",
+      "壳给了个没见过的状态：{s}。点「重新连接」试试。": "Оболочка сообщила о незнакомом состоянии: {s}. Нажмите «Переподключиться» и попробуйте.",
+      " 秒": " с",
+      "原生桥没就绪，先点「重新连接」": "Нативный мост не готов; сначала нажмите «Переподключиться»",
+      "动作失败：": "Не удалось выполнить действие: ",
+      "没成功": "Не удалось",
+      "正在重新连接…": "Переподключение…",
+      "诊断信息已复制到剪贴板": "Диагностика скопирована в буфер обмена",
+      "正在打开分享…": "Открываем меню «Поделиться»…",
+      "已交给系统浏览器": "Передано системному браузеру",
+      "再点一次确认": "Нажмите ещё раз для подтверждения",
+      "安全模式会临时跳过插件与用户配置；会话、密钥、设置都还在": "Безопасный режим временно отключает плагины и пользовательскую конфигурацию; сеансы, ключи и настройки сохраняются",
+      "正在切到安全模式…": "Переходим в безопасный режим…",
+      "正在准备日志文件…": "Готовим файл журнала…"
+    }
+  };
+  var LANG = (function () {
+    function pick(v) {
+      var s = String(v == null ? '' : v).toLowerCase().replace('_', '-');
+      if (!s) return '';
+      var cut = s.indexOf('-');
+      if (cut > 0) s = s.slice(0, cut);
+      return (s === 'zh' || s === 'en' || s === 'ru') ? s : '';
+    }
+    try {
+      if (window.dshNativeLocale && typeof window.dshNativeLocale.read === 'function') {
+        var info = JSON.parse(window.dshNativeLocale.read() || '{}');
+        var pref = pick(info.preference);
+        if (pref) return pref;
+        var languages = info.languages || [];
+        for (var i = 0; i < languages.length; i++) {
+          var found = pick(languages[i]);
+          if (found) return found;
+        }
+      }
+    } catch (e) {}
+    return pick(navigator.language || '') || 'en';
+  })();
+  function T(text) {
+    if (LANG === 'zh') return text;
+    var dict = I18N[LANG] || I18N.en;
+    return Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text;
+  }
+  function F(text, value) {
+    return String(T(text)).replace(/\{n\}/g, String(value)).replace(/\{s\}/g, String(value));
+  }
+  function applyStatic() {
+    try {
+      var nodes = document.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < nodes.length; i++) {
+        var key = nodes[i].getAttribute('data-i18n');
+        if (key) nodes[i].textContent = T(key);
+      }
+      document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
+    } catch (e) {}
+  }
+  applyStatic();
 
   var readyDone = false;
   var tickTimer = 0;
@@ -185,7 +316,7 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
   function toast(msg) {
     var t = el('toast');
     if (!t) return;
-    t.textContent = msg;
+    t.textContent = T(msg);
     t.className = 'toast on';
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { t.className = 'toast'; }, 2600);
@@ -204,8 +335,8 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
 
   function paint(s) {
     if (!s) {
-      txt('v_engine', '壳桥未就绪');
-      txt('sub', '页面已加载，但原生桥没有响应。先点「重新连接」，还不行就长按桌面图标用「安全模式启动」。');
+      txt('v_engine', T('壳桥未就绪'));
+      txt('sub', T('页面已加载，但原生桥没有响应。先点「重新连接」，还不行就长按桌面图标用「安全模式启动」。'));
       return;
     }
     txt('v_version', s.version || '—');
@@ -213,7 +344,7 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
     txt('v_android', s.android || '—');
     txt('v_webview', s.webview || '—');
     txt('v_engine', s.engine || '—');
-    txt('v_waited', (s.waited != null ? s.waited + ' 秒' : '—'));
+    txt('v_waited', (s.waited != null ? s.waited + T(' 秒') : '—'));
     if (s.logPath) txt('v_logpath', s.logPath);
 
     var errBox = el('err');
@@ -238,8 +369,8 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
       if (readyDone) return;
       readyDone = true;
       dot.className = 'pulse ok';
-      titleText.textContent = '已连接，正在进入';
-      txt('sub', '引擎已经应答，马上切换到主界面…');
+      titleText.textContent = T('已连接，正在进入');
+      txt('sub', T('引擎已经应答，马上切换到主界面…'));
       document.body.className = 'ready';
       var b = bridge();
       try { if (b && b.action) b.action('enter'); } catch (e) {}
@@ -253,27 +384,27 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
 
     if (s.status === 'booting') {
       dot.className = 'pulse';
-      titleText.textContent = '正在连接';
-      txt('sub', '引擎正在启动，已经等了 ' + (s.waited != null ? s.waited : 0)
-        + ' 秒。第一次启动要解压文件，慢的话 3～5 分钟，先别关。');
+      titleText.textContent = T('正在连接');
+      txt('sub', F('引擎正在启动，已经等了 {n} 秒。第一次启动要解压文件，慢的话 3～5 分钟，先别关。',
+        s.waited != null ? s.waited : 0));
     } else if (s.status === 'pluginfailed') {
       /* 引擎活着，是前端插件没装配上：再等不会有结果，也不再自动跳回去。 */
       dot.className = 'pulse stop';
-      titleText.textContent = '插件没装配上';
-      txt('sub', '引擎已经在应答，但前端插件没有全部起来，主界面会停在「Failed to load plugins」。'
-        + '点「重新连接」再试一次；还这样就把「复制诊断信息」发出来。');
+      titleText.textContent = T('插件没装配上');
+      txt('sub', T('引擎已经在应答，但前端插件没有全部起来，主界面会停在「Failed to load plugins」。'
+        + '点「重新连接」再试一次；还这样就把「复制诊断信息」发出来。'));
     } else if (s.status === 'offline') {
       dot.className = 'pulse stop';
-      titleText.textContent = '没连上引擎';
+      titleText.textContent = T('没连上引擎');
       if (s.waited != null && s.waited < 20) {
-        txt('sub', '引擎还没监听端口，可能在解压或启动中。再等一会儿，或者点下面的「重新连接」。');
+        txt('sub', T('引擎还没监听端口，可能在解压或启动中。再等一会儿，或者点下面的「重新连接」。'));
       } else {
-        txt('sub', '引擎一直没应答。可以点「重新连接」、把诊断发群里，或者长按桌面图标用「安全模式启动」。');
+        txt('sub', T('引擎一直没应答。可以点「重新连接」、把诊断发群里，或者长按桌面图标用「安全模式启动」。'));
       }
     } else {
       dot.className = 'pulse stop';
-      titleText.textContent = '状态未知';
-      txt('sub', '壳给了个没见过的状态：' + s.status + '。点「重新连接」试试。');
+      titleText.textContent = T('状态未知');
+      txt('sub', F('壳给了个没见过的状态：{s}。点「重新连接」试试。', s.status));
     }
   }
 
@@ -281,7 +412,7 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
     var b = bridge();
     if (!b || typeof b.action !== 'function') { toast('原生桥没就绪，先点「重新连接」'); return; }
     var res = null;
-    try { res = b.action(id); } catch (e) { toast('动作失败：' + e); return; }
+    try { res = b.action(id); } catch (e) { toast(T('动作失败：') + e); return; }
     var j = null;
     try { j = JSON.parse(res); } catch (e) {}
     if (j && j.ok === false) { toast(j.msg || '没成功'); return; }
@@ -313,18 +444,18 @@ body.ready .card,body.ready .acts,body.ready .foot{opacity:.34;transition:opacit
     var b = el('btn-safe');
     if (!safeArmed) {
       safeArmed = true;
-      b.textContent = '再点一次确认';
+      b.textContent = T('再点一次确认');
       toast('安全模式会临时跳过插件与用户配置；会话、密钥、设置都还在');
       window.clearTimeout(safeTimer);
       safeTimer = window.setTimeout(function () {
         safeArmed = false;
-        b.textContent = '安全模式启动';
+        b.textContent = T('安全模式启动');
       }, 4000);
       return;
     }
     safeArmed = false;
     window.clearTimeout(safeTimer);
-    b.textContent = '安全模式启动';
+    b.textContent = T('安全模式启动');
     act('safe', '正在切到安全模式…');
   };
 

@@ -25,13 +25,15 @@ package rikka.shizuku;
 public final class Shizuku {
   public static boolean pingBinder() { return false; }
   public static int checkSelfPermission() { return -1; }
+  public static android.os.IBinder getBinder() { return null; }
 }
 EOF
 
 sh "$RUN" sh -c "set -e
-rm -rf '$TMP/compile-classes' && mkdir -p '$TMP/compile-classes'
+rm -rf '$TMP/compile-classes' '$TMP/shizuku-aidl' && mkdir -p '$TMP/compile-classes' '$TMP/shizuku-aidl'
+(cd '$TMP/shizuku-aidl' && jar xf '$ROOT/v118/android-app/libs/shizuku-aidl.aar' classes.jar)
 javac -encoding UTF-8 -source 1.8 -target 1.8 -bootclasspath '$ANDROID_JAR' -Xlint:-options \
-  -classpath '$ROOT/selfbuild/shell-v2-libs/sherpa-onnx-classes.jar:$ROOT/selfbuild/shell-v2-libs/kotlin-stdlib-1.7.22.jar' \
+  -classpath '$ROOT/selfbuild/shell-v2-libs/sherpa-onnx-classes.jar:$ROOT/selfbuild/shell-v2-libs/kotlin-stdlib-1.9.22.jar:$TMP/shizuku-aidl/classes.jar' \
   -d '$TMP/compile-classes' '$TMP/src/com/deepseek/harness/R.java' '$TMP/stubs/rikka/shizuku/Shizuku.java' \
   \$(find '$ROOT/shell-v2/src' -name '*.java') '$ROOT/shell-v2/tests/com/deepseek/harness/tests/BridgeE2EMain.java'
 echo 'CompileCheck OK: javac 1.8 + android.jar, 0 errors'

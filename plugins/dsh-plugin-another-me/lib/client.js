@@ -76,6 +76,42 @@ const en = {
  "插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。": "The plugin route did not start. Restart the App first; if that fails, remove node_modules/dsh-plugin-another-me and its insert block in profiles/web/cordis.patch.yml, then restart.",
  "另一个我": "Another me"
 };
+const ja = {
+  '正在连接…': '接続中…',
+  '面板没挂上': 'パネルが読み込まれていません',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'プラグインのルートが起動していません。まず App を再起動してください。それでもだめなら node_modules/dsh-plugin-another-me と profiles/web/cordis.patch.yml の該当する insert ブロックを削除し、再起動すると復旧します。',
+  '另一个我': 'もう一人の私'
+};
+const es = {
+  '正在连接…': 'Conectando…',
+  '面板没挂上': 'El panel no se ha montado',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'La ruta del plugin no se inició. Reinicia la app primero; si sigue fallando, elimina node_modules/dsh-plugin-another-me y su bloque insert en profiles/web/cordis.patch.yml, y luego reinicia.',
+  '另一个我': 'Otro yo'
+};
+const fr = {
+  '正在连接…': 'Connexion…',
+  '面板没挂上': 'Le panneau ne s\'est pas monté',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'La route du plugin ne s\'est pas lancée. Redémarrez d\'abord l\'application ; si cela ne suffit pas, supprimez node_modules/dsh-plugin-another-me et son bloc insert dans profiles/web/cordis.patch.yml, puis redémarrez.',
+  '另一个我': 'Un autre moi'
+};
+const de = {
+  '正在连接…': 'Verbinde…',
+  '面板没挂上': 'Das Panel wurde nicht eingebunden',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'Die Plugin-Route wurde nicht gestartet. Starte zuerst die App neu; falls das nicht hilft, entferne node_modules/dsh-plugin-another-me und den entsprechenden insert-Block in profiles/web/cordis.patch.yml, und starte neu.',
+  '另一个我': 'Ein anderes Ich'
+};
+const ru = {
+  '正在连接…': 'Подключение…',
+  '面板没挂上': 'Панель не подключилась',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'Маршрут плагина не запустился. Сначала перезапустите приложение; если не поможет, удалите node_modules/dsh-plugin-another-me и блок insert в profiles/web/cordis.patch.yml, затем перезапустите.',
+  '另一个我': 'Другой я'
+};
+const pt = {
+  '正在连接…': 'Conectando…',
+  '面板没挂上': 'O painel não foi montado',
+  '插件路由没起来。先重启 App；还不行就删掉 node_modules/dsh-plugin-another-me 和 profiles/web/cordis.patch.yml 里那段 insert，重启即恢复。': 'A rota do plugin não foi iniciada. Reinicie o app primeiro; se ainda falhar, remova node_modules/dsh-plugin-another-me e o bloco insert em profiles/web/cordis.patch.yml, e reinicie.',
+  '另一个我': 'Outro eu'
+};
 let T = (key, params) => {
   const template = key;
   if (!params) return template;
@@ -88,7 +124,7 @@ const inject = ['slots', 'layout', 'locale'];
   T = ctx.locale.bind(NS);
   // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
   // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
-  ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), "dsh-plugin-another-me: en");
+  ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])), ja: ja, es: es, fr: fr, de: de, ru: ru, pt: pt }), "dsh-plugin-another-me: en");
       ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main',
         key: PANEL_ID,

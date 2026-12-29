@@ -16,7 +16,8 @@
     "./engine": "./lib/engine.js",
     "./safety": "./lib/safety.js",
     "./catalog": "./lib/catalog.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",

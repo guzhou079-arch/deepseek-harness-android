@@ -76,6 +76,48 @@ const en = {
  "用户资料": "User profile",
  "用户设定": "User settings"
 };
+const ja = {
+  '正在连接…': '接続中…',
+  '用户资料服务未就绪': 'ユーザープロフィールサービスが準備できていません',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'プラグインをインストールした直後は、App を一度再起動してください（エンジンがプラグインを再読み込みします）。',
+  '用户资料': 'ユーザープロフィール',
+  '用户设定': 'ユーザー設定'
+};
+const es = {
+  '正在连接…': 'Conectando…',
+  '用户资料服务未就绪': 'El servicio de perfil de usuario no está listo',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'Reinicia la app una vez después de instalar el plugin (el motor recarga los plugins).',
+  '用户资料': 'Perfil de usuario',
+  '用户设定': 'Ajustes de usuario'
+};
+const fr = {
+  '正在连接…': 'Connexion…',
+  '用户资料服务未就绪': 'Le service de profil utilisateur n\'est pas prêt',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'Redémarrez l\'application une fois après avoir installé le plugin (le moteur recharge les plugins).',
+  '用户资料': 'Profil utilisateur',
+  '用户设定': 'Paramètres utilisateur'
+};
+const de = {
+  '正在连接…': 'Verbinde…',
+  '用户资料服务未就绪': 'Der Benutzerprofildienst ist nicht bereit',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'Starte die App nach der Installation des Plugins einmal neu (die Engine lädt die Plugins neu).',
+  '用户资料': 'Benutzerprofil',
+  '用户设定': 'Benutzereinstellungen'
+};
+const ru = {
+  '正在连接…': 'Подключение…',
+  '用户资料服务未就绪': 'Сервис профиля пользователя не готов',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'После установки плагина перезапустите приложение один раз (движок перезагрузит плагины).',
+  '用户资料': 'Профиль пользователя',
+  '用户设定': 'Настройки пользователя'
+};
+const pt = {
+  '正在连接…': 'Conectando…',
+  '用户资料服务未就绪': 'O serviço de perfil de usuário não está pronto',
+  '插件刚装好时需要重启一次 App（引擎会重新加载插件）。': 'Reinicie o app uma vez após instalar o plugin (o motor recarrega os plugins).',
+  '用户资料': 'Perfil de usuário',
+  '用户设定': 'Configurações de usuário'
+};
 let T = (key, params) => {
   const template = key;
   if (!params) return template;
@@ -88,7 +130,7 @@ const inject = ['slots', 'layout', 'locale'];
   T = ctx.locale.bind(NS);
   // 当前语言是中文时，查找链是「zh → en」；只登记 en 的话，中文界面里这一片会整块落到英文。
   // zh 的词条就是中文原文本身，照 en 的键生成同形词典；en 里没有的键仍由查找链落到 key。
-  ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])) }), "dsh-user-profile: en");
+  ctx.effect(() => ctx.locale.register(NS, { en: en, zh: Object.fromEntries(Object.keys(en).map((key) => [key, key])), ja: ja, es: es, fr: fr, de: de, ru: ru, pt: pt }), "dsh-user-profile: en");
       ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main',
         key: PANEL_ID,

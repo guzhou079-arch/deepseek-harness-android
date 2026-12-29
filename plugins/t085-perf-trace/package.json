@@ -11,7 +11,8 @@
     "./timeline": "./lib/timeline.js",
     "./collector": "./lib/collector.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "dsh": {
     "bundle": {

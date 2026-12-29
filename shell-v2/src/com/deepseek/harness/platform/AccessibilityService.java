@@ -48,9 +48,31 @@ public final class AccessibilityService extends android.accessibilityservice.Acc
     public static volatile boolean isRunning = false;
     private static volatile AccessibilityService instance = null;
     public static volatile String activePackage = "";
+    private final Handler cuaStatusHandler = new Handler(Looper.getMainLooper());
+    private CuaStatusOverlay cuaStatusBar;
 
     public static AccessibilityService getInstance() {
         return instance;
+    }
+
+    /** 主屏 CUA 状态条；跨进程调用会切回主线程。 */
+    public void showCuaStatus(final String text) {
+        cuaStatusHandler.post(new Runnable() {
+            public void run() {
+                if (!isRunning) return;
+                if (cuaStatusBar == null) cuaStatusBar = new CuaStatusOverlay(AccessibilityService.this);
+                cuaStatusBar.showNow(text);
+            }
+        });
+    }
+
+    /** 在无障碍服务主线程直接收起，避免服务销毁后窗口挂在屏幕上。 */
+    public void hideCuaStatusNow() {
+        cuaStatusHandler.removeCallbacksAndMessages(null);
+        if (cuaStatusBar != null) {
+            cuaStatusBar.hideNow();
+            cuaStatusBar = null;
+        }
     }
 
     private static final int MAX_NODES = 250;
@@ -106,6 +128,7 @@ public final class AccessibilityService extends android.accessibilityservice.Acc
     public boolean onUnbind(Intent intent) {
         isRunning = false;
         instance = null;
+        hideCuaStatusNow();
         releaseAllFingers();
         return super.onUnbind(intent);
     }
@@ -114,6 +137,7 @@ public final class AccessibilityService extends android.accessibilityservice.Acc
     public void onDestroy() {
         isRunning = false;
         instance = null;
+        hideCuaStatusNow();
         super.onDestroy();
     }
 

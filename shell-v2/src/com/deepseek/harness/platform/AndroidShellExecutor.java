@@ -6,16 +6,19 @@ import android.os.ParcelFileDescriptor;
 
 import com.deepseek.harness.app.PrivilegeStatus;
 
+import moe.shizuku.server.IRemoteProcess;
+import moe.shizuku.server.IShizukuService;
+import rikka.shizuku.Shizuku;
+
 import java.io.InputStream;
-import java.lang.reflect.Method;
 
 /**
  * /shell 的 Android 实现：优先 App 进程内 Shizuku API（不走 rish 子进程——ColorOS 会冻结
  * Shizuku 应用导致 rish 超时），root su 作为备用。
  *
- * Shizuku 的服务端接口（moe.shizuku.server.IShizukuService / IRemoteProcess）用反射调用：
- * 壳的编译检查只带 android.jar + 极简 Shizuku 桩，反射让「能编过」与「真机上按 Shizuku API 跑」
- * 解耦；运行时 Shizuku 的类在包里（与原壳同一依赖）。
+ * Shizuku 的服务端接口（moe.shizuku.server.IShizukuService / IRemoteProcess）直接按随包的
+ * AIDL 编译；newProcess 的第三个参数是工作目录 String，不是 String[]。调用点必须和 AIDL
+ * 保持同一签名，不能再用反射猜签名。
  */
 public final class AndroidShellExecutor implements ShellExecutor {
 
@@ -27,6 +30,15 @@ public final class AndroidShellExecutor implements ShellExecutor {
 
     public AndroidShellExecutor(Context context) {
         this.app = context.getApplicationContext();
+    }
+
+    /** 通道探测可能阻塞，必须在探测后复核目标。输入不是幂等操作，不能换通道重放。 */
+    Outcome runOnce(String command, int timeoutMs, java.util.concurrent.Callable<Boolean> ready) throws Exception {
+        boolean shizuku = shizukuAvailable();
+        PrivilegeStatus probe = shizuku ? null : rootStatus();
+        if (!shizuku && (probe == null || !probe.rootAvailable)) return new Outcome(false, -1, "", "", false, "无可用特权通道");
+        if (!ready.call()) return null;
+        return shizuku ? viaShizuku(command, timeoutMs) : viaRoot(probe.suPath, command, timeoutMs);
     }
 
     public Outcome run(String command, int timeoutMs) {
@@ -71,35 +83,25 @@ public final class AndroidShellExecutor implements ShellExecutor {
     // ---- Shizuku（反射） ----
 
     private Outcome viaShizuku(String command, int timeoutMs) {
-        Object proc = null;
+        IRemoteProcess proc = null;
         try {
-            Class<?> shizuku = Class.forName("rikka.shizuku.Shizuku");
-            Method getBinder = shizuku.getMethod("getBinder");
-            Object binder = getBinder.invoke(null);
-            if (binder == null) return new Outcome(false, -1, "", "", false, "Shizuku binder 为空");
-            Class<?> stub = Class.forName("moe.shizuku.server.IShizukuService$Stub");
-            Method asInterface = stub.getMethod("asInterface", Class.forName("android.os.IBinder"));
-            Object service = asInterface.invoke(null, binder);
+            IShizukuService service = IShizukuService.Stub.asInterface(Shizuku.getBinder());
             if (service == null) return new Outcome(false, -1, "", "", false, "Shizuku service 为空");
-            Method newProcess = service.getClass().getMethod("newProcess",
-                    String[].class, String[].class, String[].class);
-            proc = newProcess.invoke(service,
-                    new Object[]{new String[]{"/system/bin/sh", "-c", command}, null, null});
+            proc = service.newProcess(new String[]{"/system/bin/sh", "-c", command}, null, null);
             if (proc == null) return new Outcome(false, -1, "", "", false, "Shizuku newProcess 返回空");
 
             final StringBuilder out = new StringBuilder();
             final StringBuilder err = new StringBuilder();
-            InputStream stdout = autoClose(proc, "getInputStream");
-            InputStream stderr = autoClose(proc, "getErrorStream");
+            InputStream stdout = autoClose(proc, true);
+            InputStream stderr = autoClose(proc, false);
             Thread to = pump(stdout, out, "priv-out");
             Thread te = pump(stderr, err, "priv-err");
             final int[] code = {-1};
-            final Method waitFor = proc.getClass().getMethod("waitFor");
-            final Object waitProc = proc;
+            final IRemoteProcess waitProc = proc;
             Thread waiter = new Thread(new Runnable() {
                 public void run() {
                     try {
-                        code[0] = ((Integer) waitFor.invoke(waitProc)).intValue();
+                        code[0] = waitProc.waitFor();
                     } catch (Throwable ignored) {
                     }
                 }
@@ -107,7 +109,7 @@ public final class AndroidShellExecutor implements ShellExecutor {
             waiter.start();
             waiter.join(timeoutMs);
             if (waiter.isAlive()) {
-                try { proc.getClass().getMethod("destroy").invoke(proc); } catch (Throwable ignored) {}
+                try { proc.destroy(); } catch (Throwable ignored) {}
                 waiter.join(1500);
                 joinQuietly(to);
                 joinQuietly(te);
@@ -118,19 +120,15 @@ public final class AndroidShellExecutor implements ShellExecutor {
             return new Outcome(code[0] == 0, code[0], clip(out), clip(err), false, null);
         } catch (Throwable failure) {
             if (proc != null) {
-                try { proc.getClass().getMethod("destroy").invoke(proc); } catch (Throwable ignored) {}
+                try { proc.destroy(); } catch (Throwable ignored) {}
             }
             return new Outcome(false, -1, "", "", false, "Shizuku 执行失败：" + rootMessage(failure));
         }
     }
 
-    private static InputStream autoClose(Object proc, String method) throws Exception {
-        Object value = proc.getClass().getMethod(method).invoke(proc);
-        if (value instanceof ParcelFileDescriptor) {
-            return new ParcelFileDescriptor.AutoCloseInputStream((ParcelFileDescriptor) value);
-        }
-        if (value instanceof InputStream) return (InputStream) value;
-        return null;
+    private static InputStream autoClose(IRemoteProcess proc, boolean stdout) throws Exception {
+        ParcelFileDescriptor value = stdout ? proc.getInputStream() : proc.getErrorStream();
+        return value == null ? null : new ParcelFileDescriptor.AutoCloseInputStream(value);
     }
 
     private static Thread pump(final InputStream in, final StringBuilder sb, String name) {

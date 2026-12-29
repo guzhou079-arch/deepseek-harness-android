@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
 
@@ -19,6 +21,7 @@ import java.io.File;
 import java.io.FileInputStream;
 
 import com.deepseek.harness.R;
+import com.deepseek.harness.i18n.NativeText;
 import com.deepseek.harness.diag.FaultRecorder;
 import com.deepseek.harness.diag.StartupTrace;
 import com.deepseek.harness.platform.MediaButtonPolicy;
@@ -53,6 +56,8 @@ public final class CoreService extends Service {
     private MediaSession mediaSession;
     private final Object startLock = new Object();
     private volatile int startEpoch;
+    private static volatile CoreService instance;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final String KEY_EXIT_MARKER = "engine_exit_by_task";
 
     static boolean isExitMarkerSet(Context ctx) {
@@ -100,9 +105,27 @@ public final class CoreService extends Service {
         else ctx.startService(i);
     }
 
+    /** 语言偏好切换后刷新保活通知与渠道名；服务没起来时什么都不做。 */
+    public static void refreshNotificationLanguage() {
+        final CoreService svc = instance;
+        if (svc == null) return;
+        svc.mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (instance == null) return;
+                    instance.createChannel();
+                    instance.enterForeground();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         StartupTrace.mark(this, "service.onCreate", "");
         createChannel();
         enterForeground();
@@ -237,6 +260,7 @@ public final class CoreService extends Service {
     @Override
     public void onDestroy() {
         // 不主动杀引擎：后台任务/长回答可能还在跑；进程被杀后下次启动由 EngineProcess 清残留。
+        instance = null;
         FaultRecorder.logEvent(this, "CORE", "service destroyed");
         if (mediaSession != null) {
             try {
@@ -299,8 +323,8 @@ public final class CoreService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             NotificationChannel ch = new NotificationChannel(CHANNEL_ID,
-                    getString(R.string.engine_channel), NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription(getString(R.string.engine_notification_text));
+                    NativeText.translateString(this, getString(R.string.engine_channel)), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(NativeText.translateString(this, getString(R.string.engine_notification_text)));
             nm.createNotificationChannel(ch);
         } catch (Throwable t) {
             Log.w(TAG, "createChannel failed", t);
@@ -340,8 +364,8 @@ public final class CoreService extends Service {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
         else b = new Notification.Builder(this);
-        return b.setContentTitle(getString(R.string.engine_notification_title))
-                .setContentText(getString(R.string.engine_notification_text))
+        return b.setContentTitle(NativeText.translateString(this, getString(R.string.engine_notification_title)))
+                .setContentText(NativeText.translateString(this, getString(R.string.engine_notification_text)))
                 .setSmallIcon(R.drawable.ic_stat_engine)
                 .setContentIntent(pi)
                 .setOngoing(true)

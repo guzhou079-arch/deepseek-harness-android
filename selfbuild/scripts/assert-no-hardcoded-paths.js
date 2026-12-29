@@ -52,6 +52,9 @@ const ALLOW = [
   'tools/office.js',
   'tools/voice.js',
   'tools/weekly.js',
+  // 技能层周报脚本：与工具层同一套「先探测可写，再退私有目录」的老布局回退，
+  // 只是入口挂在技能下；有写入探针（.wprobe-<pid>），不是写死访问。
+  'skills/dsh-crew/scripts/weekly.js',
   'tools/doctor.mjs',
   'skills/dsh-life/scripts/life.js',
   'skills/dsh-video/scripts/selftest.sh',
@@ -92,6 +95,14 @@ const HISTORY = [
   // 插件自带的用法文档：写的是「允许的根 / 根内禁区」这些**事实**，读者照着敲命令，
   // 换成变量反而对不上真正在跑的代码。仍走纯文档判据（下面验它确实没有代码形状）。
   'profiles/web/node_modules/dsh-doc-actions/README.md',
+];
+
+// 现行说明文档里仍写着旧共享存储布局的纯文档。它们不是历史档案，也不是功能依赖：
+// 0.4 的 payload 快照里这份自建技能迁移说明还保留 `/sdcard/DeepSeekHarness` 这段文字，
+// 源文件已经改为 $DSH_HOME；要等下一次重建 payload + H12 种子才会换进包里。
+// 判据跟 HISTORY 一样必须是纯文档，不能让改了名的代码顺着这条口子进来。
+const DOC_LEGACY = [
+  'skills/dsh-selfbuild/SKILL.md',
 ];
 
 // ── 第三类：拒绝目标 ──────────────────────────────────────────────────────
@@ -267,11 +278,12 @@ for (const { rel, text } of files) {
       denyHits.push(rel);
       continue;
     }
-    // 历史档案走另一条判据：允许出现老路径，但必须真的是文档。
+    // 历史档案 / 现行说明文档走另一条判据：允许出现老路径，但必须真的是文档。
     const isHistory = HISTORY.some((a) => rel === a || rel.endsWith('/' + a));
-    if (isHistory && !CODE_SHAPE.test(text)) {
+    const isDocLegacy = DOC_LEGACY.some((a) => rel === a || rel.endsWith('/' + a));
+    if ((isHistory || isDocLegacy) && !CODE_SHAPE.test(text)) {
       allowedHits.push(rel);
-    } else if (isHistory) {
+    } else if (isHistory || isDocLegacy) {
       violations.push({ file: rel, reason: '在历史档案名单里，但这份文件含可执行代码', lines });
     } else if (DENY_CONTEXT.test(text)) {
       violations.push({ file: rel, reason: '有拒绝语境，但字面量不在拒绝块内、或落在 fs 访问上（豁免不成立）', lines });

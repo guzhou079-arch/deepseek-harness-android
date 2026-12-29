@@ -1200,7 +1200,9 @@ public final class OnboardingActivity extends Activity {
             CharSequence l = getApplicationInfo().loadLabel(getPackageManager());
             if (l != null && l.length() > 0) label = l + "（" + getPackageName() + "）";
         } catch (Throwable ignored) {}
-        String msg = "Shizuku 的授权框没有出现（常见于 ColorOS 等系统拦截了弹窗）。\n\n"
+        String family = com.deepseek.harness.platform.VendorHints.familyFor(Build.MANUFACTURER, Build.BRAND);
+        String msg = "Shizuku 的授权框没有出现（部分系统会拦截弹窗）。\n\n"
+                + com.deepseek.harness.platform.VendorHints.shizukuHint(family) + "\n\n"
                 + "请手动授权：\n"
                 + "1. 打开 Shizuku 应用\n"
                 + "2. 进入「已授权的应用」\n"
@@ -1261,7 +1263,7 @@ public final class OnboardingActivity extends Activity {
 
     private void toast(String s) {
         try {
-            Toast.makeText(getApplicationContext(), s, Toast.LENGTH_SHORT).show();
+            com.deepseek.harness.i18n.NativeText.toast(getApplicationContext(), s, Toast.LENGTH_SHORT);
         } catch (Throwable ignored) {}
     }
 }

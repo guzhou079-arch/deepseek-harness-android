@@ -13,6 +13,7 @@ import android.util.Log;
 
 import com.deepseek.harness.R;
 import com.deepseek.harness.app.LocalToken;
+import com.deepseek.harness.i18n.NativeText;
 import com.deepseek.harness.web.ShellActivity;
 
 /**
@@ -50,7 +51,18 @@ public final class AndroidNotifySender implements NotifyRoute.Sender {
     }
 
     public String unavailableMessage() {
-        return "通知权限未授予，无法发送通知（请先在系统设置为本应用开启通知权限）";
+        return NativeText.translateString(app, "通知权限未授予，无法发送通知（请先在系统设置为本应用开启通知权限）");
+    }
+
+    /** 语言偏好切换后刷新通知渠道名/说明；已有渠道用同一 id 重建只更新名称与说明。 */
+    public static void refreshChannel(Context context) {
+        try {
+            Context app = context.getApplicationContext();
+            NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            new AndroidNotifySender(app).ensureChannel(nm);
+        } catch (Throwable ignored) {
+        }
     }
 
     public boolean send(String title, String text, String open) {
@@ -109,10 +121,9 @@ public final class AndroidNotifySender implements NotifyRoute.Sender {
                 }
                 prefs.edit().putBoolean(PREF_CHANNEL_MIGRATED, true).apply();
             }
-            if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, CHANNEL_NAME,
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, NativeText.translateString(app, CHANNEL_NAME),
                     NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("AI 任务完成/需要你关注时推送");
+            ch.setDescription(NativeText.translateString(app, "AI 任务完成/需要你关注时推送"));
             ch.enableVibration(true);
             ch.setShowBadge(true);
             nm.createNotificationChannel(ch);

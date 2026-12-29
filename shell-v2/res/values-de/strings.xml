@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_channel">Engine dauerhaft aktiv</string>
+    <string name="engine_notification_title">DeepSeek Harness läuft</string>
+    <string name="engine_notification_text">KI-Engine und lokale Bridge werden im Hintergrund aktiv gehalten; Hintergrundaufgaben werden weiter ausgeführt</string>
+    <string name="notify_listener_label">Benachrichtigungszugriff für DeepSeek Harness</string>
+    <string name="accessibility_service_label">Bildschirmassistent von DeepSeek Harness</string>
+    <string name="accessibility_service_description">Ermöglicht der KI von DeepSeek Harness, Bildschirmknoten zu lesen, zu tippen, zu wischen und einzugeben und Screenshots aufzunehmen (muss manuell aktiviert werden; kann jederzeit in den Systemeinstellungen deaktiviert werden).</string>
+</resources>

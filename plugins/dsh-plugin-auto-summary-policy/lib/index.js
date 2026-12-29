@@ -6,10 +6,10 @@ export const inject = ['agents', 'agentPresets', 'llm', 'tokenMeter'];
 
 export const DEFAULT_POLICY = Object.freeze({
   thresholdRatio: 0.125,
+  retainTail: true,
   retainTokens: 16000,
-  headroomTokens: 16384,
+  headroomTokens: 32768,
   maxTokens: 16384,
-  compactionRetries: 0,
   maxOverflowRetries: 1,
   auto: true,
 });
@@ -17,6 +17,7 @@ export const DEFAULT_POLICY = Object.freeze({
 /** Validate with the actual backend, without installing another listener. */
 export function validatePolicy(input = DEFAULT_POLICY) {
   const detached = new Context();
+  detached.provide('sessionProjections', { register: () => Promise.resolve({ dispose() {} }) });
   const backend = new BasicCompactionEngine(detached, { ...input, auto: false });
   return Object.freeze({ ...backend.config, auto: true });
 }
@@ -24,19 +25,26 @@ export function validatePolicy(input = DEFAULT_POLICY) {
 /** Mirror native exact-target policy merging for read-only diagnostics. */
 export function effectivePolicy(config, target) {
   const override = (config.modelPolicies ?? []).find(item => item.provider === target?.provider && item.model === target?.model);
-  const retention = override?.retainTokens !== undefined
-    ? { retainTokens: override.retainTokens }
-    : override?.retainRatio !== undefined
-      ? { retainRatio: override.retainRatio }
-      : config.retainTokens !== undefined
-        ? { retainTokens: config.retainTokens }
-        : { retainRatio: config.retainRatio };
+  const retainTail = override?.retainTail ?? config.retainTail ?? false;
+  // 0.4.0: retainRatio/retainTokens only apply while retainTail is true;
+  // otherwise the checkpoint quotes recent dialogue (quoteRatio/quoteTokens).
+  const retention = !retainTail ? {}
+    : override?.retainTokens !== undefined
+      ? { retainTokens: override.retainTokens }
+      : override?.retainRatio !== undefined
+        ? { retainRatio: override.retainRatio }
+        : config.retainTokens !== undefined
+          ? { retainTokens: config.retainTokens }
+          : { retainRatio: config.retainRatio };
   return {
     thresholdRatio: override?.thresholdRatio ?? config.thresholdRatio,
     headroomTokens: override?.headroomTokens ?? config.headroomTokens,
+    retainTail,
     ...retention,
+    quoteRatio: override?.quoteRatio ?? config.quoteRatio,
+    quoteTokens: override?.quoteTokens ?? config.quoteTokens,
     maxTokens: override?.maxTokens ?? config.maxTokens,
-    compactionRetries: override?.compactionRetries ?? config.compactionRetries,
+    minSummaryTokens: override?.minSummaryTokens ?? config.minSummaryTokens,
     maxOverflowRetries: override?.maxOverflowRetries ?? config.maxOverflowRetries,
     auto: config.auto,
   };
@@ -105,7 +113,7 @@ export function installPolicy(ctx, input = DEFAULT_POLICY) {
 export function apply(ctx, config = DEFAULT_POLICY) {
   const installed = installPolicy(ctx, config);
   ctx.logger.info('auto-summary-policy: applied earlier threshold to %d native preset instances', installed.snapshot().appliedNativeInstances);
-  ctx.inject(['webServer'], webCtx => {
+  ctx.inject(['webServer', 'connection', 'connection:authentication'], webCtx => {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'prefix',
       path: '/auto-summary',
@@ -135,11 +143,10 @@ export function apply(ctx, config = DEFAULT_POLICY) {
           try {
             const model = row.provider && row.model ? await ctx.llm.resolveModelInfo(row.provider, row.model, AbortSignal.timeout(3000)) : null;
             const window = model?.context?.contextWindow;
-            const output = agent.session.requestHeader()?.config.maxTokens ?? model?.defaultMaxTokens ?? 0;
             const currentTokens = ctx.tokenMeter.measure(agent.session).totalTokens;
             status.agents.push({ ...row, currentTokens, ...(window && row.actualPolicy ? {
               contextWindow: window,
-              triggerTokens: Math.floor(Math.min(window * row.actualPolicy.thresholdRatio, window - output - row.actualPolicy.headroomTokens)),
+              triggerTokens: Math.floor(Math.min(window * row.actualPolicy.thresholdRatio, window - row.actualPolicy.headroomTokens)),
             } : {}) });
           } catch { status.agents.push({ ...row, measurementUnavailable: true }); }
         }

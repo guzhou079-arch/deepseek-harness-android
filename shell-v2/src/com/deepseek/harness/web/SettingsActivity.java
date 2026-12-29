@@ -381,8 +381,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void toast(String s) {
-        android.widget.Toast.makeText(this.getApplicationContext(), s,
-                android.widget.Toast.LENGTH_SHORT).show();
+        com.deepseek.harness.i18n.NativeText.toast(this.getApplicationContext(), s,
+                android.widget.Toast.LENGTH_SHORT);
     }
 
     // ==================== 关于 ====================

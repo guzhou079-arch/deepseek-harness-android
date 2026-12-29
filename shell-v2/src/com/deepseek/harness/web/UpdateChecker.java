@@ -397,7 +397,7 @@ final class UpdateChecker {
     private static void toast(Activity activity, String msg) {
         if (activity == null || msg == null || msg.isEmpty()) return;
         try {
-            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+            com.deepseek.harness.i18n.NativeText.toast(activity, msg, Toast.LENGTH_SHORT);
         } catch (Throwable ignored) {}
     }
 
@@ -408,7 +408,7 @@ final class UpdateChecker {
             new Handler(Looper.getMainLooper()).post(new Runnable() {
                 public void run() {
                     try {
-                        Toast.makeText(app, msg, Toast.LENGTH_SHORT).show();
+                        com.deepseek.harness.i18n.NativeText.toast(app, msg, Toast.LENGTH_SHORT);
                     } catch (Throwable ignored) {}
                 }
             });

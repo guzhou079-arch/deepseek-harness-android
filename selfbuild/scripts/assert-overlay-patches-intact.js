@@ -64,11 +64,15 @@ const BASELINE_PATH = process.env.DSH_OVERLAY_BASELINE_PATH
 const BASELINE = {
   _note:
     '每个条目写清"为什么这个文件必须是我们那份"。新增条目要人写 why；sha256 用 --update 刷新。',
-  _count: 28,
+  _count: 31,
   files: [
     {
       path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.css',
-      why: '聊天区主题层（顶部光晕 / dshx_home* / 卡片底纹）。上游原版只有 25691B 的基础布局，我们那份 87586B；被覆盖的表现是"背景和配色全变默认"。',
+      why: '聊天区主题与输入栏布局：模型按钮的显示和触摸区域必须限制在固定控件留出的空间内。',
+    },
+    {
+      path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/mobile.js',
+      why: '手机版前端适配：首屏退场、软键盘适配、回车换行与旧 WebView 兜底。被覆盖时这些手机端行为会回退。',
     },
     {
       path: 'dshhome/profiles/web/node_modules/dsh-android-console/lib/client.js',
@@ -84,7 +88,7 @@ const BASELINE = {
     },
     {
       path: 'dshhome/cordis.patch.yml',
-      why: '含两条隐私钉死：session-log-deepseek / plugin-package-inventory-deepseek 的 enabled:false。被覆盖 = 会话正文与插件清单重新随官方请求上报，且设置页没有对应开关。',
+      why: '关闭官方会话日志、插件清单上报、桌面遥测与产品分析，保留移动端自动压缩策略。被覆盖会恢复默认上报或导致压缩配置失效。',
     },
     {
       path: 'dshhome/profiles/web/node_modules/dsh-doc-actions/lib/index.js',
@@ -116,7 +120,7 @@ const BASELINE = {
     },
     {
       path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/lib/client.js',
-      why: '深湾 UI：任务面板进度/计数/焦点、移动端视图标签宽度、data-bay-stop 标记、BayMobile 判定。被覆盖 = 任务卡和移动端标签行回退。',
+      why: '深湾 UI：任务面板、移动端视图标签、data-bay-stop 标记、BayMobile 判定，以及输入栏按模型展开宽度折叠。被覆盖后会漏判长模型名。',
     },
     {
       path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-directory-picker-browse/lib/client.js',
@@ -177,6 +181,14 @@ const BASELINE = {
     {
       path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-message-feedback/lib/index.js',
       why: '命名导出修复：@deepseek-ai/dsh-session/types 子路径只导出 4 个类型辅助，deriveEventMessage/isAppendSurfaceEvent 只在 dsh-session 根导出；这里把这两个名字改从根导入，修 assert-named-exports 的 2 处红（dist 链必过项）。被覆盖 = 导入回退，assert-named-exports 立即红；内核升级由 patches/dsh-message-feedback.diff 重放。',
+    },
+    {
+      path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/node-addon-system/lib/flock.js',
+      why: 'Android 会话锁通过壳的 FileChannel 租约实现，不能换回缺少本地绑定的上游实现。',
+    },
+    {
+      path: 'dshroot/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js',
+      why: '关闭写句柄时主动释放壳锁；文件系统拒绝硬链时仍以独占方式创建日志，防止覆盖已有会话。',
     },
   ],
 };

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_channel">Manter o mecanismo ativo</string>
+    <string name="engine_notification_title">DeepSeek Harness está em execução</string>
+    <string name="engine_notification_text">O mecanismo de IA e a ponte local são mantidos em segundo plano; as tarefas em segundo plano continuam sendo executadas</string>
+    <string name="notify_listener_label">Acesso às notificações do DeepSeek Harness</string>
+    <string name="accessibility_service_label">Assistente de tela do DeepSeek Harness</string>
+    <string name="accessibility_service_description">Permite que a IA do DeepSeek Harness leia os nós da tela, toque, deslize, digite e tire capturas de tela (é necessário ativar manualmente; você pode desativá-la a qualquer momento nas configurações do sistema).</string>
+</resources>

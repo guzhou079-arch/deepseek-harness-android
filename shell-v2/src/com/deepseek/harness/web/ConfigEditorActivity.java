@@ -415,7 +415,7 @@ public class ConfigEditorActivity extends Activity {
 
     private void toast(String s) {
         try {
-            Toast.makeText(getApplicationContext(), s, Toast.LENGTH_LONG).show();
+            com.deepseek.harness.i18n.NativeText.toast(getApplicationContext(), s, Toast.LENGTH_LONG);
         } catch (Throwable ignored) {
         }
     }

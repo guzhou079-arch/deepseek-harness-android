@@ -30,6 +30,7 @@ javac -encoding UTF-8 -d '$OUT' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/upgrade/UpgradeFiles.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/OpenPathPolicy.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/platform/RestrictedPathPolicy.java' \\
+  '$ROOT/shell-v2/src/com/deepseek/harness/platform/VendorHints.java' \\
   '$ROOT/shell-v2/src/com/deepseek/harness/pty/PtyRoute.java' \\
   '$TESTS/com/deepseek/harness/tests/PtyRouteTest.java' \\
   '$TESTS/com/deepseek/harness/tests/TestHttp.java' \\
@@ -38,7 +39,8 @@ javac -encoding UTF-8 -d '$OUT' \\
   '$TESTS/com/deepseek/harness/tests/LockHolderMain.java' \\
   '$TESTS/com/deepseek/harness/tests/FlockProbeMain.java' \\
   '$TESTS/com/deepseek/harness/tests/MediaServiceTest.java' \\
-  '$TESTS/com/deepseek/harness/tests/PathBoundaryTest.java'
+  '$TESTS/com/deepseek/harness/tests/PathBoundaryTest.java' \\
+  '$TESTS/com/deepseek/harness/tests/VendorHintsTest.java'
 echo '--- BridgeTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.BridgeTest
 echo '--- MediaServiceTest ---'
@@ -49,4 +51,6 @@ echo '--- PtyRouteTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.PtyRouteTest
 echo '--- PathBoundaryTest ---'
 java -cp '$OUT' com.deepseek.harness.tests.PathBoundaryTest '$FIX'
+echo '--- VendorHintsTest ---'
+java -cp '$OUT' com.deepseek.harness.tests.VendorHintsTest
 "

@@ -10,7 +10,7 @@ window.__ModuleLoader__.load({
 
     const NS = "settings.smartSearch";
     const HOST_NS = "smart-search";
-    const inject = ["slots", "locale", "remote", "remote.credentials", "configForms"];
+    const inject = ["slots", "locale", "remote", "remote:credentials", "configForms"];
     const zh = {
       title: "智能搜索", description: "按 DeepSeek 官方、免费搜索、第三方搜索的顺序自动尝试。",
       flowTitle: "自动搜索顺序", sequentialBadge: "顺序执行", flowOfficial: "DeepSeek 官方", flowFree: "免费搜索", flowThirdParty: "第三方搜索", flowOptional: "可选",
@@ -33,6 +33,330 @@ window.__ModuleLoader__.load({
       customSection: "Custom search", customHint: "Save one and add another. Every entry keeps its own name, endpoint, model, credential, and switch.", addCustom: "Add custom", emptyCustom: "No custom search configurations yet.", customName: "Configuration name", customNameHint: "Used to distinguish this entry in the list.", customBaseURL: "API base URL", customBaseURLHint: "For example https://api.example.com/v1. The provider appends /chat/completions.", kimiBaseURLHint: "Default: https://api.moonshot.cn/v1. The provider appends /tools/search.", customModel: "Search model", customModelHint: "Enter a model ID. $current follows the active chat model name.", customApiKey: "API key", customApiKeyHint: "Stored in the credentials service, not YAML. Leave blank to keep the saved key.", customToolType: "Tool type", customToolName: "Search tool name", customToolHint: "Follow this service's documentation, for example builtin_function + $web_search.", expand: "Expand", collapse: "Collapse", remove: "Remove",
       configured: "A key is configured.", unconfigured: "No key is configured.", overridden: "Overridden", reset: "Reset to default", readOnly: "This deployment stores settings read-only.", unavailable: "Smart Search is not loaded.", save: "Save", saving: "Saving…", saveFailed: "The deployment did not accept these values; drafts were preserved.", invalidNumber: "Enter a valid number or leave blank for the default."
     };
+    const ja = {
+      title: "スマート検索",
+      description: "DeepSeek 公式、無料検索、有効なサードパーティ検索の順に自動で試します。",
+      flowTitle: "自動検索の順序",
+      sequentialBadge: "順番に実行",
+      flowOfficial: "DeepSeek 公式",
+      flowFree: "無料検索",
+      flowThirdParty: "サードパーティ",
+      flowOptional: "任意",
+      orderHint: "プロバイダーは並列ではなく、順番に 1 つずつ試されます。DeepSeek 公式が利用可能なときはその検索枠を優先して使い、失敗した場合に無料検索、次に Tavily とカスタムリストで有効な項目を試します。バックエンドを明示的に指定した場合のみ強制検索となり、強制検索が失敗しても切り替えません。",
+      officialSection: "DeepSeek 公式",
+      deepseekProvider: "公式プロバイダー ID",
+      deepseekProviderHint: "既定値: deepseek-official。独立した Search API を使う場合は deepseek-search-api を指定します。",
+      freeSection: "無料検索エンジン",
+      freeEnabled: "無料検索を有効にする",
+      freeEnabledHint: "キー不要な Bing RSS を試し、次に DuckDuckGo HTML を試します。公開エンドポイントはベストエフォートで、レート制限や確認ページが表示される場合があります。",
+      thirdPartySection: "サードパーティ検索",
+      thirdPartyHint: "Tavily と複数のカスタム設定はそれぞれ独立したスイッチで共存します。自動検索はリストの順番に従い、オフにしても設定は削除されません。",
+      tavilyEnabled: "Tavily を有効にする",
+      tavilyEnabledHint: "公式検索と無料検索が失敗した後に使う、サードパーティの 1 番目の候補です。",
+      tavilyBaseURL: "Tavily API のベース URL",
+      tavilyBaseURLHint: "既定値: https://api.tavily.com。プログラムが /search を追加します。",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "認証情報サービスに保存され、YAML には書き込まれません。空欄のまま保存すると既存のキーを保持します。",
+      customSection: "カスタム検索",
+      customHint: "1 件保存した後にさらに追加できます。各項目は独自の名前、エンドポイント、モデル、認証情報、スイッチを持ちます。",
+      addCustom: "カスタムを追加",
+      emptyCustom: "カスタム検索の設定はまだありません。",
+      customName: "設定名",
+      customNameHint: "リスト上でこの項目を見分けるための名前です。",
+      customBaseURL: "API のベース URL",
+      customBaseURLHint: "例: https://api.example.com/v1。プログラムが /chat/completions を追加します。",
+      kimiBaseURLHint: "既定値: https://api.moonshot.cn/v1。プログラムが /tools/search を追加します。",
+      customModel: "検索モデル",
+      customModelHint: "モデル ID を入力します。$current は現在のチャットモデル名に従います。",
+      customApiKey: "API キー",
+      customApiKeyHint: "認証情報サービスに保存され、YAML には書き込まれません。空欄のまま保存すると既存のキーを保持します。",
+      customToolType: "ツール種別",
+      customToolName: "検索ツール名",
+      customToolHint: "このサービスのドキュメントに従って入力します。例: builtin_function + $web_search。",
+      expand: "展開",
+      collapse: "折りたたむ",
+      remove: "削除",
+      configured: "キーは設定済みです。",
+      unconfigured: "キーが設定されていません。",
+      overridden: "上書き済み",
+      reset: "既定に戻す",
+      readOnly: "このデプロイメントでは設定が読み取り専用です。",
+      unavailable: "スマート検索は読み込まれていません。",
+      save: "保存",
+      saving: "保存中…",
+      saveFailed: "デプロイメントがこの値を受け付けませんでした。下書きは保持されています。",
+      invalidNumber: "有効な数値を入力するか、既定値を使うには空欄にしてください。"
+    };
+    const es = {
+      title: "Búsqueda inteligente",
+      description: "Prueba la búsqueda oficial de DeepSeek, luego la búsqueda gratuita y después los proveedores de terceros habilitados, en ese orden.",
+      flowTitle: "Orden de búsqueda automática",
+      sequentialBadge: "Secuencial",
+      flowOfficial: "DeepSeek oficial",
+      flowFree: "Búsqueda gratuita",
+      flowThirdParty: "Terceros",
+      flowOptional: "Opcional",
+      orderHint: "Los proveedores se ejecutan en secuencia, nunca en paralelo. La búsqueda oficial de DeepSeek tiene prioridad cuando está disponible; si falla, se intenta la búsqueda gratuita, luego Tavily y las entradas habilitadas de la lista personalizada. Solo se fuerza la búsqueda cuando se indica explícitamente un backend, y un fallo forzado no cambia de fuente.",
+      officialSection: "DeepSeek oficial",
+      deepseekProvider: "ID del proveedor oficial",
+      deepseekProviderHint: "Predeterminado: deepseek-official. Usa deepseek-search-api para la Search API independiente.",
+      freeSection: "Motores de búsqueda gratuitos",
+      freeEnabled: "Activar búsqueda gratuita",
+      freeEnabledHint: "Prueba primero Bing RSS sin clave y luego DuckDuckGo HTML. Los endpoints públicos funcionan como mejor esfuerzo y pueden sufrir límites de velocidad o desafíos.",
+      thirdPartySection: "Búsqueda de terceros",
+      thirdPartyHint: "Tavily y varias configuraciones personalizadas coexisten con interruptores independientes. La búsqueda automática sigue el orden de la lista; desactivar nunca elimina una configuración.",
+      tavilyEnabled: "Activar Tavily",
+      tavilyEnabledHint: "Primer respaldo de terceros, después de que fallen la búsqueda oficial y la gratuita.",
+      tavilyBaseURL: "URL base de la API de Tavily",
+      tavilyBaseURLHint: "Predeterminado: https://api.tavily.com. El proveedor añade /search.",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "Se guarda en el servicio de credenciales, no en YAML. Déjalo vacío para conservar la clave guardada.",
+      customSection: "Búsqueda personalizada",
+      customHint: "Guarda una y añade otra. Cada entrada conserva su propio nombre, endpoint, modelo, credencial e interruptor.",
+      addCustom: "Añadir personalizada",
+      emptyCustom: "Aún no hay configuraciones de búsqueda personalizadas.",
+      customName: "Nombre de la configuración",
+      customNameHint: "Se usa para distinguir esta entrada en la lista.",
+      customBaseURL: "URL base de la API",
+      customBaseURLHint: "Por ejemplo, https://api.example.com/v1. El proveedor añade /chat/completions.",
+      kimiBaseURLHint: "Predeterminado: https://api.moonshot.cn/v1. El proveedor añade /tools/search.",
+      customModel: "Modelo de búsqueda",
+      customModelHint: "Introduce un ID de modelo. $current sigue el nombre del modelo de chat activo.",
+      customApiKey: "Clave de API",
+      customApiKeyHint: "Se guarda en el servicio de credenciales, no en YAML. Déjalo vacío para conservar la clave guardada.",
+      customToolType: "Tipo de herramienta",
+      customToolName: "Nombre de la herramienta de búsqueda",
+      customToolHint: "Sigue la documentación de este servicio, por ejemplo builtin_function + $web_search.",
+      expand: "Expandir",
+      collapse: "Contraer",
+      remove: "Eliminar",
+      configured: "Hay una clave configurada.",
+      unconfigured: "No hay ninguna clave configurada.",
+      overridden: "Sobrescrito",
+      reset: "Restablecer valor predeterminado",
+      readOnly: "Esta implementación guarda la configuración en modo de solo lectura.",
+      unavailable: "La búsqueda inteligente no está cargada.",
+      save: "Guardar",
+      saving: "Guardando…",
+      saveFailed: "La implementación no aceptó estos valores; los borradores se conservaron.",
+      invalidNumber: "Introduce un número válido o déjalo vacío para usar el valor predeterminado."
+    };
+    const fr = {
+      title: "Recherche intelligente",
+      description: "Essaie la recherche officielle DeepSeek, puis la recherche gratuite, puis les fournisseurs tiers activés, dans cet ordre.",
+      flowTitle: "Ordre de recherche automatique",
+      sequentialBadge: "Séquentiel",
+      flowOfficial: "DeepSeek officiel",
+      flowFree: "Recherche gratuite",
+      flowThirdParty: "Tiers",
+      flowOptional: "Facultatif",
+      orderHint: "Les fournisseurs sont essayés l'un après l'autre, jamais en parallèle. La recherche officielle DeepSeek est privilégiée lorsqu'elle est disponible ; en cas d'échec, viennent la recherche gratuite, puis Tavily et les entrées activées de la liste personnalisée. La recherche n'est forcée que lorsqu'un backend est explicitement nommé, et un échec forcé ne bascule pas vers une autre source.",
+      officialSection: "DeepSeek officiel",
+      deepseekProvider: "ID du fournisseur officiel",
+      deepseekProviderHint: "Par défaut : deepseek-official. Utilisez deepseek-search-api pour l'API Search autonome.",
+      freeSection: "Moteurs de recherche gratuits",
+      freeEnabled: "Activer la recherche gratuite",
+      freeEnabledHint: "Essaie Bing RSS sans clé, puis DuckDuckGo HTML. Les points de terminaison publics sont fournis au mieux et peuvent être limités ou soumis à des vérifications.",
+      thirdPartySection: "Recherche tierce",
+      thirdPartyHint: "Tavily et plusieurs configurations personnalisées coexistent avec des interrupteurs indépendants. La recherche automatique suit toujours l'ordre de la liste ; désactiver ne supprime jamais une configuration.",
+      tavilyEnabled: "Activer Tavily",
+      tavilyEnabledHint: "Premier repli tiers, après l'échec de la recherche officielle et de la recherche gratuite.",
+      tavilyBaseURL: "URL de base de l'API Tavily",
+      tavilyBaseURLHint: "Par défaut : https://api.tavily.com. Le fournisseur ajoute /search.",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "Stockée dans le service d'identifiants, pas dans YAML. Laissez vide pour conserver la clé enregistrée.",
+      customSection: "Recherche personnalisée",
+      customHint: "Enregistrez-en une puis ajoutez-en une autre. Chaque entrée conserve son nom, son endpoint, son modèle, son identifiant et son interrupteur.",
+      addCustom: "Ajouter une personnalisée",
+      emptyCustom: "Aucune configuration de recherche personnalisée pour l'instant.",
+      customName: "Nom de la configuration",
+      customNameHint: "Sert à distinguer cette entrée dans la liste.",
+      customBaseURL: "URL de base de l'API",
+      customBaseURLHint: "Par exemple https://api.example.com/v1. Le fournisseur ajoute /chat/completions.",
+      kimiBaseURLHint: "Par défaut : https://api.moonshot.cn/v1. Le fournisseur ajoute /tools/search.",
+      customModel: "Modèle de recherche",
+      customModelHint: "Saisissez un ID de modèle. $current suit le nom du modèle de chat actif.",
+      customApiKey: "Clé API",
+      customApiKeyHint: "Stockée dans le service d'identifiants, pas dans YAML. Laissez vide pour conserver la clé enregistrée.",
+      customToolType: "Type d'outil",
+      customToolName: "Nom de l'outil de recherche",
+      customToolHint: "Suivez la documentation de ce service, par exemple builtin_function + $web_search.",
+      expand: "Développer",
+      collapse: "Réduire",
+      remove: "Supprimer",
+      configured: "Une clé est configurée.",
+      unconfigured: "Aucune clé n'est configurée.",
+      overridden: "Remplacé",
+      reset: "Rétablir la valeur par défaut",
+      readOnly: "Ce déploiement enregistre les paramètres en lecture seule.",
+      unavailable: "La recherche intelligente n'est pas chargée.",
+      save: "Enregistrer",
+      saving: "Enregistrement…",
+      saveFailed: "Le déploiement n'a pas accepté ces valeurs ; les brouillons ont été conservés.",
+      invalidNumber: "Saisissez un nombre valide ou laissez vide pour utiliser la valeur par défaut."
+    };
+    const de = {
+      title: "Intelligente Suche",
+      description: "Versucht zuerst die offizielle DeepSeek-Suche, dann die kostenlose Suche und danach aktivierte Drittanbieter in dieser Reihenfolge.",
+      flowTitle: "Automatische Suchreihenfolge",
+      sequentialBadge: "Sequenziell",
+      flowOfficial: "DeepSeek offiziell",
+      flowFree: "Kostenlose Suche",
+      flowThirdParty: "Drittanbieter",
+      flowOptional: "Optional",
+      orderHint: "Die Anbieter laufen nacheinander, nie parallel. Die offizielle DeepSeek-Suche wird bevorzugt, wenn sie verfügbar ist; erst bei einem Fehler folgen die kostenlose Suche, dann Tavily und aktivierte Einträge der benutzerdefinierten Liste. Nur bei ausdrücklich genanntem Backend wird die Suche erzwungen; ein Fehlschlag wechselt dann nicht die Quelle.",
+      officialSection: "DeepSeek offiziell",
+      deepseekProvider: "Offizielle Anbieter-ID",
+      deepseekProviderHint: "Standard: deepseek-official. Für die eigenständige Search API deepseek-search-api verwenden.",
+      freeSection: "Kostenlose Suchmaschinen",
+      freeEnabled: "Kostenlose Suche aktivieren",
+      freeEnabledHint: "Versucht zuerst Bing RSS ohne Schlüssel, dann DuckDuckGo HTML. Öffentliche Endpunkte sind Best-Effort und können gedrosselt oder mit einer Abfrage blockiert werden.",
+      thirdPartySection: "Drittanbieter-Suche",
+      thirdPartyHint: "Tavily und mehrere benutzerdefinierte Konfigurationen bestehen mit eigenen Schaltern nebeneinander. Die automatische Suche folgt weiterhin der Listenreihenfolge; Deaktivieren löscht nie eine Konfiguration.",
+      tavilyEnabled: "Tavily aktivieren",
+      tavilyEnabledHint: "Erster Drittanbieter-Fallback, nachdem die offizielle und die kostenlose Suche fehlgeschlagen sind.",
+      tavilyBaseURL: "Tavily-API-Basis-URL",
+      tavilyBaseURLHint: "Standard: https://api.tavily.com. Der Anbieter hängt /search an.",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "Wird im Credential-Dienst gespeichert, nicht in YAML. Leer lassen, um den gespeicherten Schlüssel zu behalten.",
+      customSection: "Benutzerdefinierte Suche",
+      customHint: "Eine speichern und weitere hinzufügen. Jeder Eintrag behält eigenen Namen, Endpunkt, Modell, Zugangsdaten und Schalter.",
+      addCustom: "Benutzerdefinierte hinzufügen",
+      emptyCustom: "Noch keine benutzerdefinierten Suchkonfigurationen.",
+      customName: "Konfigurationsname",
+      customNameHint: "Dient zur Unterscheidung dieses Eintrags in der Liste.",
+      customBaseURL: "API-Basis-URL",
+      customBaseURLHint: "Zum Beispiel https://api.example.com/v1. Der Anbieter hängt /chat/completions an.",
+      kimiBaseURLHint: "Standard: https://api.moonshot.cn/v1. Der Anbieter hängt /tools/search an.",
+      customModel: "Suchmodell",
+      customModelHint: "Modell-ID eingeben. $current folgt dem Namen des aktuellen Chatmodells.",
+      customApiKey: "API-Schlüssel",
+      customApiKeyHint: "Wird im Credential-Dienst gespeichert, nicht in YAML. Leer lassen, um den gespeicherten Schlüssel zu behalten.",
+      customToolType: "Werkzeugtyp",
+      customToolName: "Name des Suchwerkzeugs",
+      customToolHint: "Folge der Dokumentation dieses Dienstes, zum Beispiel builtin_function + $web_search.",
+      expand: "Ausklappen",
+      collapse: "Einklappen",
+      remove: "Entfernen",
+      configured: "Ein Schlüssel ist konfiguriert.",
+      unconfigured: "Kein Schlüssel konfiguriert.",
+      overridden: "Überschrieben",
+      reset: "Auf Standard zurücksetzen",
+      readOnly: "Diese Bereitstellung speichert Einstellungen schreibgeschützt.",
+      unavailable: "Die intelligente Suche ist nicht geladen.",
+      save: "Speichern",
+      saving: "Wird gespeichert…",
+      saveFailed: "Die Bereitstellung hat diese Werte nicht akzeptiert; Entwürfe wurden beibehalten.",
+      invalidNumber: "Gib eine gültige Zahl ein oder lasse das Feld leer, um den Standard zu verwenden."
+    };
+    const ru = {
+      title: "Умный поиск",
+      description: "Сначала проверяет официальный поиск DeepSeek, затем бесплатный поиск и включённых сторонних провайдеров по порядку.",
+      flowTitle: "Порядок автоматического поиска",
+      sequentialBadge: "Последовательно",
+      flowOfficial: "Официальный DeepSeek",
+      flowFree: "Бесплатный поиск",
+      flowThirdParty: "Сторонние",
+      flowOptional: "Необязательно",
+      orderHint: "Провайдеры пробуются по очереди, а не параллельно. Официальный поиск DeepSeek используется в первую очередь, когда доступен; при сбое пробуются бесплатный поиск, затем Tavily и включённые записи пользовательского списка. Поиск принудительно выполняется только при явном указании бэкенда, и при сбое источник не меняется.",
+      officialSection: "Официальный DeepSeek",
+      deepseekProvider: "ID официального провайдера",
+      deepseekProviderHint: "По умолчанию: deepseek-official. Для отдельного Search API укажите deepseek-search-api.",
+      freeSection: "Бесплатные поисковые системы",
+      freeEnabled: "Включить бесплатный поиск",
+      freeEnabledHint: "Сначала пробует Bing RSS без ключа, затем DuckDuckGo HTML. Публичные эндпоинты работают по принципу «как получится» и могут иметь ограничения или проверки.",
+      thirdPartySection: "Сторонний поиск",
+      thirdPartyHint: "Tavily и несколько пользовательских конфигураций сосуществуют с независимыми переключателями. Автопоиск по-прежнему идёт по порядку списка; отключение не удаляет конфигурацию.",
+      tavilyEnabled: "Включить Tavily",
+      tavilyEnabledHint: "Первый сторонний резерв — после сбоя официального и бесплатного поиска.",
+      tavilyBaseURL: "Базовый URL API Tavily",
+      tavilyBaseURLHint: "По умолчанию: https://api.tavily.com. Провайдер добавляет /search.",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "Хранится в сервисе учётных данных, а не в YAML. Оставьте пустым, чтобы сохранить текущий ключ.",
+      customSection: "Пользовательский поиск",
+      customHint: "Сохраните одну и добавьте следующую. У каждой записи свои имя, эндпоинт, модель, учётные данные и переключатель.",
+      addCustom: "Добавить свою",
+      emptyCustom: "Пользовательских конфигураций поиска пока нет.",
+      customName: "Название конфигурации",
+      customNameHint: "Помогает отличать эту запись в списке.",
+      customBaseURL: "Базовый URL API",
+      customBaseURLHint: "Например, https://api.example.com/v1. Провайдер добавляет /chat/completions.",
+      kimiBaseURLHint: "По умолчанию: https://api.moonshot.cn/v1. Провайдер добавляет /tools/search.",
+      customModel: "Модель поиска",
+      customModelHint: "Укажите ID модели. $current соответствует имени текущей модели чата.",
+      customApiKey: "API-ключ",
+      customApiKeyHint: "Хранится в сервисе учётных данных, а не в YAML. Оставьте пустым, чтобы сохранить текущий ключ.",
+      customToolType: "Тип инструмента",
+      customToolName: "Название поискового инструмента",
+      customToolHint: "Смотрите документацию этого сервиса, например builtin_function + $web_search.",
+      expand: "Развернуть",
+      collapse: "Свернуть",
+      remove: "Удалить",
+      configured: "Ключ настроен.",
+      unconfigured: "Ключ не настроен.",
+      overridden: "Переопределено",
+      reset: "Сбросить к значению по умолчанию",
+      readOnly: "В этом развёртывании настройки хранятся только для чтения.",
+      unavailable: "Умный поиск не загружен.",
+      save: "Сохранить",
+      saving: "Сохранение…",
+      saveFailed: "Развёртывание не приняло эти значения; черновики сохранены.",
+      invalidNumber: "Введите корректное число или оставьте поле пустым, чтобы использовать значение по умолчанию."
+    };
+    const pt = {
+      title: "Pesquisa inteligente",
+      description: "Tenta a pesquisa oficial da DeepSeek, depois a pesquisa gratuita e os provedores de terceiros ativados, nessa ordem.",
+      flowTitle: "Ordem da pesquisa automática",
+      sequentialBadge: "Sequencial",
+      flowOfficial: "DeepSeek oficial",
+      flowFree: "Pesquisa gratuita",
+      flowThirdParty: "Terceiros",
+      flowOptional: "Opcional",
+      orderHint: "Os provedores são tentados em sequência, nunca em paralelo. A pesquisa oficial da DeepSeek tem prioridade quando disponível; se falhar, tentamos a pesquisa gratuita, depois o Tavily e as entradas ativadas da lista personalizada. A pesquisa só é forçada quando um backend é indicado explicitamente, e uma falha forçada não troca de fonte.",
+      officialSection: "DeepSeek oficial",
+      deepseekProvider: "ID do provedor oficial",
+      deepseekProviderHint: "Padrão: deepseek-official. Use deepseek-search-api para a Search API independente.",
+      freeSection: "Mecanismos de pesquisa gratuitos",
+      freeEnabled: "Ativar pesquisa gratuita",
+      freeEnabledHint: "Tenta primeiro o Bing RSS sem chave e depois o DuckDuckGo HTML. Endpoints públicos são feitos na medida do possível e podem sofrer limite de taxa ou desafios.",
+      thirdPartySection: "Pesquisa de terceiros",
+      thirdPartyHint: "O Tavily e várias configurações personalizadas coexistem com interruptores independentes. A pesquisa automática continua seguindo a ordem da lista; desativar nunca exclui uma configuração.",
+      tavilyEnabled: "Ativar Tavily",
+      tavilyEnabledHint: "Primeiro fallback de terceiros, depois que a pesquisa oficial e a gratuita falharem.",
+      tavilyBaseURL: "URL base da API do Tavily",
+      tavilyBaseURLHint: "Padrão: https://api.tavily.com. O provedor acrescenta /search.",
+      tavilyApiKey: "TAVILY_API_KEY",
+      tavilyApiKeyHint: "Fica armazenada no serviço de credenciais, não no YAML. Deixe em branco para manter a chave salva.",
+      customSection: "Pesquisa personalizada",
+      customHint: "Salve uma e adicione outra. Cada entrada mantém seu próprio nome, endpoint, modelo, credencial e interruptor.",
+      addCustom: "Adicionar personalizada",
+      emptyCustom: "Ainda não há configurações de pesquisa personalizadas.",
+      customName: "Nome da configuração",
+      customNameHint: "Usado para distinguir esta entrada na lista.",
+      customBaseURL: "URL base da API",
+      customBaseURLHint: "Por exemplo, https://api.example.com/v1. O provedor acrescenta /chat/completions.",
+      kimiBaseURLHint: "Padrão: https://api.moonshot.cn/v1. O provedor acrescenta /tools/search.",
+      customModel: "Modelo de pesquisa",
+      customModelHint: "Informe um ID de modelo. $current acompanha o nome do modelo de chat ativo.",
+      customApiKey: "Chave de API",
+      customApiKeyHint: "Fica armazenada no serviço de credenciais, não no YAML. Deixe em branco para manter a chave salva.",
+      customToolType: "Tipo de ferramenta",
+      customToolName: "Nome da ferramenta de pesquisa",
+      customToolHint: "Siga a documentação deste serviço, por exemplo builtin_function + $web_search.",
+      expand: "Expandir",
+      collapse: "Recolher",
+      remove: "Remover",
+      configured: "Há uma chave configurada.",
+      unconfigured: "Nenhuma chave configurada.",
+      overridden: "Substituído",
+      reset: "Redefinir para o padrão",
+      readOnly: "Esta implantação armazena as configurações somente para leitura.",
+      unavailable: "A pesquisa inteligente não está carregada.",
+      save: "Salvar",
+      saving: "Salvando…",
+      saveFailed: "A implantação não aceitou estes valores; os rascunhos foram preservados.",
+      invalidNumber: "Digite um número válido ou deixe em branco para usar o padrão."
+    };
 
     const labels = (t) => ({ unavailable: t("unavailable"), readOnly: t("readOnly"), saveFailed: t("saveFailed"), save: t("save"), saving: t("saving") });
     const booleanField = (field) => ({ field, format: (value) => value === true ? "true" : "false", parse: (text) => text === "true" || text === "false" ? { kind: "set", value: text === "true" } : undefined });
@@ -44,6 +368,7 @@ window.__ModuleLoader__.load({
       constructor(scope, ctx) {
         this.scope = scope;
         this.ctx = ctx;
+        this.t = ctx.locale.bind(NS);
         this.credentials = { tavily: { ref: "", configured: false, writable: true } };
         this.customCredentials = {};
         this.expanded = new Set();
@@ -69,16 +394,16 @@ window.__ModuleLoader__.load({
         if (raw) {
           try {
             const value = JSON.parse(raw);
-            return Array.isArray(value) ? value.map((entry) => entry.kind === "kimi" && entry.name === "Kimi" ? { ...entry, name: "自定义搜索" } : entry) : [];
+            return Array.isArray(value) ? value.map((entry) => entry.kind === "kimi" && entry.name === "Kimi" ? { ...entry, name: this.t("customSection") } : entry) : [];
           } catch { return []; }
         }
         const value = (field) => this.form.field(field).text;
         const entries = [];
         if (value("kimiEnabled") === "true" || value("kimiBaseURL") !== "https://api.moonshot.cn/v1" || value("kimiApiKeyEnv") !== "MOONSHOT_API_KEY") {
-          entries.push({ id: "kimi", name: "自定义搜索", kind: "kimi", enabled: value("kimiEnabled") === "true", baseURL: value("kimiBaseURL"), apiKeyEnv: value("kimiApiKeyEnv") });
+          entries.push({ id: "kimi", name: this.t("customSection"), kind: "kimi", enabled: value("kimiEnabled") === "true", baseURL: value("kimiBaseURL"), apiKeyEnv: value("kimiApiKeyEnv") });
         }
         if (value("modelEnabled") === "true" || value("modelBaseURL").trim() || value("modelApiKeyEnv") !== "MODEL_SEARCH_API_KEY" || value("model") !== "$current") {
-          entries.push({ id: "model", name: "自定义搜索", kind: "model", enabled: value("modelEnabled") === "true", baseURL: value("modelBaseURL"), apiKeyEnv: value("modelApiKeyEnv"), model: value("model"), toolType: value("modelToolType"), toolName: value("modelToolName") });
+          entries.push({ id: "model", name: this.t("customSection"), kind: "model", enabled: value("modelEnabled") === "true", baseURL: value("modelBaseURL"), apiKeyEnv: value("modelApiKeyEnv"), model: value("model"), toolType: value("modelToolType"), toolName: value("modelToolName") });
         }
         return entries;
       }
@@ -152,7 +477,7 @@ window.__ModuleLoader__.load({
       writeCustom(next) { this.form.actions().edit("customProviders", JSON.stringify(next)); }
       addCustom() {
         const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-        const entry = { id, name: `自定义搜索 ${this.customEntries().length + 1}`, kind: "model", enabled: true, baseURL: "", apiKeyEnv: `CUSTOM_SEARCH_API_KEY_${id.toUpperCase()}`, model: "$current", toolType: "builtin_function", toolName: "$web_search" };
+        const entry = { id, name: `${this.t("customSection")} ${this.customEntries().length + 1}`, kind: "model", enabled: true, baseURL: "", apiKeyEnv: `CUSTOM_SEARCH_API_KEY_${id.toUpperCase()}`, model: "$current", toolType: "builtin_function", toolName: "$web_search" };
         this.expanded.add(id);
         this.writeCustom([...this.customEntries(), entry]);
       }
@@ -235,7 +560,7 @@ window.__ModuleLoader__.load({
         .dsh-smart-search-hero,.dsh-smart-search-section{box-sizing:border-box;border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:16px;background:var(--dsw-alias-settings-card-fill);overflow:hidden}.dsh-smart-search-hero{display:grid;gap:16px;padding:18px;margin-bottom:16px}.dsh-smart-search-hero-head,.dsh-smart-search-section-head{display:flex;align-items:center;gap:10px}.dsh-smart-search-hero-head{justify-content:space-between}.dsh-smart-search-hero h3,.dsh-smart-search-section h3{color:var(--dsw-alias-label-primary);font-size:14px;font-weight:600;line-height:1.4;margin:0}.dsh-smart-search-badge{flex:none;border:1px solid var(--dsw-alias-link);border-radius:999px;color:var(--dsw-alias-link);font-size:11px;line-height:1;padding:5px 8px}.dsh-smart-search-flow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.dsh-smart-search-flow-item{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l3);border-radius:10px;color:var(--dsw-alias-label-primary);font-size:12px;font-weight:500;line-height:1.2;padding:8px 10px}.dsh-smart-search-flow-item small{color:var(--dsw-alias-label-tertiary);font-size:10px;font-weight:400}.dsh-smart-search-flow-arrow{color:var(--dsw-alias-label-tertiary);font-size:13px}.dsh-smart-search-hint,.dsh-smart-search-toggle p,.dsh-smart-search-custom-title p{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.65;margin:0}.dsh-smart-search-section{margin-top:12px}.dsh-smart-search-section-head{padding:14px 16px;border-bottom:1px solid var(--dsw-alias-border-l3)}.dsh-smart-search-section-number{display:grid;place-items:center;width:26px;height:26px;flex:none;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;color:var(--dsw-alias-link);font-size:11px;font-weight:600}.dsh-smart-search-section-body,.dsh-smart-search-advanced{display:grid;gap:18px}.dsh-smart-search-section-body{padding:16px}.dsh-smart-search-toggle{display:grid;gap:7px}.dsh-smart-search-toggle label{color:var(--dsw-alias-label-primary);display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;font-weight:500}.dsh-smart-search-provider{display:grid;gap:14px;border-bottom:1px solid var(--dsw-alias-border-l3);padding-bottom:16px}.dsh-smart-search-advanced{display:grid;gap:18px;border-radius:12px;background:var(--dsw-alias-background-primary);padding:14px}.dsh-smart-search-custom-list{display:grid;gap:12px}.dsh-smart-search-custom-title h4{margin:0 0 5px;color:var(--dsw-alias-label-primary);font-size:14px}.dsh-smart-search-custom{border:1px solid var(--dsw-alias-border-l3);border-radius:12px;padding:12px;display:grid;gap:12px}.dsh-smart-search-custom-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:32px}.dsh-smart-search-custom-head strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary);font-size:14px;font-weight:500}.dsh-smart-search-custom-head>span:last-child{flex:none}.dsh-smart-search-item-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--dsw-alias-border-l3);padding-top:8px}.dsh-smart-search-remove{color:var(--dsw-alias-label-secondary)!important}.dsh-smart-search-actions{display:flex;justify-content:flex-start;padding-top:4px}.dsh-smart-search-section.is-muted .dsh-smart-search-section-number{opacity:.55}@media(max-width:520px){.dsh-smart-search-hero{padding:15px;gap:14px}.dsh-smart-search-section-body{padding:14px}.dsh-smart-search-section-head{padding:12px 14px}.dsh-smart-search-flow{gap:6px}.dsh-smart-search-flow-item{font-size:11px;padding:7px 8px}.dsh-smart-search-custom-head{align-items:flex-start}}
       `;
       if (typeof document !== "undefined" && !document.querySelector("style[data-dsh-smart-search]")) { const style = document.createElement("style"); style.dataset.dshSmartSearch = "true"; style.textContent = css; document.head.appendChild(style); }
-      ctx.effect(() => ctx.locale.register(NS, { zh, en }), "smart-search: dictionaries");
+      ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), "smart-search: dictionaries");
       const card = new SmartSearchController(ctx.configForms.get(HOST_NS), ctx);
       ctx.effect(() => () => card.dispose(), "smart-search: form");
       ctx.effect(() => ctx.remote.$on("credentials/reference-updated", (ref) => card.refreshCredential(ref)), "smart-search: credential invalidations");

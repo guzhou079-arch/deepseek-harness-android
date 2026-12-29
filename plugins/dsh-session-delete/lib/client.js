@@ -58,6 +58,66 @@ window.__ModuleLoader__.load({
       deleted: 'Session deleted',
       deleteFailed: 'Delete failed: {error}',
     }
+    const ja = {
+      'untitled': '（無題のセッション）',
+      'confirmTitle': 'このセッションを削除しますか？',
+      'confirmBody': '「{label}」のセッション記録は完全に削除され、元に戻せません。',
+      'cancel': 'キャンセル',
+      'delete': '削除',
+      'cannotDeleteCurrent': '現在開いているセッションは削除できません。別のセッションに切り替えるか新しいセッションを作成してから、もう一度長押ししてください',
+      'deleted': 'セッションを削除しました',
+      'deleteFailed': '削除に失敗しました：{error}'
+    };
+    const es = {
+      'untitled': '(Sesión sin título)',
+      'confirmTitle': '¿Eliminar esta sesión?',
+      'confirmBody': 'El historial de la sesión «{label}» se eliminará definitivamente y no se podrá recuperar.',
+      'cancel': 'Cancelar',
+      'delete': 'Eliminar',
+      'cannotDeleteCurrent': 'No se puede eliminar la sesión abierta. Cambia a otra sesión o crea una nueva y vuelve a mantener pulsado.',
+      'deleted': 'Sesión eliminada',
+      'deleteFailed': 'Error al eliminar: {error}'
+    };
+    const fr = {
+      'untitled': '(Session sans titre)',
+      'confirmTitle': 'Supprimer cette session ?',
+      'confirmBody': 'L\'historique de la session « {label} » sera définitivement supprimé et ne pourra pas être récupéré.',
+      'cancel': 'Annuler',
+      'delete': 'Supprimer',
+      'cannotDeleteCurrent': 'Impossible de supprimer la session ouverte. Passez à une autre session ou créez-en une nouvelle, puis maintenez à nouveau appuyé.',
+      'deleted': 'Session supprimée',
+      'deleteFailed': 'Échec de la suppression : {error}'
+    };
+    const de = {
+      'untitled': '(Unbenannte Sitzung)',
+      'confirmTitle': 'Diese Sitzung löschen?',
+      'confirmBody': 'Der Sitzungsverlauf „{label}“ wird endgültig gelöscht und kann nicht wiederhergestellt werden.',
+      'cancel': 'Abbrechen',
+      'delete': 'Löschen',
+      'cannotDeleteCurrent': 'Die geöffnete Sitzung kann nicht gelöscht werden. Wechsle zu einer anderen Sitzung oder erstelle eine neue und halte dann erneut gedrückt.',
+      'deleted': 'Sitzung gelöscht',
+      'deleteFailed': 'Löschen fehlgeschlagen: {error}'
+    };
+    const ru = {
+      'untitled': '(Сессия без названия)',
+      'confirmTitle': 'Удалить эту сессию?',
+      'confirmBody': 'История сессии «{label}» будет удалена безвозвратно.',
+      'cancel': 'Отмена',
+      'delete': 'Удалить',
+      'cannotDeleteCurrent': 'Открытую сессию удалить нельзя. Переключитесь на другую сессию или создайте новую, затем снова удерживайте.',
+      'deleted': 'Сессия удалена',
+      'deleteFailed': 'Не удалось удалить: {error}'
+    };
+    const pt = {
+      'untitled': '(Sessão sem título)',
+      'confirmTitle': 'Excluir esta sessão?',
+      'confirmBody': 'O histórico da sessão «{label}» será excluído permanentemente e não poderá ser recuperado.',
+      'cancel': 'Cancelar',
+      'delete': 'Excluir',
+      'cannotDeleteCurrent': 'A sessão aberta não pode ser excluída. Mude para outra sessão ou crie uma nova e mantenha pressionado novamente.',
+      'deleted': 'Sessão excluída',
+      'deleteFailed': 'Falha ao excluir: {error}'
+    };
     /** apply() 里换成 ctx.locale.bind(NS)；默认原样返回，保证未接入时不会炸。 */
     let T = (key) => key
 
@@ -329,6 +389,12 @@ window.__ModuleLoader__.load({
       T = ctx.locale.bind(NS)
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'session-delete: zh')
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'session-delete: en')
+      ctx.effect(() => ctx.locale.register(NS, 'ja', ja), 'session-delete: ja');
+      ctx.effect(() => ctx.locale.register(NS, 'es', es), 'session-delete: es');
+      ctx.effect(() => ctx.locale.register(NS, 'fr', fr), 'session-delete: fr');
+      ctx.effect(() => ctx.locale.register(NS, 'de', de), 'session-delete: de');
+      ctx.effect(() => ctx.locale.register(NS, 'ru', ru), 'session-delete: ru');
+      ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'session-delete: pt');
       const options = { capture: true, passive: true }
       document.addEventListener('touchstart', onPointerDown, options)
       document.addEventListener('touchmove', onPointerMove, options)

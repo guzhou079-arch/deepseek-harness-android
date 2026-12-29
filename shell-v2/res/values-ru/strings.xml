@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_channel">Поддержка движка</string>
+    <string name="engine_notification_title">DeepSeek Harness работает</string>
+    <string name="engine_notification_text">ИИ-движок и локальный мост работают в фоне; фоновые задачи продолжают выполняться</string>
+    <string name="notify_listener_label">DeepSeek Harness: доступ к уведомлениям</string>
+    <string name="accessibility_service_label">Экранный помощник DeepSeek Harness</string>
+    <string name="accessibility_service_description">Позволяет ИИ DeepSeek Harness читать элементы экрана, нажимать, делать свайпы, вводить текст и делать снимки экрана (включается вручную; можно в любой момент отключить в настройках системы).</string>
+</resources>

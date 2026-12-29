@@ -20,6 +20,10 @@
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-android-console/lib/client.js"
   },
   {
+    "repo": "plugins/dsh-cua-android/lib/actions.js",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/actions.js"
+  },
+  {
     "repo": "plugins/dsh-cua-android/lib/bridge.js",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/bridge.js"
   },
@@ -38,6 +42,38 @@
   {
     "repo": "plugins/dsh-cua-android/lib/methods.js",
     "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/lib/methods.js"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/de.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/de.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/en.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/en.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/es.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/es.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/fr.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/fr.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/ja.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/ja.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/pt.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/pt.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/ru.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/ru.json"
+  },
+  {
+    "repo": "plugins/dsh-cua-android/locale/zh.json",
+    "local": "selfbuild/build-overlay/dshhome/profiles/web/node_modules/dsh-cua-android/locale/zh.json"
   },
   {
     "repo": "plugins/dsh-cua-android/package.json",
@@ -472,6 +508,10 @@
     "local": "selfbuild/lib/apk-align.js"
   },
   {
+    "repo": "selfbuild/lib/elf-align.js",
+    "local": "selfbuild/lib/elf-align.js"
+  },
+  {
     "repo": "selfbuild/lib/is-main.js",
     "local": "selfbuild/lib/is-main.js"
   },
@@ -768,8 +808,8 @@
     "local": "selfbuild/selfbuild.sh"
   },
   {
-    "repo": "selfbuild/shell-v2-libs/kotlin-stdlib-1.7.22.jar",
-    "local": "selfbuild/shell-v2-libs/kotlin-stdlib-1.7.22.jar"
+    "repo": "selfbuild/shell-v2-libs/kotlin-stdlib-1.9.22.jar",
+    "local": "selfbuild/shell-v2-libs/kotlin-stdlib-1.9.22.jar"
   },
   {
     "repo": "selfbuild/shell-v2-libs/native/arm64-v8a/libonnxruntime.so",
@@ -1492,6 +1532,10 @@
     "local": "shell-v2/src/com/deepseek/harness/platform/AndroidShellExecutor.java"
   },
   {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/VendorHints.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/VendorHints.java"
+  },
+  {
     "repo": "shell-v2/src/com/deepseek/harness/platform/AppForeground.java",
     "local": "shell-v2/src/com/deepseek/harness/platform/AppForeground.java"
   },
@@ -1526,6 +1570,10 @@
   {
     "repo": "shell-v2/src/com/deepseek/harness/platform/CuaSnapshotStore.java",
     "local": "shell-v2/src/com/deepseek/harness/platform/CuaSnapshotStore.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaStatusOverlay.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaStatusOverlay.java"
   },
   {
     "repo": "shell-v2/src/com/deepseek/harness/platform/CuaTreeBuilder.java",
@@ -1948,6 +1996,10 @@
     "local": "shell-v2/tests/com/deepseek/harness/tests/PathBoundaryTest.java"
   },
   {
+    "repo": "shell-v2/tests/com/deepseek/harness/tests/VendorHintsTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/tests/VendorHintsTest.java"
+  },
+  {
     "repo": "shell-v2/tests/com/deepseek/harness/tests/PlatformTest.java",
     "local": "shell-v2/tests/com/deepseek/harness/tests/PlatformTest.java"
   },
@@ -2190,5 +2242,125 @@
   {
     "repo": "tools/work-trace.mjs",
     "local": "selfbuild/build-overlay/dshhome/tools/work-trace.mjs"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-de.json",
+    "local": "shell-v2/assets/i18n/native-de.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-en.json",
+    "local": "shell-v2/assets/i18n/native-en.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-es.json",
+    "local": "shell-v2/assets/i18n/native-es.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-fr.json",
+    "local": "shell-v2/assets/i18n/native-fr.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-ja.json",
+    "local": "shell-v2/assets/i18n/native-ja.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-pt.json",
+    "local": "shell-v2/assets/i18n/native-pt.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-ru.json",
+    "local": "shell-v2/assets/i18n/native-ru.json"
+  },
+  {
+    "repo": "shell-v2/assets/i18n/native-zh.json",
+    "local": "shell-v2/assets/i18n/native-zh.json"
+  },
+  {
+    "repo": "shell-v2/res/values-de/strings.xml",
+    "local": "shell-v2/res/values-de/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-es/strings.xml",
+    "local": "shell-v2/res/values-es/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-fr/strings.xml",
+    "local": "shell-v2/res/values-fr/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-ja/strings.xml",
+    "local": "shell-v2/res/values-ja/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-pt/strings.xml",
+    "local": "shell-v2/res/values-pt/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-ru/strings.xml",
+    "local": "shell-v2/res/values-ru/strings.xml"
+  },
+  {
+    "repo": "shell-v2/res/values-zh/strings.xml",
+    "local": "shell-v2/res/values-zh/strings.xml"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/app/HarnessApp.java",
+    "local": "shell-v2/src/com/deepseek/harness/app/HarnessApp.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/i18n/LocaleBridge.java",
+    "local": "shell-v2/src/com/deepseek/harness/i18n/LocaleBridge.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/i18n/NativeText.java",
+    "local": "shell-v2/src/com/deepseek/harness/i18n/NativeText.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/i18n/NativeViews.java",
+    "local": "shell-v2/src/com/deepseek/harness/i18n/NativeViews.java"
+  },
+  {
+    "repo": "shell-v2/src/com/deepseek/harness/platform/CuaInputPolicy.java",
+    "local": "shell-v2/src/com/deepseek/harness/platform/CuaInputPolicy.java"
+  },
+  {
+    "repo": "shell-v2/tests/com/deepseek/harness/platform/CuaInputPolicyTest.java",
+    "local": "shell-v2/tests/com/deepseek/harness/platform/CuaInputPolicyTest.java"
+  },
+  {
+    "repo": "shell-v2/tests/h12-handoff.test.mjs",
+    "local": "shell-v2/tests/h12-handoff.test.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/handoff.mjs",
+    "local": "shell-v2/tools/h12/handoff.mjs"
+  },
+  {
+    "repo": "shell-v2/tools/h12/i18n.mjs",
+    "local": "shell-v2/tools/h12/i18n.mjs"
+  },
+  {
+    "repo": "selfbuild/lib/base-apk.js",
+    "local": "selfbuild/lib/base-apk.js"
+  },
+  {
+    "repo": "selfbuild/lib/kernel-swap.js",
+    "local": "selfbuild/lib/kernel-swap.js"
+  },
+  {
+    "repo": "selfbuild/lib/overlay-skip.js",
+    "local": "selfbuild/lib/overlay-skip.js"
+  },
+  {
+    "repo": "selfbuild/lib/payload-trees.js",
+    "local": "selfbuild/lib/payload-trees.js"
+  },
+  {
+    "repo": "selfbuild/lib/privacy-skip.js",
+    "local": "selfbuild/lib/privacy-skip.js"
+  },
+  {
+    "repo": "selfbuild/lib/slim-payload.js",
+    "local": "selfbuild/lib/slim-payload.js"
   }
 ]

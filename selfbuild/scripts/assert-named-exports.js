@@ -110,6 +110,15 @@ function readEntry(fd, ent) {
   throw new Error('不支持的压缩方式 ' + ent.method);
 }
 
+// 双端插件的示例闭包会把 // import 提示保存在模板字符串里，并不触发 ESM 加载。
+function* namedImports(src) {
+  for (const m of src.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g)) {
+    const lineStart = src.lastIndexOf('\n', m.index - 1) + 1;
+    if (/^\s*\/\//.test(src.slice(lineStart, m.index))) continue;
+    yield m;
+  }
+}
+
 // ── 导出表解析 ───────────────────────────────────────────────────────────────
 // 打包产物（esbuild 风格）几乎都是「文件末尾一条 export { a, b as c }」。
 // 也兼容内联 `export const x` / `export function x` / `export class x`。
@@ -337,6 +346,9 @@ function selfTest() {
   eq('parseExports const 多个', [pe.has('f'), pe.has('g')], [true, true]);
   eq('parseExports async function', pe.has('h'), true);
   eq('parseExports class', pe.has('I'), true);
+  eq('只跳过整行注释，保留实际导入',
+    [...namedImports("const body = `\n  // import { Demo } from 'sample';\n`;\nimport {\n E\n} from 'real';import { F } from 'other';")].map(m => m[2]),
+    ['real', 'other']);
 
   // ③ exportsTarget：子路径解析。字符串值只服务 "."，条件对象要能取到 default，
   //    通配要按具体度挑 —— 挑错就报「包找不到」，属于假红。
@@ -423,9 +435,7 @@ try {
     }
     filesScanned++;
 
-    const importRe = /import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
-    let m;
-    while ((m = importRe.exec(src)) !== null) {
+    for (const m of namedImports(src)) {
       const spec = m[2];
       const isMine = SCOPE_RE.test(spec) || EXTRA_SCOPE.has(spec.split('/')[0]);
       if (!isMine) continue;

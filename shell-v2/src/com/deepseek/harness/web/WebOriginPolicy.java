@@ -52,6 +52,13 @@ public final class WebOriginPolicy {
         return isAllowedMainFrame(url, enginePort) ? Navigation.INTERNAL : Navigation.EXTERNAL;
     }
 
+    /** 子框架内部文档导航（文档预览的 blob:/about:/data: iframe）留在 WebView 内，不交给系统。 */
+    public static boolean isSubframeInternalDocument(String url) {
+        if (url == null) return false;
+        String lower = url.toLowerCase(Locale.US);
+        return lower.startsWith("blob:") || lower.startsWith("about:") || lower.startsWith("data:");
+    }
+
     private static String stripBrackets(String host) {
         if (host != null && host.length() > 2 && host.charAt(0) == '[' && host.charAt(host.length() - 1) == ']') {
             return host.substring(1, host.length() - 1);

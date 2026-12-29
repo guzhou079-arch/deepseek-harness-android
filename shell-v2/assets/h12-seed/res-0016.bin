@@ -1017,11 +1017,11 @@ html:has([data-conversation-content]) .wSkVaW_root[data-phase=hero] .wSkVaW_comp
   html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._01tsjW_group + ._2XZxNq_row::before,
   html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .Pt1bsG_row::before,
   html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .gi5gtW_row::before { content: ''; flex: 0 0 100%; order: -1; display: block; margin: 28px 0 4px; font-size: 12px; font-weight: 400; line-height: 1.4; letter-spacing: .02em; color: var(--set-ink3); }
-  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._01tsjW_group + ._2XZxNq_row::before { content: '回复'; }
-  .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._8HJdBW_group::before { content: '显示'; flex: 0 0 auto; order: -1; display: block; margin: 28px 0 4px; font-size: 12px; font-weight: 400; line-height: 1.4; letter-spacing: .02em; color: var(--set-ink3); }
+  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._01tsjW_group + ._2XZxNq_row::before { content: var(--dsh-label-reply, '回复'); }
+  .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._8HJdBW_group::before { content: var(--dsh-label-display, '显示'); flex: 0 0 auto; order: -1; display: block; margin: 28px 0 4px; font-size: 12px; font-weight: 400; line-height: 1.4; letter-spacing: .02em; color: var(--set-ink3); }
   .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._01tsjW_group > .bVCLcG_row { padding: 0; border-bottom: 0; }
-  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .Pt1bsG_row::before { content: '开发者'; }
-  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .gi5gtW_row::before { content: '关于'; }
+  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .Pt1bsG_row::before { content: var(--dsh-label-developer, '开发者'); }
+  html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .gi5gtW_row::before { content: var(--dsh-label-about, '关于'); }
   html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > ._8HJdBW_group { padding-top: 0; }
   html:not([data-windows-titlebar]):not([data-platform=darwin]) .VOzbGW_options ._WvWnq_section > [data-slot='settings.general.item'] > .yIbyla_row { padding-top: 0; }
   /* 组末行收掉横线，分组靠组标题的上 28 / 下 4 留白 */
@@ -2096,7 +2096,7 @@ html body[data-ds-dark-theme] #root {
   html:not([data-windows-titlebar]):not([data-platform=darwin]):not([data-bay-ui-scope=off]) [data-bay-sidebar-root] .hHd-Xa_brand{display:none!important}
   html:not([data-windows-titlebar]):not([data-platform=darwin]):not([data-bay-ui-scope=off]) [data-bay-sidebar-root] .hHd-Xa_logoRow{height:58px;margin:0 0 4px!important;padding:0 4px;align-items:center;gap:8px;justify-content:flex-end}
   html:not([data-windows-titlebar]):not([data-platform=darwin]):not([data-bay-ui-scope=off]) [data-bay-sidebar-root] .hHd-Xa_logoRow::before{
-    content:"会话";flex:1;min-width:0;font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.025em;
+    content: var(--dsh-label-sessions, "会话");flex:1;min-width:0;font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.025em;
     color:var(--bay-ink);pointer-events:none
   }
   html:not([data-windows-titlebar]):not([data-platform=darwin]):not([data-bay-ui-scope=off]) [data-bay-sidebar-root] .hHd-Xa_toggle{color:var(--bay-sub)!important;width:44px!important;height:44px!important;min-width:44px;border-radius:12px}
@@ -3319,4 +3319,26 @@ html:not([data-windows-titlebar]):not([data-platform=darwin]):not([data-bay-ui-s
   background:var(--dsw-alias-bg-base)!important;
 }
 }
+/* Keep the model chooser inside the remaining composer controls and measure its full label there. */
+.uV2eYG_standardControls ._7KE1Ra_root {
+  min-width: 0;
+  max-width: 100%;
+}
+.uV2eYG_standardControls ._7KE1Ra_root > ._7KE1Ra_trigger {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.uV2eYG_standardControls ._7KE1Ra_root > ._7KE1Ra_trigger[data-measure-model] {
+  max-width: none !important;
+}
 
+/* 手机端自定义标题/分组标题随内核 locale 切换（html lang 由内核更新）。 */
+html:lang(en){--dsh-label-sessions:"Sessions";--dsh-label-reply:"Reply";--dsh-label-display:"Display";--dsh-label-developer:"Developer";--dsh-label-about:"About";}
+html:lang(ja){--dsh-label-sessions:"セッション";--dsh-label-reply:"返信";--dsh-label-display:"表示";--dsh-label-developer:"開発者";--dsh-label-about:"このアプリについて";}
+html:lang(es){--dsh-label-sessions:"Sesiones";--dsh-label-reply:"Respuesta";--dsh-label-display:"Pantalla";--dsh-label-developer:"Desarrollador";--dsh-label-about:"Acerca de";}
+html:lang(fr){--dsh-label-sessions:"Séances";--dsh-label-reply:"Réponse";--dsh-label-display:"Affichage";--dsh-label-developer:"Développeur";--dsh-label-about:"À propos";}
+html:lang(de){--dsh-label-sessions:"Sitzungen";--dsh-label-reply:"Antwort";--dsh-label-display:"Anzeige";--dsh-label-developer:"Entwickler";--dsh-label-about:"Über";}
+html:lang(ru){--dsh-label-sessions:"Сессии";--dsh-label-reply:"Ответ";--dsh-label-display:"Отображение";--dsh-label-developer:"Разработчик";--dsh-label-about:"О программе";}
+html:lang(pt){--dsh-label-sessions:"Sessões";--dsh-label-reply:"Resposta";--dsh-label-display:"Exibição";--dsh-label-developer:"Desenvolvedor";--dsh-label-about:"Sobre";}

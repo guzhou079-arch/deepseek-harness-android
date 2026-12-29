@@ -3,7 +3,7 @@
     <!-- 不隐藏状态栏：旧壳踩过 Theme.Black.NoTitleBar.Fullscreen 在 ColorOS 上把窗口整体下移的坑。
          状态栏/导航栏底色由 ShellActivity 按页面底色动态设置。 -->
     <style name="AppTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">#101010</item>
+        <item name="android:windowBackground">#17191f</item>
     </style>
 
     <!-- 引导页自己的窗口底色：跟随系统深浅色取深湾底，避免冷启动瞬间闪出旧壳的 #101010；

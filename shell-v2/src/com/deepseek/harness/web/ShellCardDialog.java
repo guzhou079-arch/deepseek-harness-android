@@ -20,6 +20,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.deepseek.harness.i18n.NativeText;
+
 /**
  * 壳内自绘信息卡弹窗（标题 + 可滚动、可选中复制的正文 + 整宽胶囊关闭钮）。
  *
@@ -153,6 +155,11 @@ public final class ShellCardDialog {
             w.setAttributes(lp);
         }
         dialog.show();
+        // Own Window, not part of the Activity decor, so the global view-tree watcher misses it.
+        try {
+            android.view.View decor = dialog.getWindow() == null ? null : dialog.getWindow().getDecorView();
+            if (decor != null) NativeText.translateViewTree(decor);
+        } catch (Throwable ignored) {}
         return dialog;
     }
 

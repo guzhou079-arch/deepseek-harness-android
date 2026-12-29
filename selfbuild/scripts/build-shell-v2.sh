@@ -138,12 +138,12 @@ START_HASH=$(tree_hash "$SRCROOT")
 # ---- 基本输入检查 ----------------------------------------------------------
 for f in "$SRCROOT/AndroidManifest.xml" "$RUN" "$AAPT2" "$AJ" "$D8JAR" "$APKSIGNER" "$KEY" \
          "$NODE" "$SB/scripts/version-check.js" "$SB/scripts/assert-rjava-matches-apk.js" \
-         "$SB/scripts/assert-required-assets.js" "$SB/lib/apk-align.js" "$SB/lib/shell-v2-pack.js" \
+         "$SB/scripts/assert-required-assets.js" "$SB/lib/apk-align.js" "$SB/lib/elf-align.js" "$SB/lib/shell-v2-pack.js" \
          "$SB/lib/shell-v2-verify.js" "$SB/lib/shell-v2-info.js" "$SB/shell-v2-required-assets.list" \
          "$SB/scripts/make-payload-manifest.js" "$SB/lib/payload-manifest.js" "$SB/lib/payload-manifest-policy.js" \
          "$SB/scripts/assert-h12-seed.js" \
          "$LIBS/shizuku-api.aar" "$LIBS/shizuku-provider.aar" "$LIBS/shizuku-aidl.aar" \
-         "$VOICE_LIBS/sherpa-onnx-classes.jar" "$VOICE_LIBS/kotlin-stdlib-1.7.22.jar" \
+         "$VOICE_LIBS/sherpa-onnx-classes.jar" "$VOICE_LIBS/kotlin-stdlib-1.9.22.jar" \
          "$VOICE_LIBS/native/arm64-v8a/libsherpa-onnx-jni.so" "$VOICE_LIBS/native/arm64-v8a/libonnxruntime.so"; do
   [ -f "$f" ] || { echo "✗ 缺少构建输入：$f" >&2; exit 1; }
 done
@@ -260,7 +260,7 @@ echo "[proot] classes.dex: $(stat -c%s "$BUILD/classes.dex") bytes"
 INNER_EOF
 
 BUILD_P=$(p2 "$BUILD"); R_JAVA_P=$(p2 "$R_JAVA"); SRC_LIST_P=$(p2 "$BUILD/sources.proot.txt"); LIBS_P=$(p2 "$LIBS"); INNER_P=$(p2 "$BUILD/inner-javac.sh")
-SHERPA_P=$(p2 "$VOICE_LIBS/sherpa-onnx-classes.jar"); KOTLIN_P=$(p2 "$VOICE_LIBS/kotlin-stdlib-1.7.22.jar")
+SHERPA_P=$(p2 "$VOICE_LIBS/sherpa-onnx-classes.jar"); KOTLIN_P=$(p2 "$VOICE_LIBS/kotlin-stdlib-1.9.22.jar")
 JAVAC_VERSION=$(sh "$RUN" javac -version 2>&1 | head -1)
 sh "$RUN" sh "$INNER_P" "$BUILD_P" /tc/android.jar /tc/d8.jar "$R_JAVA_P" "$SRC_LIST_P" "$LIBS_P" "$SHERPA_P" "$KOTLIN_P"
 [ -f "$BUILD/classes.dex" ] || { echo "✗ d8 没产出 classes.dex" >&2; exit 1; }
@@ -363,7 +363,7 @@ echo "== 6/6 写候选产物"
   --out "$BUILD/build-info.json" --apk "$OUT" --apk-source "$SIGNED" \
   --shell-v2 "$SRCROOT" --live-shell-v2 "$SHELL" --candidate-kind "$KIND" \
   --resources-apk "$BUILD/resources.apk" --rjava "$R_JAVA" --dex "$BUILD/classes.dex" \
-  --payload "$PAYLOAD" --provenance "$WORK/payload-provenance.json" --seed-snapshot "$SB/work/payload-new.zip.overlay.json" \
+  --payload "$PAYLOAD" --provenance "$WORK/payload-provenance.json" --seed-snapshot "${DSH_L2_SEED_SNAPSHOT:-$SB/work/payload-new.zip.overlay.json}" \
   --payload-manifest-provenance "$MANIFEST_PROV" \
   --verify "$BUILD/verify.json" --apkcert-log "$BUILD/apkcert.log" \
   --version-name "$V" --version-code "$C" --package "$PKG" \
