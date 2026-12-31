@@ -248,6 +248,10 @@ async function main(argv) {
     check('dex 应用顶层类不超出源集合（允许 R/嵌套/合成）', extra.length === 0, extra.length ? '多 ' + extra.slice(0, 8).join(',') : `顶层 ${appTop.size} 个`);
     const needExt = ['Lrikka/shizuku/Shizuku;', 'Lrikka/shizuku/ShizukuProvider;'];
     check('Shizuku 依赖类已进 dex（Manifest provider 不落空）', needExt.every((d) => dexSet.has(d)), needExt.filter((d) => !dexSet.has(d)).join(',') || '2/2');
+    // 长模型名兜底注入：源码有 COMPOSER_FIT_JS 但没被 evaluateJs 调到、或又在同步里丢了，
+    // dex 里就不会有这个标记。查字符串而不是查类，因为注入是字符串常量。
+    const composerFit = dex.strings.some((s) => s.includes('__dshComposerFitV'));
+    check('dex 含长模型名兜底注入（__dshComposerFitV）', composerFit, composerFit ? '已含' : '缺 COMPOSER_FIT_JS 注入');
     if (stagedDex) {
       const staged = sha256File(stagedDex);
       const inApk = crypto.createHash('sha256').update(readEntry(apk, byName.get('classes.dex'))).digest('hex');

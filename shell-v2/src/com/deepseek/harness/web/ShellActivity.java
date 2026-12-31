@@ -346,6 +346,7 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                     // 壳用只读 DOM 探针打点到 diag/boot-trace.log（DSH_UI_MOUNTED / DSH_UI_READY），
                     // 页面不可信时不注入。
                     evaluateJs(view, UI_PROBE_JS);
+                    evaluateJs(view, COMPOSER_FIT_JS);
                     evaluateJs(view, HOME_TYPE_JS);
                     injectDraftBootstrap(view);
                     if (isH12SeedUrl(url)) {
@@ -1725,6 +1726,32 @@ public final class ShellActivity extends Activity implements EngineSupervisor.Li
                     + "if(!ready){var c=document.querySelector('textarea:not([disabled]),[contenteditable=\"true\"]');if(vis(c)){ready=true;console.log('DSH_UI_READY');}}"
                     + "if((mounted&&ready)||Date.now()-started>90000){clearInterval(t);}}"
                     + "var t=setInterval(tick,120);tick();}catch(e){}})()";
+
+/**
+     * 模型选择器长名的兜底：原生紧凑判定在部分设备/时机下不生效，长模型名会
+     * 把发送按钮顶出可视区。按行的可用宽度压住模型按钮；原生已折叠成图标时不参与。
+     */
+    private static final String COMPOSER_FIT_JS =
+            "(function(){try{if(window.__dshComposerFitV)return;window.__dshComposerFitV=1;"
+                    + "function trig(){var l=document.querySelectorAll('button[style*=\"--dsh-model-anchor\"]');"
+                    + "for(var i=0;i<l.length;i++)if(l[i].getClientRects().length)return l[i];return null;}"
+                    + "function rowOf(b){var e=b;for(var i=0;i<8&&e&&e.parentElement;i++){e=e.parentElement;"
+                    + "try{var s=getComputedStyle(e);if(s.display==='flex'&&s.flexWrap==='wrap'&&e.children.length>=2)return e;}catch(x){}}return null;}"
+                    + "function fit(){var b=trig();if(!b)return;try{var r=rowOf(b);if(!r||r.hasAttribute('data-model-compact'))return;"
+                    + "if(b.style.maxWidth)b.style.removeProperty('max-width');"
+                    + "var s=getComputedStyle(r);"
+                    + "var avail=r.getBoundingClientRect().width-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0);"
+                    + "if(!(avail>0))return;"
+                    + "var gap=parseFloat(s.columnGap);if(!(gap>0))gap=0;"
+                    + "var sum=0,n=0,k=r.children;"
+                    + "for(var i=0;i<k.length;i++){var w=k[i].getBoundingClientRect().width;if(w>0){sum+=w;n++;}}"
+                    + "var cut=Math.max(sum+Math.max(0,n-1)*gap-avail,(r.scrollWidth-r.clientWidth)||0);"
+                    + "if(cut>0.5){var cur=b.getBoundingClientRect().width;if(cur>0){"
+                    + "var next=Math.max(72,cur-cut-1);if(next<cur)b.style.setProperty('max-width',next+'px','important');}}}catch(e){}}"
+                    + "setInterval(fit,700);window.addEventListener('resize',fit);"
+                    + "document.addEventListener('visibilitychange',fit);"
+                    + "if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fit);"
+                    + "fit();}catch(e){}})()";
 
     /**
      * 首页 hero 标题的字形覆盖：0.4 的标题是 26px/500，偏紧偏重；改成更大的字号、更轻的字重和更松的行高。

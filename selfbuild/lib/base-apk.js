@@ -82,9 +82,12 @@ const WORK = path.join(__dirname, '..', 'work');
 // 底包落后会让新 payload 配旧骨架：358 那份的清单/资源与当前装机不一致，出包等于混血。
 // 从 pm path 取装机 APK 落成 363（名字必须等于自己的 versionCode），pin 跟着内容走。
 // 358 那份原样留在盘上备查，不删。
+// 2026-12-31：装机包已到 2.2 / 450（versionCode=450）。底包还停在 12-14 的 363，
+// 底包闸门再次按设计拦下；base 刷新把 363 那份覆盖成了当前装机包，按规矩改名为 450、
+// pin 跟着内容走（旧 363 那份盘上已无副本）。
 const PINNED = {
-  file: 'base-current-363.apk',
-  sha256: 'e44656fc77cb647876245b596f5b6009574929b0ff8c6647739b5e976a667b3c',
+  file: 'base-current-450.apk',
+  sha256: '87df71c05244dd6a6542dfcc271d8e44c47c02efb4e553b5893c6067ca05bcdc',
 };
 
 // 发行包的底包单独钉：它是**对外发布**的起点，不能跟着自用骨架一起漂。
